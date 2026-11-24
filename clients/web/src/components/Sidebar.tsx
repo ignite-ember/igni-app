@@ -10,6 +10,7 @@ import type { StatusUpdate } from "../protocol/messages";
 import type { ChatActivity } from "../chat/sessionStates";
 import type { AvatarLook } from "../chat/botAvatarLook";
 import { BotAvatar } from "./BotAvatar";
+import { useCatShown } from "./catSetting";
 
 export interface SessionEntry {
   session_id: string;
@@ -141,6 +142,7 @@ export function Sidebar({
   avatar?: AvatarLook;
 }) {
   const groupBadge = useGroupBadge(client);
+  const [catShown] = useCatShown();
   // Which folder groups are collapsed (by folder key).
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const toggleGroup = (folder: string) =>
@@ -222,7 +224,7 @@ export function Sidebar({
               title bar (traffic-light gutter + drag region); the button
               is excluded from the drag region so it stays clickable. */}
           <div className="sidebar-head">
-            {avatar && <BotAvatar look={avatar} />}
+            {avatar && catShown && <BotAvatar look={avatar} />}
             <button className="btn sidebar-new-chat" onClick={onNewChat}>
               + New chat
             </button>

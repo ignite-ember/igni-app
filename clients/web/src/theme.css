@@ -11441,6 +11441,46 @@ button.mcp-server-head:focus-visible {
   margin-left: auto;
 }
 
+/* The switch that shows or hides the sidebar's cat. */
+.cat-switch {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+}
+.cat-switch-track {
+  position: relative;
+  width: 26px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--fg-faint) 35%, transparent);
+  transition: background 0.18s;
+}
+.cat-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--fg);
+  transition: transform 0.18s, background 0.18s;
+}
+.cat-switch[aria-checked="true"] .cat-switch-track {
+  background: var(--accent);
+}
+.cat-switch[aria-checked="true"] .cat-switch-thumb {
+  transform: translateX(12px);
+  background: #fff;
+}
+.cat-switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-pill);
+}
+
 /* The igni flame, wordmark and build, at the top of the menu — the
    app's identity header. */
 .account-menu-brand {
