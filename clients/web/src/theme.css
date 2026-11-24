@@ -414,6 +414,16 @@ button {
   background: var(--bg-raised);
 }
 
+/* The cat beside New chat (an Open Bot Avatar): it takes the auto margin
+   so the pair sits at the right edge, the cat on the left. */
+.sidebar-head .sidebar-bot-avatar {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.sidebar-head .sidebar-bot-avatar + .sidebar-new-chat {
+  margin-left: 0;
+}
+
 .theme-toggle {
   appearance: none;
   width: 24px;
