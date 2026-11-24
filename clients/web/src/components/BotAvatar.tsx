@@ -33,7 +33,7 @@ const LABELS: Record<AvatarLook["state"], string> = {
   done: "igni finished",
 };
 
-export function BotAvatar({ look, size = 34 }: { look: AvatarLook; size?: number }) {
+export function BotAvatar({ look, size = 30 }: { look: AvatarLook; size?: number }) {
   const host = useRef<HTMLDivElement>(null);
   const avatar = useRef<MountedAvatar | null>(null);
 
