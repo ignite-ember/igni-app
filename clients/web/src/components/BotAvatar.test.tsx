@@ -37,7 +37,7 @@ describe("BotAvatar", () => {
     });
     expect((options.definition as { id: string }).id).toBe("cat");
     expect(host.getAttribute("data-state")).toBe("thinking");
-    expect(host.style.width).toBe("28px");
+    expect(host.style.width).toBe("34px");
   });
 
   it("passes a new look to the mounted cat instead of mounting again", () => {

@@ -419,6 +419,9 @@ button {
 .sidebar-head .sidebar-bot-avatar {
   flex: 0 0 auto;
   margin-left: auto;
+  /* Taller than the button: it reaches into the row's padding rather
+     than growing the row. */
+  margin-block: -3px;
 }
 .sidebar-head .sidebar-bot-avatar + .sidebar-new-chat {
   margin-left: 0;
