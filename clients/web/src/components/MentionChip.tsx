@@ -10,7 +10,7 @@
 
 import { useState } from "react";
 
-import { fileNameOf } from "../chat/messageAttachments";
+import { displayName } from "../chat/messageAttachments";
 import { FileTypeIcon } from "./FileTypeIcon";
 import { useFileViewer } from "./pages/files/viewerContext";
 
@@ -18,7 +18,7 @@ export function MentionChip({ path }: { path: string }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const viewer = useFileViewer();
-  const name = fileNameOf(path);
+  const name = displayName(path);
 
   const copy = async () => {
     try {

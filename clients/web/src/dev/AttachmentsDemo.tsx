@@ -5,6 +5,9 @@
  * canned — a fake client answers the byte reads, and the uploads are
  * registered with the names and sizes they would have had — so the
  * block under the message can be looked at without a backend.
+ *
+ * The two shapes are here side by side: the files under the bubble,
+ * on the page's own surface, and the files inside it.
  */
 
 import { AttachmentContext } from "../chat/attachmentContext";
@@ -52,17 +55,11 @@ const CLIENT = {
   },
 } as unknown as IgniClient;
 
-interface Upload {
-  name: string;
-  file: string;
-  size: number;
-}
-
 /** Register an upload the way the composer would. */
-function uploaded(name: string, size: number): Upload {
+function uploaded(name: string, size: number): string {
   const file = `${PROJECT}/.igni/attachments/sess-1/${name}`;
   uploadRegistry.remember(file, { name, size });
-  return { name, file, size };
+  return file;
 }
 
 const REPORT = uploaded("Q3-report.pdf", 482_310);
@@ -72,42 +69,58 @@ const DAWN = uploaded("shot-dawn.png", 41_233);
 const HARBOUR = uploaded("shot-harbour.png", 51_002);
 const ROOF = uploaded("shot-roof.png", 38_771);
 
-const MESSAGES: { title: string; lede: string; item: UserItem }[] = [
+function message(id: number, text: string): UserItem {
+  return { kind: "user", id, text };
+}
+
+const WITH_FILES = message(
+  1,
+  `Here is what you asked for: @${REPORT} @${BUDGET} @${NOTES}`,
+);
+const WITH_PHOTOS = message(2, `And the photos from the site visit: @${DAWN} @${HARBOUR} @${ROOF}`);
+const ONLY_MENTION = message(3, "Have a look at @src/main.py before you change anything");
+const BOTH = message(4, `The log is in @src/main.py and the capture in @${DAWN}`);
+
+/** One variant of the demo: a title, what it shows, and the message. */
+interface Variant {
+  title: string;
+  subtitle: string;
+  item: UserItem;
+  /** The shape of the files: under the bubble, or inside it. */
+  layout: "below" | "inside";
+}
+
+const VARIANTS: Variant[] = [
   {
-    title: "Documents",
-    lede: "The files land in the session's attachments folder, and are drawn as rows.",
-    item: {
-      kind: "user",
-      id: 1,
-      text: `Here is what you asked for: @${REPORT.file} @${BUDGET.file} @${NOTES.file}`,
-    },
+    title: "The files below the bubble",
+    subtitle:
+      "The bubble wraps the text only; the files follow it, right-aligned, on the page's own surface.",
+    item: BOTH,
+    layout: "below",
   },
   {
-    title: "Images",
-    lede: "Images are drawn as miniatures, read only when they come into view.",
-    item: {
-      kind: "user",
-      id: 2,
-      text: `And the photos from the site visit: @${DAWN.file} @${HARBOUR.file} @${ROOF.file}`,
-    },
+    title: "The files inside the bubble",
+    subtitle: "The alternative: the bubble's grey background runs around the files as well.",
+    item: BOTH,
+    layout: "inside",
+  },
+  {
+    title: "Rows",
+    subtitle: "Documents are rows: the glyph, the extension, the name, the size.",
+    item: WITH_FILES,
+    layout: "below",
+  },
+  {
+    title: "Thumbnails",
+    subtitle: "Images are miniatures, read only when they come into view.",
+    item: WITH_PHOTOS,
+    layout: "below",
   },
   {
     title: "A file only mentioned",
-    lede: "A file named in the sentence stays inline: it is a reference, not a file sent.",
-    item: {
-      kind: "user",
-      id: 3,
-      text: "Have a look at @src/main.py before you change anything",
-    },
-  },
-  {
-    title: "Both",
-    lede: "The upload is drawn as the block; the reference stays in the sentence.",
-    item: {
-      kind: "user",
-      id: 4,
-      text: `The log is in @src/main.py and the capture in @${DAWN.file}`,
-    },
+    subtitle: "A file named in the sentence keeps its chip — the sentence names it.",
+    item: ONLY_MENTION,
+    layout: "below",
   },
 ];
 
@@ -117,19 +130,19 @@ export function AttachmentsDemo() {
       <header className="demo-page-header">
         <h1>The files a sent message carries</h1>
         <p className="demo-page-lede">
-          An upload is drawn as a block under the message — documents as rows, images as
-          miniatures. A file the person only names stays inline, as a chip in the sentence.
+          An upload is drawn as a block under the bubble — documents as rows, images as
+          miniatures. A file the person only names keeps its chip in the sentence.
         </p>
       </header>
       <div className="demo-page-grid">
-        {MESSAGES.map((message) => (
-          <section className="demo-page-panel" key={message.item.id}>
-            <h2 className="demo-page-panel-title">{message.title}</h2>
-            <p className="demo-page-panel-subtitle">{message.lede}</p>
+        {VARIANTS.map((variant, index) => (
+          <section className="demo-page-panel" key={`${variant.title}-${index}`}>
+            <h2 className="demo-page-panel-title">{variant.title}</h2>
+            <p className="demo-page-panel-subtitle">{variant.subtitle}</p>
             <div className="demo-page-panel-body">
               <FileViewerContext.Provider value={{ open: () => {} }}>
                 <AttachmentContext.Provider value={{ projectDir: PROJECT, client: CLIENT }}>
-                  <UserMessage item={message.item} />
+                  <UserMessage item={variant.item} layout={variant.layout} />
                 </AttachmentContext.Provider>
               </FileViewerContext.Provider>
             </div>

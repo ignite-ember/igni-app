@@ -44,6 +44,13 @@ export function extensionOf(path: string): string {
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
 }
 
+/** What to call a file by: the name it was uploaded under, when the
+ *  window knows it — a cloud reference carries no name of its own —
+ *  and the last of its path otherwise. */
+export function displayName(path: string, registry: UploadRegistry = uploadRegistry): string {
+  return registry.of(path)?.name || fileNameOf(path);
+}
+
 /** One file a message names. */
 export class MessageAttachment {
   constructor(
@@ -154,12 +161,6 @@ export class MessageAttachments {
       locations.isUpload(path),
       facts?.size,
     );
-  }
-
-  /** True when the path names an upload — whose chip the bubble drops,
-   *  the block under the message drawing it instead. */
-  isUpload(path: string): boolean {
-    return this.uploads.some((upload) => upload.path === path);
   }
 }
 

@@ -23,14 +23,17 @@ import type { UserItemHandlers } from "./handlers";
 import { UserCodePill } from "./UserCodePill";
 import { useMessageEditor, type MessageEditor } from "./useMessageEditor";
 
-/** One token of the message, drawn. An upload's chip is left out: the
- *  block under the message draws it, and it is not shown twice. */
-function tokenNode(token: UserTextToken, attachments: MessageAttachments): ReactNode {
+/** Where a message's files are drawn: under the bubble, or inside it. */
+export type AttachmentLayout = "below" | "inside";
+
+/** One token of the message, drawn. Every mention keeps its chip — an
+ *  uploaded file is named in the sentence too, and the block under the
+ *  message shows it again as a row or a miniature. */
+function tokenNode(token: UserTextToken): ReactNode {
   switch (token.kind) {
     case "text":
       return token.text;
     case "file":
-      if (attachments.isUpload(token.path)) return null;
       return <MentionChip key={token.key} path={token.path} />;
     case "codePaste":
       return <UserCodePill key={token.key} block={token.block} />;
@@ -87,9 +90,13 @@ function MessageEditForm({
 export const UserMessage = memo(function UserMessage({
   item,
   handlers,
+  layout = "below",
 }: {
   item: UserItem;
   handlers?: UserItemHandlers;
+  /** Where the files the message carries are drawn: under the bubble,
+   *  or inside it. */
+  layout?: AttachmentLayout;
 }) {
   const onEdit = handlers?.edit;
   const onDelete = handlers?.delete;
@@ -120,14 +127,19 @@ export const UserMessage = memo(function UserMessage({
         <ChatMarkdown text={item.text} />
       </div>
     ) : (
-      attachments.tokens.map((token) => tokenNode(token, attachments))
+      attachments.tokens.map((token) => tokenNode(token))
     );
-  return (
+  // The files a message carries: the block under the bubble, not
+  // inside it — the bubble's background and padding stop at the text,
+  // and the block follows the bubble's right edge, since user messages
+  // are right-aligned.
+  const uploads = tokenised ? attachments.uploads : [];
+  const bubble = (
     <div className={`msg-user mode-${mode}${item.fromExtension ? " msg-user-extension" : ""}`}>
       {item.fromExtension && <div className="msg-user-from">from {fromName}</div>}
       {body}
-      {tokenised && attachments.uploads.length > 0 && (
-        <AttachmentBlock uploads={attachments.uploads} client={windowPlace?.client ?? null} />
+      {layout === "inside" && uploads.length > 0 && (
+        <AttachmentBlock uploads={uploads} client={windowPlace?.client ?? null} />
       )}
       {canMutate && (
         <div className="msg-user-actions" onClick={(e) => e.stopPropagation()}>
@@ -174,6 +186,17 @@ export const UserMessage = memo(function UserMessage({
           )}
         </div>
       )}
+    </div>
+  );
+  // The files a message carries are drawn under the bubble, not inside
+  // it: the bubble's background and padding stop at the text, and the
+  // block follows the bubble's right edge — user messages are
+  // right-aligned, and their files are too.
+  if (!uploads.length || layout === "inside") return bubble;
+  return (
+    <div className="msg-user-group">
+      {bubble}
+      <AttachmentBlock uploads={uploads} client={windowPlace?.client ?? null} />
     </div>
   );
 });

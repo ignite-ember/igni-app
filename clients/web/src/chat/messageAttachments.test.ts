@@ -91,15 +91,14 @@ describe("the files a message names", () => {
     expect(files.uploads).toHaveLength(1);
   });
 
-  it("tells the bubble which of its paths are uploads", () => {
-    const files = classify(`see @src/main.py and @${UPLOAD}`);
-    expect(files.isUpload(UPLOAD)).toBe(true);
-    expect(files.isUpload("src/main.py")).toBe(false);
-  });
-
   it("keeps the tokens of the message, so the text around them is drawn", () => {
     const files = classify(`before @src/main.py after`);
     expect(files.tokens.map((t) => t.kind)).toEqual(["text", "file", "text"]);
+  });
+
+  it("keeps the mention of an upload, so the sentence still names it", () => {
+    const files = classify(`here it is @${UPLOAD}`);
+    expect(files.tokens.map((t) => t.kind)).toEqual(["text", "file"]);
   });
 });
 

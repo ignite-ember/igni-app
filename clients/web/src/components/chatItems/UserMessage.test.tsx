@@ -3,11 +3,12 @@
  * A sent message and the files it names.
  *
  * Contracts worth pinning:
- *   • An upload is drawn once, as the block under the message: its
- *     inline chip is gone from the sentence, so the file is not shown
- *     twice.
- *   • A file the person only mentions stays inline, as a chip in the
- *     sentence — it is a reference, not a file they sent.
+ *   • An upload is drawn as a block under the bubble: the bubble's own
+ *     background and padding stop at the text, and the files are the
+ *     bubble's sibling, not its content.
+ *   • Every mention keeps its chip — an uploaded file is named in the
+ *     sentence too, and the block shows it again as a row or a
+ *     miniature.
  *   • The text the model sees is unchanged: the path stays in the
  *     message; only the drawing differs.
  */
@@ -29,28 +30,37 @@ afterEach(() => {
 const PROJECT = "/work/proj";
 const UPLOAD = "/work/proj/.igni/attachments/s1/report.pdf";
 
-function renderMessage(text: string) {
+function renderMessage(text: string, layout: "below" | "inside" = "below") {
   const item: UserItem = { kind: "user", id: 1, text };
   return render(
     <AttachmentContext.Provider
       value={{ projectDir: PROJECT, client: { rpc: vi.fn() } as unknown as IgniClient }}
     >
-      <UserMessage item={item} />
+      <UserMessage item={item} layout={layout} />
     </AttachmentContext.Provider>,
   );
 }
 
 describe("a message with an upload", () => {
-  it("draws the file in the block under the message", () => {
+  it("draws the file in the block under the bubble", () => {
     renderMessage(`here it is @${UPLOAD}`);
     expect(document.querySelector(".msg-attachments")).toBeTruthy();
     expect(document.querySelector(".msg-att-name")?.textContent).toBe("report.pdf");
   });
 
-  it("does not draw the upload's chip in the sentence as well", () => {
+  it("keeps the block out of the bubble, so the bubble wraps the text only", () => {
     renderMessage(`here it is @${UPLOAD}`);
-    expect(document.querySelector(".mention-chip")).toBeNull();
-    expect(screen.queryByText("report.pdf")).toBeTruthy();
+    const bubble = document.querySelector(".msg-user") as HTMLElement;
+    expect(bubble.querySelector(".msg-attachments")).toBeNull();
+    expect(bubble.parentElement?.classList.contains("msg-user-group")).toBe(true);
+  });
+
+  it("draws the upload's mention in the sentence as well", () => {
+    renderMessage(`here it is @${UPLOAD}`);
+    expect(document.querySelectorAll(".mention-chip")).toHaveLength(1);
+    // The file is named twice on purpose: once in the sentence, once
+    // in the block.
+    expect(screen.getAllByText("report.pdf")).toHaveLength(2);
   });
 
   it("leaves the path in the message, which is what the model sees", () => {
@@ -88,8 +98,19 @@ describe("a message with a mentioned file", () => {
 describe("a message with both", () => {
   it("draws the upload in the block and the reference in the sentence", () => {
     renderMessage(`look at @src/main.py and here is @${UPLOAD}`);
-    expect(document.querySelectorAll(".mention-chip")).toHaveLength(1);
+    expect(document.querySelectorAll(".mention-chip")).toHaveLength(2);
     expect(screen.getByText("main.py")).toBeTruthy();
     expect(document.querySelectorAll(".msg-att-row")).toHaveLength(1);
+  });
+});
+
+describe("the files inside the bubble", () => {
+  it("are the bubble's own content, in that shape", () => {
+    renderMessage(`here it is @${UPLOAD}`, "inside");
+    const bubble = document.querySelector(".msg-user") as HTMLElement;
+    expect(bubble.querySelector(".msg-attachments")).toBeTruthy();
+    // One block, and it is the bubble's own: not a second one under it.
+    expect(document.querySelectorAll(".msg-attachments")).toHaveLength(1);
+    expect(bubble.parentElement?.classList.contains("msg-user-group")).toBe(false);
   });
 });
