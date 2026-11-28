@@ -140,11 +140,13 @@ export function AttachmentsDemo() {
             <h2 className="demo-page-panel-title">{variant.title}</h2>
             <p className="demo-page-panel-subtitle">{variant.subtitle}</p>
             <div className="demo-page-panel-body">
-              <FileViewerContext.Provider value={{ open: () => {} }}>
-                <AttachmentContext.Provider value={{ projectDir: PROJECT, client: CLIENT }}>
-                  <UserMessage item={variant.item} layout={variant.layout} />
-                </AttachmentContext.Provider>
-              </FileViewerContext.Provider>
+              <div className="demo-msg-row">
+                <FileViewerContext.Provider value={{ open: () => {} }}>
+                  <AttachmentContext.Provider value={{ projectDir: PROJECT, client: CLIENT }}>
+                    <UserMessage item={variant.item} layout={variant.layout} />
+                  </AttachmentContext.Provider>
+                </FileViewerContext.Provider>
+              </div>
             </div>
           </section>
         ))}

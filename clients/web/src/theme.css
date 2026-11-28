@@ -11019,6 +11019,14 @@ button.activity-file-chip:focus-visible {
   padding-top: var(--space-8);
 }
 
+/* A message in a demo is right-aligned, as it is in the chat: the row
+   is a column, so the message group takes its right edge. */
+.demo-msg-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
 .demo-page-error-detail {
   font-size: var(--text-sm);
   color: var(--fg-faint);
