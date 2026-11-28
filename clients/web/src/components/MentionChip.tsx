@@ -43,7 +43,7 @@ export function MentionChip({ path }: { path: string }) {
         if (e.key === "Escape") setOpen(false);
       }}
     >
-      <button type="button" className="mention-chip">
+      <button type="button" className="mention-chip" title={path}>
         <span className="mention-chip-icon">
           <FileTypeIcon name={name} size={13} />
         </span>

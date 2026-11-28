@@ -41,6 +41,11 @@ describe("the chip, idle", () => {
     expect(screen.queryByText(PATH)).toBeNull();
   });
 
+  it("keeps the full path in its title", () => {
+    const { container } = renderChip();
+    expect(container.querySelector(".mention-chip")?.getAttribute("title")).toBe(PATH);
+  });
+
   it("shows no path and no action until it is hovered or focused", () => {
     const { container } = renderChip();
     expect(container.querySelector(".mention-chip-panel")).toBeNull();

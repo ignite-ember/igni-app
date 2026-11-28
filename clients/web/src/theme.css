@@ -7966,9 +7966,11 @@ button.activity-file-chip:focus-visible {
 .file-pill-menu {
   position: absolute;
   top: calc(100% + 6px);
-  left: 0;
+  right: 0;
+  left: auto;
   z-index: 40;
-  min-width: 220px;
+  min-width: 420px;
+  max-width: min(560px, 55vw);
   padding: var(--space-2);
   background: var(--bg-surface);
   border: 1px solid var(--border);
@@ -7986,8 +7988,11 @@ button.activity-file-chip:focus-visible {
   padding: var(--space-3) var(--space-5) var(--space-2);
   border-bottom: 1px solid var(--border-soft);
   margin-bottom: var(--space-2);
-  word-break: break-all;
-  white-space: normal;
+  /* One line, cut at the end: the path stays readable at a glance and
+     the menu keeps its shape. The full path is in the pill's title. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: left;
 }
 
@@ -8106,9 +8111,11 @@ button.activity-file-chip:focus-visible {
 .mention-chip-panel {
   position: absolute;
   top: calc(100% + 6px);
-  left: 0;
+  right: 0;
+  left: auto;
   z-index: 40;
-  min-width: 220px;
+  min-width: 420px;
+  max-width: min(560px, 55vw);
   padding: var(--space-2);
   background: var(--bg-surface);
   border: 1px solid var(--border-soft);
@@ -8127,7 +8134,11 @@ button.activity-file-chip:focus-visible {
   padding: var(--space-3) var(--space-5) var(--space-2);
   border-bottom: 1px solid var(--border-soft);
   margin-bottom: var(--space-2);
-  word-break: break-all;
+  /* One line, cut at the end: the path stays readable at a glance and
+     the menu keeps its shape. The full path is in the chip's title. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: left;
 }
 
