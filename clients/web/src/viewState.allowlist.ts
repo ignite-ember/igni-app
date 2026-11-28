@@ -312,6 +312,9 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     data: ["breakdown"],
     pending: ["error", "loading"],
   },
+  "components/pages/files/ImageZoomView.tsx": {
+    page: ["view"],
+  },
   "components/pages/files/PdfFrame.tsx": {
     measure: ["url"],
   },

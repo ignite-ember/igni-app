@@ -5,6 +5,7 @@ import { ActivityDemo } from "./dev/ActivityDemo";
 import { ChatScrollDemo } from "./dev/ChatScrollDemo";
 import { CloudSwitchDemo } from "./dev/CloudSwitchDemo";
 import { HitlDemo } from "./dev/HitlDemo";
+import { ImageZoomDemo } from "./dev/ImageZoomDemo";
 import { NotificationsDemo } from "./dev/NotificationsDemo";
 import { InterruptedBannerDemo } from "./dev/InterruptedBannerDemo";
 import { OrchestrateDemo } from "./dev/OrchestrateDemo";
@@ -45,6 +46,10 @@ document.documentElement.dataset.host = host.kind;
 //   ?demo=activity       — the activity group in each of its
 //                          states, clocks fixed — see
 //                          ``dev/ActivityDemo.tsx``.
+//   ?demo=image-zoom     — the file viewer's zoomable image: the
+//                          picture at the fit scale and the zoom
+//                          controls over it — see
+//                          ``dev/ImageZoomDemo.tsx``.
 //   ?demo=fade           — a playground for the top fade: blur
 //                          strength, layers and reach, and where the
 //                          opacity starts and ends — see ``dev/FadeDemo.tsx``.
@@ -71,6 +76,7 @@ function pickRoot() {
   if (demo === "panels") return <PanelsDemo />;
   if (demo === "plugins") return <PluginsCatalogDemo />;
   if (demo === "activity") return <ActivityDemo />;
+  if (demo === "image-zoom") return <ImageZoomDemo />;
   if (demo === "fade") return <FadeDemo />;
   if (demo === "notifications") return <NotificationsDemo />;
   return <App />;

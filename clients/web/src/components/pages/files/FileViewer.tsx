@@ -2,8 +2,9 @@
  * The read-only viewer's body. What it shows depends on the file: a
  * markdown file renders as markdown (it is read-only, so the formatted
  * form is the useful one), a text or code file is highlighted source
- * with a line-number gutter, and anything the text read cannot show — a
- * PDF, an image, a binary — stands back with a way to open it elsewhere.
+ * with a line-number gutter, an image is shown zoomably, and anything
+ * the text read cannot show — a PDF, a binary — stands back with a way
+ * to open it elsewhere.
  */
 
 import { useLayoutEffect, useMemo, useRef } from "react";
@@ -13,6 +14,7 @@ import { FileMarkdown } from "../../markdown/FileMarkdown";
 import { scrollToAnchor } from "../../markdown/headingSlugs";
 import { classify, kindLabel, looksBinary } from "./fileKind";
 import { parentDir } from "./fileTree";
+import { ImageZoomView } from "./ImageZoomView";
 import { PdfFrame } from "./PdfFrame";
 import type { FileBytes } from "./useFileBytes";
 import { highlightToLines, resolveLanguage } from "./highlight";
@@ -115,9 +117,7 @@ export function FileViewer({
     if (bytesLoading && !bytes.data) return <div className="files-code-state msg-info">Loading…</div>;
     if (bytes.data && isImage) {
       return (
-        <div className="files-image" ref={scrollRef} onScroll={remember}>
-          <img className="files-image-el" src={`data:${bytes.mediaType};base64,${bytes.data}`} alt={path} />
-        </div>
+        <ImageZoomView src={`data:${bytes.mediaType};base64,${bytes.data}`} alt={path} />
       );
     }
     if (bytes.data && isPdf) return <PdfFrame data={bytes.data} />;
