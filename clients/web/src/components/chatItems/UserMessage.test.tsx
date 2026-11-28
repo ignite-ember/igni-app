@@ -33,7 +33,7 @@ const IMAGE = "/work/proj/.igni/attachments/s1/shot.png";
 
 function renderMessage(
   text: string,
-  layout: AttachmentLayout = "extended",
+  layout: AttachmentLayout = "above",
   mentionUploads = true,
 ) {
   const item: UserItem = { kind: "user", id: 1, text };
@@ -47,17 +47,20 @@ function renderMessage(
 }
 
 describe("a message with an upload", () => {
-  it("draws the file as a card inside the bubble", () => {
+  it("draws the file above the bubble, outside it", () => {
     renderMessage(`here it is @${UPLOAD}`);
-    const bubble = document.querySelector(".msg-user") as HTMLElement;
-    expect(bubble.querySelector(".msg-att-card-name")?.textContent).toBe("report.pdf");
-    expect(bubble.querySelector(".msg-attachments--separated")).toBeTruthy();
+    const group = document.querySelector(".msg-user-group") as HTMLElement;
+    const block = group.querySelector(".msg-attachments") as HTMLElement;
+    const bubble = group.querySelector(".msg-user") as HTMLElement;
+    // The files come first, the bubble under them.
+    expect(block.compareDocumentPosition(bubble) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(block.querySelector(".msg-att-chip-name")?.textContent).toBe("report.pdf");
   });
 
-  it("separates the text from the files", () => {
+  it("keeps the files out of the bubble, so the bubble holds the text only", () => {
     renderMessage(`here it is @${UPLOAD}`);
-    const block = document.querySelector(".msg-attachments") as HTMLElement;
-    expect(block.classList.contains("msg-attachments--separated")).toBe(true);
+    const bubble = document.querySelector(".msg-user") as HTMLElement;
+    expect(bubble.querySelector(".msg-attachments")).toBeNull();
   });
 
   it("draws the upload's mention in the sentence as well", () => {
@@ -83,13 +86,13 @@ describe("a message with an upload", () => {
   it("says the size the upload answered with", () => {
     uploadRegistry.remember(UPLOAD, { name: "report.pdf", size: 4096 });
     renderMessage(`here it is @${UPLOAD}`);
-    expect(document.querySelector(".msg-att-card-meta")?.textContent).toBe("PDF · 4 KB");
+    expect(document.querySelector(".msg-att-chip")?.getAttribute("title")).toContain("4 KB");
   });
 
   it("leaves the mention out when the message says so", () => {
     renderMessage(`here it is @${UPLOAD}`, "above", false);
     expect(document.querySelectorAll(".mention-chip")).toHaveLength(0);
-    expect(document.querySelector(".msg-att-card-name")?.textContent).toBe("report.pdf");
+    expect(document.querySelector(".msg-att-chip-name")?.textContent).toBe("report.pdf");
   });
 });
 
@@ -111,26 +114,22 @@ describe("a message with both", () => {
     renderMessage(`look at @src/main.py and here is @${UPLOAD}`);
     expect(document.querySelectorAll(".mention-chip")).toHaveLength(2);
     expect(screen.getByText("main.py")).toBeTruthy();
-    expect(document.querySelectorAll(".msg-att-card")).toHaveLength(1);
+    expect(document.querySelectorAll(".msg-att-chip")).toHaveLength(1);
   });
 });
 
 describe("the other shapes", () => {
-  it("draws the cards above the bubble", () => {
-    renderMessage(`here it is @${UPLOAD}`, "above");
-    const group = document.querySelector(".msg-user-group") as HTMLElement;
-    const block = group.querySelector(".msg-attachments") as HTMLElement;
-    const bubble = group.querySelector(".msg-user") as HTMLElement;
-    // The cards come first, the bubble under them.
-    expect(block.compareDocumentPosition(bubble) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(bubble.querySelector(".msg-attachments")).toBeNull();
+  it("draws the files inside the bubble, under a separator", () => {
+    renderMessage(`here it is @${UPLOAD}`, "extended");
+    const bubble = document.querySelector(".msg-user") as HTMLElement;
+    expect(bubble.querySelector(".msg-att-card-file")).toBeTruthy();
+    expect(bubble.querySelector(".msg-attachments--separated")).toBeTruthy();
   });
 
   it("draws a strip of chips inside the bubble, under the separator", () => {
     renderMessage(`here it is @${UPLOAD}`, "strip");
     const bubble = document.querySelector(".msg-user") as HTMLElement;
-    expect(bubble.querySelector(".msg-att-strip-item")).toBeTruthy();
-    expect(bubble.querySelector(".msg-att-card")).toBeNull();
+    expect(bubble.querySelector(".msg-att-chip")).toBeTruthy();
     expect(bubble.querySelector(".msg-attachments--separated")).toBeTruthy();
   });
 
@@ -144,7 +143,7 @@ describe("the other shapes", () => {
   });
 
   it("fills the bubble with the image, when the message says nothing", () => {
-    renderMessage(`@${IMAGE}`);
+    renderMessage(`@${IMAGE}`, "extended");
     const bubble = document.querySelector(".msg-user") as HTMLElement;
     expect(bubble.querySelector(".msg-attachments--full")).toBeTruthy();
     // No separator: there is no text to separate from.

@@ -79,6 +79,8 @@ const IMAGES = message(2, `The photos from the site visit: @${DAWN} @${HARBOUR} 
 const REFERENCE = message(3, "Have a look at @src/main.py before you change anything");
 /** The same photos, with no caption: the message is only the photos. */
 const IMAGES_ONLY = message(4, `@${DAWN} @${HARBOUR} @${ROOF}`);
+/** A photo, a file and a sentence: the three rows at once. */
+const ALL_THREE = message(5, `Look into these: @${DAWN} and @${REPORT}`);
 
 /** One shape, with the messages it draws. */
 interface Variant {
@@ -90,20 +92,24 @@ interface Variant {
   /** The photos with no caption, for the shape where the image is the
    *  message. */
   imagesOnly?: boolean;
+  /** A photo, a file and a sentence: the three rows at once. */
+  all?: boolean;
 }
 
 const VARIANTS: Variant[] = [
   {
-    title: "A. The bubble runs on",
+    title: "A. The Claude style — the one the app uses",
     subtitle:
-      "The recommended shape: the bubble's grey background wraps the text and the files, a separator between them, and the files as cards — an image cropped into a card, a document in a card of its own.",
-    layout: "extended",
+      "The images in their own row of cards, the files in their own row of chips, and the bubble under them holding the text alone.",
+    layout: "above",
     imagesOnly: true,
+    all: true,
   },
   {
-    title: "B. The cards above the bubble",
-    subtitle: "Claude's way: the files above, the bubble holding the text only.",
-    layout: "above",
+    title: "B. The bubble runs on",
+    subtitle:
+      "The bubble's grey background wraps the text and the files, with a separator between them.",
+    layout: "extended",
   },
   {
     title: "C. A strip of chips under the separator",
@@ -112,7 +118,7 @@ const VARIANTS: Variant[] = [
   },
   {
     title: "D. The files below the bubble",
-    subtitle: "What we have now: the files under the bubble, as rows.",
+    subtitle: "What the preview had: the files under the bubble, as rows.",
     layout: "below",
   },
   {
@@ -135,9 +141,11 @@ export function AttachmentsDemo() {
         </p>
       </header>
       {VARIANTS.map((variant) => {
-        const messages = variant.imagesOnly
-          ? [DOCUMENT, IMAGES, REFERENCE, IMAGES_ONLY]
-          : [DOCUMENT, IMAGES, REFERENCE];
+        const messages = variant.all
+          ? [ALL_THREE, DOCUMENT, IMAGES, REFERENCE, IMAGES_ONLY]
+          : variant.imagesOnly
+            ? [DOCUMENT, IMAGES, REFERENCE, IMAGES_ONLY]
+            : [DOCUMENT, IMAGES, REFERENCE];
         return (
           <section className="demo-page-panel" key={variant.title}>
             <h2 className="demo-page-panel-title">{variant.title}</h2>

@@ -25,15 +25,15 @@ import { useMessageEditor, type MessageEditor } from "./useMessageEditor";
 
 /**
  * Where a message's files are drawn:
+ * - `above` — Claude's way, and the app's: the images in their own row
+ *   of cards, the files in their own row of chips, and the bubble under
+ *   them holding the text alone;
  * - `extended` — the bubble runs on: the text, a separator, and the
  *   files as cards inside it;
- * - `above` — cards above the bubble, the bubble holding the text only
- *   (Claude's way);
- * - `strip` — a compact strip of chips inside the bubble, under the
- *   separator;
+ * - `strip` — a strip of chips inside the bubble, under the separator;
  * - `below` — the files under the bubble, as rows.
  */
-export type AttachmentLayout = "extended" | "above" | "strip" | "below";
+export type AttachmentLayout = "above" | "extended" | "strip" | "below";
 
 /** One token of the message, drawn. Every mention keeps its chip unless
  *  the message says otherwise: an uploaded file is named in the
@@ -100,7 +100,7 @@ function MessageEditForm({
 export const UserMessage = memo(function UserMessage({
   item,
   handlers,
-  layout = "extended",
+  layout = "above",
   mentionUploads = true,
 }: {
   item: UserItem;
@@ -160,7 +160,7 @@ export const UserMessage = memo(function UserMessage({
         <AttachmentBlock
           uploads={uploads}
           client={client}
-          style={layout === "strip" ? "strip" : "cards"}
+          style={layout === "strip" ? "strip" : layout === "extended" ? "cards" : "claude"}
           inside
           separated={!onlyImages}
           full={onlyImages}
@@ -225,7 +225,7 @@ export const UserMessage = memo(function UserMessage({
   }
   return (
     <div className="msg-user-group">
-      <AttachmentBlock uploads={uploads} client={client} style="cards" />
+      <AttachmentBlock uploads={uploads} client={client} style="claude" />
       {bubble}
     </div>
   );

@@ -1,13 +1,14 @@
 /**
  * The files a sent message carries.
  *
- * Three ways to draw them: cards (an image cropped into a card, a
- * document in a card of its own), a compact strip of chips, or the
- * rows under the message.
+ * Claude's way, and the app's: the images in their own row, cropped
+ * into cards; the files in their own row, as compact chips; and the
+ * bubble under them, holding the text alone.
  *
  * A file that cannot be shown as an image — too large, not an image, a
- * read that failed — is drawn as a file card instead, so the block
- * always says what the message carried.
+ * read that failed — is a file chip instead, so the block always says
+ * what the message carried. The other two shapes (a strip of chips
+ * inside the bubble, the files under it as rows) are for the demo.
  */
 
 import { useCallback, useState } from "react";
@@ -16,20 +17,20 @@ import type { MessageAttachment } from "../../chat/messageAttachments";
 import { thumbnailCache, type ThumbnailCache } from "../../chat/thumbnailCache";
 import type { IgniClient } from "../../protocol/client";
 import { AttachmentCard } from "./AttachmentCard";
+import { AttachmentChip } from "./AttachmentChip";
 import { AttachmentRow } from "./AttachmentRow";
-import { AttachmentStrip } from "./AttachmentStrip";
 import { AttachmentThumb } from "./AttachmentThumb";
 
 /** How the files are drawn. */
-export type AttachmentStyle = "cards" | "strip" | "rows";
+export type AttachmentStyle = "claude" | "cards" | "strip" | "rows";
 
-/** How many images are drawn as image cards; the rest are file cards. */
+/** How many images are drawn as image cards; the rest are file chips. */
 export const MAX_IMAGE_CARDS = 6;
 
 export function AttachmentBlock({
   uploads,
   client,
-  style = "cards",
+  style = "claude",
   cache = thumbnailCache,
   inside = false,
   separated = false,
@@ -73,39 +74,54 @@ export function AttachmentBlock({
       </div>
     );
   }
+  if (style === "cards") {
+    // Every file as a card of its own, in one row.
+    return (
+      <div className={classes("msg-attachments-cards")}>
+        {uploads.map((upload) => (
+          <AttachmentCard key={upload.path} attachment={upload} />
+        ))}
+      </div>
+    );
+  }
   if (style === "strip") {
     return (
       <div className={classes("msg-attachments-strip")}>
         {uploads.map((upload) => (
-          <AttachmentStrip key={upload.path} attachment={upload} />
+          <AttachmentChip key={upload.path} attachment={upload} />
         ))}
       </div>
     );
   }
 
-  // The image cards: the first few images, and the rest as file cards.
-  const imageCards = uploads
+  // The images in their own row, the files in their own: an image that
+  // cannot be shown, and any image past the cap, is a file chip.
+  const images = uploads
     .filter((upload) => upload.image)
     .slice(0, MAX_IMAGE_CARDS)
-    .map((upload) => upload.path);
-  const cards = uploads.map((upload) => ({
-    upload,
-    image: imageCards.includes(upload.path) && !unavailable.includes(upload.path),
-  }));
+    .filter((upload) => !unavailable.includes(upload.path));
+  const files = uploads.filter((upload) => !images.includes(upload));
   return (
-    <div className={classes("msg-attachments-cards")}>
-      {cards.map(({ upload, image }) =>
-        image ? (
-          <AttachmentThumb
-            key={upload.path}
-            attachment={upload}
-            client={client}
-            cache={cache}
-            onUnavailable={onUnavailable}
-          />
-        ) : (
-          <AttachmentCard key={upload.path} attachment={upload} />
-        ),
+    <div className={classes("msg-attachments-claude")}>
+      {images.length > 0 && (
+        <div className="msg-attachments-row msg-attachments-images">
+          {images.map((upload) => (
+            <AttachmentThumb
+              key={upload.path}
+              attachment={upload}
+              client={client}
+              cache={cache}
+              onUnavailable={onUnavailable}
+            />
+          ))}
+        </div>
+      )}
+      {files.length > 0 && (
+        <div className="msg-attachments-row msg-attachments-files">
+          {files.map((upload) => (
+            <AttachmentChip key={upload.path} attachment={upload} />
+          ))}
+        </div>
       )}
     </div>
   );

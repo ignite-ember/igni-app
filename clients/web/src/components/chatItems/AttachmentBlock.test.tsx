@@ -87,25 +87,28 @@ afterEach(() => {
   delete (globalThis as unknown as { IntersectionObserver?: unknown }).IntersectionObserver;
 });
 
-describe("the block's cards", () => {
-  it("draws a document as a card: the icon, the name, the type and the size", () => {
+describe("the block's files", () => {
+  it("draws a document as a chip: the extension's badge and the name", () => {
     render(
       <AttachmentBlock
         uploads={[upload("/p/.igni/attachments/s/report.pdf", "report.pdf", 2048)]}
         client={null}
       />,
     );
-    const card = document.querySelector(".msg-att-card-file") as HTMLElement;
-    expect(card.querySelector(".msg-att-card-icon svg")).toBeTruthy();
-    expect(card.querySelector(".msg-att-card-name")?.textContent).toBe("report.pdf");
-    expect(card.querySelector(".msg-att-card-meta")?.textContent).toBe("PDF · 2 KB");
+    const chip = document.querySelector(".msg-att-chip") as HTMLElement;
+    expect(chip.querySelector(".msg-att-chip-badge")?.textContent).toBe("PDF");
+    expect(chip.querySelector(".msg-att-chip-name")?.textContent).toBe("report.pdf");
   });
 
-  it("says no size rather than guessing one", () => {
+  it("keeps the size in the tooltip, where the chip is too small for it", () => {
     render(
-      <AttachmentBlock uploads={[upload("/p/.igni/attachments/s/report.pdf")]} client={null} />,
+      <AttachmentBlock
+        uploads={[upload("/p/.igni/attachments/s/report.pdf", "report.pdf", 2048)]}
+        client={null}
+      />,
     );
-    expect(document.querySelector(".msg-att-card-meta")?.textContent).toBe("PDF");
+    const chip = document.querySelector(".msg-att-chip") as HTMLElement;
+    expect(chip.getAttribute("title")).toContain("2 KB");
   });
 
   it("opens the file in the read-only viewer when clicked", () => {
@@ -118,8 +121,24 @@ describe("the block's cards", () => {
         />
       </FileViewerContext.Provider>,
     );
-    fireEvent.click(document.querySelector(".msg-att-card") as HTMLElement);
+    fireEvent.click(document.querySelector(".msg-att-chip") as HTMLElement);
     expect(open).toHaveBeenCalledWith("/p/.igni/attachments/s/report.pdf");
+  });
+
+  it("draws the images in their own row and the files in their own", () => {
+    render(
+      <AttachmentBlock
+        uploads={[
+          upload("/p/.igni/attachments/s/shot.png", "shot.png"),
+          upload("/p/.igni/attachments/s/report.pdf", "report.pdf"),
+        ]}
+        client={null}
+      />,
+    );
+    expect(document.querySelector(".msg-attachments-images")).toBeTruthy();
+    expect(document.querySelector(".msg-attachments-files")).toBeTruthy();
+    expect(document.querySelectorAll(".msg-attachments-images .msg-att-card")).toHaveLength(1);
+    expect(document.querySelectorAll(".msg-attachments-files .msg-att-chip")).toHaveLength(1);
   });
 
   it("reads nothing until the message is near the viewport", () => {
@@ -156,7 +175,7 @@ describe("the block's cards", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("falls back to a file card when the read failed", async () => {
+  it("falls back to a file chip when the read failed", async () => {
     const client = fakeClient(async () => ({ path: "x", data: "", size: 0, error: "read failed" }));
     render(
       <AttachmentBlock
@@ -166,11 +185,11 @@ describe("the block's cards", () => {
       />,
     );
     FakeObserver.instances[0].enter();
-    await waitFor(() => expect(document.querySelector(".msg-att-card-file")).toBeTruthy());
+    await waitFor(() => expect(document.querySelector(".msg-att-chip")).toBeTruthy());
     expect(document.querySelector(".msg-att-card-img")).toBeNull();
   });
 
-  it("falls back to a file card when the file is too large to be a card", async () => {
+  it("falls back to a file chip when the file is too large to be a card", async () => {
     const client = fakeClient(async () => ({
       path: "x",
       data: PIXEL,
@@ -185,10 +204,10 @@ describe("the block's cards", () => {
       />,
     );
     FakeObserver.instances[0].enter();
-    await waitFor(() => expect(document.querySelector(".msg-att-card-file")).toBeTruthy());
+    await waitFor(() => expect(document.querySelector(".msg-att-chip")).toBeTruthy());
   });
 
-  it("falls back to a file card when the file is not an image at all", async () => {
+  it("falls back to a file chip when the file is not an image at all", async () => {
     const client = fakeClient(async () => ({
       path: "x",
       data: PIXEL,
@@ -203,18 +222,18 @@ describe("the block's cards", () => {
       />,
     );
     FakeObserver.instances[0].enter();
-    await waitFor(() => expect(document.querySelector(".msg-att-card-file")).toBeTruthy());
+    await waitFor(() => expect(document.querySelector(".msg-att-chip")).toBeTruthy());
   });
 });
 
 describe("the block's cap", () => {
-  it("draws only a few images as image cards, and the rest as file cards", () => {
+  it("draws only a few images as image cards, and the rest as file chips", () => {
     const uploads = Array.from({ length: MAX_IMAGE_CARDS + 2 }, (_, i) =>
       upload(`/p/.igni/attachments/s/shot-${i}.png`, `shot-${i}.png`),
     );
     render(<AttachmentBlock uploads={uploads} client={null} />);
     expect(document.querySelectorAll(".msg-att-card-image")).toHaveLength(MAX_IMAGE_CARDS);
-    expect(document.querySelectorAll(".msg-att-card-file")).toHaveLength(2);
+    expect(document.querySelectorAll(".msg-att-chip")).toHaveLength(2);
   });
 });
 
@@ -227,8 +246,26 @@ describe("the block's other shapes", () => {
         style="strip"
       />,
     );
-    const chip = document.querySelector(".msg-att-strip-item") as HTMLElement;
-    expect(chip.querySelector(".msg-att-strip-name")?.textContent).toBe("report.pdf");
+    const chip = document.querySelector(".msg-att-chip") as HTMLElement;
+    expect(chip.querySelector(".msg-att-chip-name")?.textContent).toBe("report.pdf");
+  });
+
+  it("draws every file as a card, for the bubble that runs on", () => {
+    const open = vi.fn();
+    render(
+      <FileViewerContext.Provider value={{ open }}>
+        <AttachmentBlock
+          uploads={[upload("/p/.igni/attachments/s/report.pdf", "report.pdf", 2048)]}
+          client={null}
+          style="cards"
+        />
+      </FileViewerContext.Provider>,
+    );
+    const card = document.querySelector(".msg-att-card-file") as HTMLElement;
+    expect(card.querySelector(".msg-att-card-name")?.textContent).toBe("report.pdf");
+    expect(card.querySelector(".msg-att-card-meta")?.textContent).toBe("PDF · 2 KB");
+    fireEvent.click(card);
+    expect(open).toHaveBeenCalledWith("/p/.igni/attachments/s/report.pdf");
   });
 
   it("draws rows, for the shape that has them under the bubble", () => {

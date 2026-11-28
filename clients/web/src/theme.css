@@ -8155,15 +8155,17 @@ button.activity-file-chip:focus-visible {
    The files sit on the page's own surface: no panel of their own. */
 .msg-user-group {
   align-self: flex-end;
-  max-width: 85%;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: var(--space-3);
 }
 
+/* The bubble keeps the width it had on its own; the files above it may
+   be wider — three cards to a line. */
 .msg-user-group > .msg-user {
-  max-width: 100%;
+  max-width: 85%;
 }
 
 .msg-attachments {
@@ -8174,13 +8176,74 @@ button.activity-file-chip:focus-visible {
   max-width: 100%;
 }
 
-/* The cards: three to a line, and they wrap. */
-.msg-attachments-cards {
-  flex-direction: row;
+/* Claude's way: the images in their own row of cards, the files in
+   their own row of chips, and the bubble under them. */
+.msg-attachments-claude {
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 100%;
+}
+
+.msg-attachments-row {
+  display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--space-4);
-  max-width: 700px;
+  gap: var(--space-3);
+  max-width: 100%;
+}
+
+/* The image cards: Claude's ~220 px, cropped to fill so the row is
+   even. */
+.msg-attachments-images .msg-att-card {
+  width: 220px;
+  height: 160px;
+}
+
+/* A file's chip: a small rounded chip with a square badge carrying
+   the file's extension, and the name beside it. */
+.msg-att-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 240px;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--fg-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+
+.msg-att-chip:hover {
+  border-color: var(--border);
+  color: var(--fg);
+}
+
+.msg-att-chip-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--bg-inset);
+  color: var(--fg-faint);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.msg-att-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The separator between the text and the files, inside the bubble. */
@@ -8296,48 +8359,13 @@ button.activity-file-chip:focus-visible {
   font-size: var(--text-xs);
 }
 
-/* The strip: a compact chip per file — the icon and the name. */
+/* The strip inside the bubble: the same chips, in one row. */
 .msg-attachments-strip {
   flex-direction: row;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-3);
   max-width: 100%;
-}
-
-.msg-att-strip-item {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: 200px;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-pill);
-  background: var(--bg-surface);
-  color: var(--fg-muted);
-  font-family: var(--font-ui);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  transition: border-color 0.12s ease, color 0.12s ease;
-}
-
-.msg-att-strip-item:hover {
-  border-color: var(--border);
-  color: var(--fg);
-}
-
-.msg-att-strip-icon {
-  display: inline-flex;
-  color: currentColor;
-  flex-shrink: 0;
-}
-
-.msg-att-strip-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* A message that carries only images: the images are the message. */
@@ -8407,7 +8435,7 @@ button.activity-file-chip:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .mention-chip,
   .msg-att-card,
-  .msg-att-strip-item,
+  .msg-att-chip,
   .msg-att-row {
     transition: none;
   }
