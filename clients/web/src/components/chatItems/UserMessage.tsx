@@ -1,9 +1,9 @@
 /**
  * A user bubble: the person's text with its file and snippet pills, or
- * an extension's message as markdown. The files the person uploaded
- * are drawn as a block under the text; the files they only mention stay
- * inline, as chips in the sentence. Edit and delete truncate the
- * conversation from here.
+ * an extension's message as markdown. The files the person uploaded are
+ * drawn as a block under the bubble; every mention keeps its chip in
+ * the sentence, an uploaded file included. Edit and delete truncate
+ * the conversation from here.
  */
 
 import { memo, useMemo, useState, type ReactNode } from "react";
