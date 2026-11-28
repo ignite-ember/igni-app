@@ -1545,7 +1545,8 @@ button {
    markdown flows just get the left accent bar — a box-shadow ring
    around full-width content reads as an oversized rectangle, not a
    highlight of the actual message. */
-.chat-row.search-target > .msg-user {
+.chat-row.search-target > .msg-user,
+.chat-row.search-target > .msg-user-group > .msg-user {
   animation: search-target-pulse 2.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .chat-row.search-target::before {
@@ -7021,7 +7022,8 @@ button.activity-file-chip:focus-visible {
     display: none;
   }
 
-  .msg-user {
+  .msg-user,
+  .msg-user-group {
     max-width: 95%;
   }
 }
@@ -8335,9 +8337,11 @@ button.activity-file-chip:focus-visible {
 .file-pill-menu {
   position: absolute;
   top: calc(100% + 6px);
-  left: 0;
+  right: 0;
+  left: auto;
   z-index: 40;
-  min-width: 220px;
+  min-width: 420px;
+  max-width: min(560px, 55vw);
   padding: var(--space-2);
   background: var(--bg-surface);
   border: 1px solid var(--border);
@@ -8355,8 +8359,11 @@ button.activity-file-chip:focus-visible {
   padding: var(--space-3) var(--space-5) var(--space-2);
   border-bottom: 1px solid var(--border-soft);
   margin-bottom: var(--space-2);
-  word-break: break-all;
-  white-space: normal;
+  /* One line, cut at the end: the path stays readable at a glance and
+     the menu keeps its shape. The full path is in the pill's title. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: left;
 }
 
@@ -8420,6 +8427,400 @@ button.activity-file-chip:focus-visible {
   vertical-align: -3px;
   margin: 0 1px;
   user-select: all;
+}
+
+/* ── A file mentioned inside a sentence ──────────────────────────
+   The chip reads as part of the sentence, not as a button: a quiet
+   fill, the file's glyph and its name. Hovering or focusing it
+   reveals the path and the two things one can do with it. */
+.mention-chip-wrap {
+  position: relative;
+  display: inline-block;
+  vertical-align: -2px;
+}
+
+.mention-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 220px;
+  padding: 0 6px 0 4px;
+  margin: 0 1px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  color: var(--fg-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.mention-chip:hover,
+.mention-chip:focus-visible {
+  background: color-mix(in srgb, var(--fg) 11%, transparent);
+  color: var(--fg);
+  outline: none;
+}
+
+.mention-chip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: currentColor;
+  flex-shrink: 0;
+}
+
+.mention-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mention-chip-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: auto;
+  z-index: 40;
+  min-width: 420px;
+  max-width: min(560px, 55vw);
+  padding: var(--space-2);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  box-shadow: var(--shadow-pop);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-ui);
+  white-space: normal;
+}
+
+.mention-chip-path {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--fg-faint);
+  padding: var(--space-3) var(--space-5) var(--space-2);
+  border-bottom: 1px solid var(--border-soft);
+  margin-bottom: var(--space-2);
+  /* One line, cut at the end: the path stays readable at a glance and
+     the menu keeps its shape. The full path is in the chip's title. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+
+.mention-chip-action {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: var(--space-3) var(--space-5);
+  border-radius: 6px;
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mention-chip-action:hover {
+  background: var(--bg-raised);
+}
+
+/* ── The files a sent message carries ───────────────────────────
+   The bubble holds the text only; the files are its sibling, above
+   it, and follow its right edge — user messages are right-aligned.
+   The files sit on the page's own surface: no panel of their own. */
+.msg-user-group {
+  align-self: flex-end;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+/* The bubble keeps the width it had on its own; the files above it may
+   be wider — three cards to a line. */
+.msg-user-group > .msg-user {
+  max-width: 85%;
+}
+
+.msg-attachments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  white-space: normal;
+  max-width: 100%;
+}
+
+/* Claude's way: the images in their own row of cards, the files in
+   their own row of chips, and the bubble under them. */
+.msg-attachments-claude {
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 100%;
+}
+
+.msg-attachments-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  max-width: 100%;
+}
+
+/* The image cards: Claude's ~220 px, cropped to fill so the row is
+   even. */
+.msg-attachments-images .msg-att-card {
+  width: 220px;
+  height: 160px;
+}
+
+/* A file's chip: a small rounded chip with a square badge carrying
+   the file's extension, and the name beside it. */
+.msg-att-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 240px;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--fg-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+
+.msg-att-chip:hover {
+  border-color: var(--border);
+  color: var(--fg);
+}
+
+.msg-att-chip-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--bg-inset);
+  color: var(--fg-faint);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.msg-att-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The separator between the text and the files, inside the bubble. */
+.msg-attachments--separated {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border-soft);
+}
+
+/* Inside the bubble the cards are smaller than the ones above it. */
+.msg-attachments--inside .msg-att-card {
+  width: 160px;
+  height: 120px;
+}
+
+.msg-attachments--inside .msg-att-card-file {
+  height: 76px;
+  padding: var(--space-5);
+  gap: var(--space-4);
+}
+
+.msg-attachments--inside .msg-att-card-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* A message that is only files: the card fills the bubble's width, and
+   there is no separator to draw. */
+.msg-attachments--full {
+  width: 320px;
+  max-width: 100%;
+}
+
+.msg-attachments--full .msg-att-card {
+  width: 100%;
+  height: 200px;
+}
+
+/* A card: an image cropped to fill it, or a document in a card of its
+   own — the same radius and border, so the two read as one group. */
+.msg-att-card {
+  appearance: none;
+  width: 220px;
+  height: 160px;
+  padding: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  color: var(--fg);
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-ui);
+  text-align: left;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.msg-att-card:hover {
+  border-color: var(--border);
+  background: var(--bg-raised);
+}
+
+.msg-att-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.msg-att-card-glyph {
+  color: var(--fg-faint);
+}
+
+/* A document's card: its type's icon, its name, and its type and
+   size under it — the way a mail attachment reads. */
+.msg-att-card-file {
+  height: 92px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-5);
+  padding: var(--space-6);
+}
+
+.msg-att-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-muted);
+  flex-shrink: 0;
+}
+
+.msg-att-card-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.msg-att-card-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.msg-att-card-meta {
+  color: var(--fg-faint);
+  font-size: var(--text-xs);
+}
+
+/* The strip inside the bubble: the same chips, in one row. */
+.msg-attachments-strip {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  max-width: 100%;
+}
+
+/* A message that carries only images: the images are the message. */
+.msg-user-group--images .msg-att-card-image {
+  border-radius: 16px;
+}
+
+.msg-attachments-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* A row is a line of text, not a chip: the glyph, the extension, the
+   name and the size, in the theme's own colours. */
+.msg-att-row {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.msg-att-row:hover {
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+}
+
+.msg-att-glyph {
+  display: inline-flex;
+  align-items: center;
+  color: var(--fg-muted);
+  flex-shrink: 0;
+}
+
+.msg-att-label {
+  flex-shrink: 0;
+  color: var(--fg-faint);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.msg-att-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.msg-att-size {
+  margin-left: auto;
+  padding-left: var(--space-4);
+  flex-shrink: 0;
+  color: var(--fg-faint);
+  font-size: var(--text-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mention-chip,
+  .msg-att-card,
+  .msg-att-chip,
+  .msg-att-row {
+    transition: none;
+  }
 }
 
 /* ── HITL prompt: rises inside the composer box ────────────────── */
@@ -11177,6 +11578,14 @@ button.activity-file-chip:focus-visible {
 .demo-page-panel-body {
   border-top: 1px solid var(--border-soft);
   padding-top: var(--space-8);
+}
+
+/* A message in a demo is right-aligned, as it is in the chat: the row
+   is a column, so the message group takes its right edge. */
+.demo-msg-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
 }
 
 .demo-page-error-detail {

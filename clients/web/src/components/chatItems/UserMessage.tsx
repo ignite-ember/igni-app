@@ -1,29 +1,50 @@
 /**
  * A user bubble: the person's text with its file and snippet pills, or
- * an extension's message as markdown. Edit and delete truncate the
- * conversation from here.
+ * an extension's message as markdown. The files the person uploaded are
+ * drawn as a block under the bubble; every mention keeps its chip in
+ * the sentence, an uploaded file included. Edit and delete truncate
+ * the conversation from here.
  */
 
-import { memo, useState, type ReactNode } from "react";
+import { memo, useMemo, useState, type ReactNode } from "react";
 
+import { useAttachmentContext } from "../../chat/attachmentContext";
 import type { UserItem } from "../../chat/chatItem";
+import { MessageAttachments } from "../../chat/messageAttachments";
 import { UserMessageText, type UserMessageMode } from "../../chat/userMessageText";
-import { UserTextTokenizer, type UserTextToken } from "../../chat/userTextTokens";
+import type { UserTextToken } from "../../chat/userTextTokens";
 import { useExtensionName } from "../../extensions/extensionNames";
-import { FilePill } from "../FilePill";
 import { EditPenIcon, TrashIcon } from "../Icons";
+import { MentionChip } from "../MentionChip";
 import { ChatMarkdown } from "../markdown/ChatMarkdown";
 import { Button } from "../page/Button";
+import { AttachmentBlock } from "./AttachmentBlock";
 import type { UserItemHandlers } from "./handlers";
 import { UserCodePill } from "./UserCodePill";
 import { useMessageEditor, type MessageEditor } from "./useMessageEditor";
 
-function tokenNode(token: UserTextToken): ReactNode {
+/**
+ * Where a message's files are drawn:
+ * - `above` — Claude's way, and the app's: the images in their own row
+ *   of cards, the files in their own row of chips, and the bubble under
+ *   them holding the text alone;
+ * - `extended` — the bubble runs on: the text, a separator, and the
+ *   files as cards inside it;
+ * - `strip` — a strip of chips inside the bubble, under the separator;
+ * - `below` — the files under the bubble, as rows.
+ */
+export type AttachmentLayout = "above" | "extended" | "strip" | "below";
+
+/** One token of the message, drawn. Every mention keeps its chip unless
+ *  the message says otherwise: an uploaded file is named in the
+ *  sentence too, and the cards show it again. */
+function tokenNode(token: UserTextToken, attachments: MessageAttachments, mentionUploads: boolean): ReactNode {
   switch (token.kind) {
     case "text":
       return token.text;
     case "file":
-      return <FilePill key={token.key} path={token.path} />;
+      if (!mentionUploads && attachments.isUpload(token.path)) return null;
+      return <MentionChip key={token.key} path={token.path} />;
     case "codePaste":
       return <UserCodePill key={token.key} block={token.block} />;
   }
@@ -79,9 +100,15 @@ function MessageEditForm({
 export const UserMessage = memo(function UserMessage({
   item,
   handlers,
+  layout = "above",
+  mentionUploads = true,
 }: {
   item: UserItem;
   handlers?: UserItemHandlers;
+  /** Where the files the message carries are drawn. */
+  layout?: AttachmentLayout;
+  /** Whether an uploaded file keeps its chip in the sentence. */
+  mentionUploads?: boolean;
 }) {
   const onEdit = handlers?.edit;
   const onDelete = handlers?.delete;
@@ -92,9 +119,18 @@ export const UserMessage = memo(function UserMessage({
   // is nothing to edit or delete, so the controls stay hidden.
   const canMutate = !!item.runId && (onEdit || onDelete);
   const fromName = useExtensionName(item.fromExtension);
+  const windowPlace = useAttachmentContext();
+  const projectDir = windowPlace?.projectDir ?? "";
+  const attachments = useMemo(
+    () => new MessageAttachments(item.text, { projectDir }),
+    [item.text, projectDir],
+  );
 
   if (editor.editing && onEdit) return <MessageEditForm item={item} editor={editor} mode={mode} />;
 
+  // The message's own text is tokenised only for a chat message: a
+  // command and an extension's message are drawn as they are.
+  const tokenised = mode === "chat" && !item.fromExtension;
   const body =
     mode !== "chat" ? (
       item.text
@@ -103,12 +139,33 @@ export const UserMessage = memo(function UserMessage({
         <ChatMarkdown text={item.text} />
       </div>
     ) : (
-      UserTextTokenizer.tokenize(item.text).map(tokenNode)
+      attachments.tokens.map((token) => tokenNode(token, attachments, mentionUploads))
     );
-  return (
+  // The files a message carries. In the extended bubble they are the
+  // bubble's own: the text, a separator, and the cards. In the other
+  // shapes they are its sibling — above it or below it — and follow
+  // its right edge, since user messages are right-aligned.
+  const uploads = tokenised ? attachments.uploads : [];
+  const client = windowPlace?.client ?? null;
+  // A message that is one image and says nothing: the image fills the
+  // bubble, and there is no separator to draw.
+  const onlyImages =
+    uploads.length === 1 && uploads[0].image && !attachments.words;
+  const inside = layout === "extended" || layout === "strip";
+  const bubble = (
     <div className={`msg-user mode-${mode}${item.fromExtension ? " msg-user-extension" : ""}`}>
       {item.fromExtension && <div className="msg-user-from">from {fromName}</div>}
       {body}
+      {inside && uploads.length > 0 && (
+        <AttachmentBlock
+          uploads={uploads}
+          client={client}
+          style={layout === "strip" ? "strip" : layout === "extended" ? "cards" : "claude"}
+          inside
+          separated={!onlyImages}
+          full={onlyImages}
+        />
+      )}
       {canMutate && (
         <div className="msg-user-actions" onClick={(e) => e.stopPropagation()}>
           {confirmingDelete ? (
@@ -154,6 +211,22 @@ export const UserMessage = memo(function UserMessage({
           )}
         </div>
       )}
+    </div>
+  );
+  if (!uploads.length || inside) return bubble;
+
+  if (layout === "below") {
+    return (
+      <div className="msg-user-group">
+        {bubble}
+        <AttachmentBlock uploads={uploads} client={client} style="rows" />
+      </div>
+    );
+  }
+  return (
+    <div className="msg-user-group">
+      <AttachmentBlock uploads={uploads} client={client} style="claude" />
+      {bubble}
     </div>
   );
 });
