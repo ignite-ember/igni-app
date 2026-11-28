@@ -5,6 +5,7 @@ import { ActivityDemo } from "./dev/ActivityDemo";
 import { ChatScrollDemo } from "./dev/ChatScrollDemo";
 import { CloudSwitchDemo } from "./dev/CloudSwitchDemo";
 import { HitlDemo } from "./dev/HitlDemo";
+import { ImageZoomDemo } from "./dev/ImageZoomDemo";
 import { InterruptedBannerDemo } from "./dev/InterruptedBannerDemo";
 import { OrchestrateDemo } from "./dev/OrchestrateDemo";
 import { PanelsDemo } from "./dev/PanelsDemo";
@@ -43,6 +44,10 @@ document.documentElement.dataset.host = host.kind;
 //   ?demo=activity       — the activity group in each of its
 //                          states, clocks fixed — see
 //                          ``dev/ActivityDemo.tsx``.
+//   ?demo=image-zoom     — the file viewer's zoomable image: the
+//                          picture at the fit scale and the zoom
+//                          controls over it — see
+//                          ``dev/ImageZoomDemo.tsx``.
 //   ?demo=app            — force-load the real app (otherwise
 //                          the dev Tauri shell, which has no
 //                          address bar to type a query into,
@@ -63,6 +68,7 @@ function pickRoot() {
   if (demo === "panels") return <PanelsDemo />;
   if (demo === "plugins") return <PluginsCatalogDemo />;
   if (demo === "activity") return <ActivityDemo />;
+  if (demo === "image-zoom") return <ImageZoomDemo />;
   return <App />;
 }
 
