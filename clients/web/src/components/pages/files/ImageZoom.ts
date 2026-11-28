@@ -50,6 +50,14 @@ const EPSILON = 1e-6;
  *  label reads "150%" rather than "63%". */
 export const LEVELS = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 6, 8, 10];
 
+/** How much a wheel notch of 100 zooms by. A pinch sends many small
+ *  deltas and a mouse one big, so the gain is small enough for the
+ *  pinch and large enough to move the picture at once. */
+export const WHEEL_GAIN = 0.005;
+
+/** The most a single wheel event may change the scale by. */
+export const WHEEL_LIMIT = 2;
+
 function clamp(value: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, value));
 }
@@ -117,6 +125,18 @@ export class ImageZoom {
    *  where it is. */
   zoomBy(factor: number, anchor: Point, scroll: Point): ZoomOutcome {
     return this.zoomTo(this.scale * factor, anchor, scroll);
+  }
+
+  /** Zoom by what a wheel notch of this much is worth, about a point of
+   *  the panel: a trackpad pinch and a mouse wheel both move the
+   *  picture quickly. */
+  zoomByWheel(deltaY: number, anchor: Point, scroll: Point): ZoomOutcome {
+    const factor = Math.exp(-deltaY * WHEEL_GAIN);
+    return this.zoomBy(
+      Math.min(WHEEL_LIMIT, Math.max(1 / WHEEL_LIMIT, factor)),
+      anchor,
+      scroll,
+    );
   }
 
   /** The next level up, about a point of the panel. From the fit scale
