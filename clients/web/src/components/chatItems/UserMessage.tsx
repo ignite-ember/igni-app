@@ -23,17 +23,27 @@ import type { UserItemHandlers } from "./handlers";
 import { UserCodePill } from "./UserCodePill";
 import { useMessageEditor, type MessageEditor } from "./useMessageEditor";
 
-/** Where a message's files are drawn: under the bubble, or inside it. */
-export type AttachmentLayout = "below" | "inside";
+/**
+ * Where a message's files are drawn:
+ * - `extended` — the bubble runs on: the text, a separator, and the
+ *   files as cards inside it;
+ * - `above` — cards above the bubble, the bubble holding the text only
+ *   (Claude's way);
+ * - `strip` — a compact strip of chips inside the bubble, under the
+ *   separator;
+ * - `below` — the files under the bubble, as rows.
+ */
+export type AttachmentLayout = "extended" | "above" | "strip" | "below";
 
-/** One token of the message, drawn. Every mention keeps its chip — an
- *  uploaded file is named in the sentence too, and the block under the
- *  message shows it again as a row or a miniature. */
-function tokenNode(token: UserTextToken): ReactNode {
+/** One token of the message, drawn. Every mention keeps its chip unless
+ *  the message says otherwise: an uploaded file is named in the
+ *  sentence too, and the cards show it again. */
+function tokenNode(token: UserTextToken, attachments: MessageAttachments, mentionUploads: boolean): ReactNode {
   switch (token.kind) {
     case "text":
       return token.text;
     case "file":
+      if (!mentionUploads && attachments.isUpload(token.path)) return null;
       return <MentionChip key={token.key} path={token.path} />;
     case "codePaste":
       return <UserCodePill key={token.key} block={token.block} />;
@@ -90,13 +100,15 @@ function MessageEditForm({
 export const UserMessage = memo(function UserMessage({
   item,
   handlers,
-  layout = "below",
+  layout = "extended",
+  mentionUploads = true,
 }: {
   item: UserItem;
   handlers?: UserItemHandlers;
-  /** Where the files the message carries are drawn: under the bubble,
-   *  or inside it. */
+  /** Where the files the message carries are drawn. */
   layout?: AttachmentLayout;
+  /** Whether an uploaded file keeps its chip in the sentence. */
+  mentionUploads?: boolean;
 }) {
   const onEdit = handlers?.edit;
   const onDelete = handlers?.delete;
@@ -127,19 +139,32 @@ export const UserMessage = memo(function UserMessage({
         <ChatMarkdown text={item.text} />
       </div>
     ) : (
-      attachments.tokens.map((token) => tokenNode(token))
+      attachments.tokens.map((token) => tokenNode(token, attachments, mentionUploads))
     );
-  // The files a message carries: the block under the bubble, not
-  // inside it — the bubble's background and padding stop at the text,
-  // and the block follows the bubble's right edge, since user messages
-  // are right-aligned.
+  // The files a message carries. In the extended bubble they are the
+  // bubble's own: the text, a separator, and the cards. In the other
+  // shapes they are its sibling — above it or below it — and follow
+  // its right edge, since user messages are right-aligned.
   const uploads = tokenised ? attachments.uploads : [];
+  const client = windowPlace?.client ?? null;
+  // A message that is one image and says nothing: the image fills the
+  // bubble, and there is no separator to draw.
+  const onlyImages =
+    uploads.length === 1 && uploads[0].image && !attachments.words;
+  const inside = layout === "extended" || layout === "strip";
   const bubble = (
     <div className={`msg-user mode-${mode}${item.fromExtension ? " msg-user-extension" : ""}`}>
       {item.fromExtension && <div className="msg-user-from">from {fromName}</div>}
       {body}
-      {layout === "inside" && uploads.length > 0 && (
-        <AttachmentBlock uploads={uploads} client={windowPlace?.client ?? null} />
+      {inside && uploads.length > 0 && (
+        <AttachmentBlock
+          uploads={uploads}
+          client={client}
+          style={layout === "strip" ? "strip" : "cards"}
+          inside
+          separated={!onlyImages}
+          full={onlyImages}
+        />
       )}
       {canMutate && (
         <div className="msg-user-actions" onClick={(e) => e.stopPropagation()}>
@@ -188,15 +213,20 @@ export const UserMessage = memo(function UserMessage({
       )}
     </div>
   );
-  // The files a message carries are drawn under the bubble, not inside
-  // it: the bubble's background and padding stop at the text, and the
-  // block follows the bubble's right edge — user messages are
-  // right-aligned, and their files are too.
-  if (!uploads.length || layout === "inside") return bubble;
+  if (!uploads.length || inside) return bubble;
+
+  if (layout === "below") {
+    return (
+      <div className="msg-user-group">
+        {bubble}
+        <AttachmentBlock uploads={uploads} client={client} style="rows" />
+      </div>
+    );
+  }
   return (
     <div className="msg-user-group">
+      <AttachmentBlock uploads={uploads} client={client} style="cards" />
       {bubble}
-      <AttachmentBlock uploads={uploads} client={windowPlace?.client ?? null} />
     </div>
   );
 });

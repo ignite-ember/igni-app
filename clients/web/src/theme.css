@@ -8150,11 +8150,9 @@ button.activity-file-chip:focus-visible {
 }
 
 /* ── The files a sent message carries ───────────────────────────
-   A block under the bubble, not inside it: the bubble's grey
-   background and padding stop at the text's edge, and the files sit
-   below it on the page's own surface — no panel of their own. They
-   follow the bubble's right edge, since user messages are
-   right-aligned. */
+   The bubble holds the text only; the files are its sibling, above
+   it, and follow its right edge — user messages are right-aligned.
+   The files sit on the page's own surface: no panel of their own. */
 .msg-user-group {
   align-self: flex-end;
   max-width: 85%;
@@ -8176,40 +8174,175 @@ button.activity-file-chip:focus-visible {
   max-width: 100%;
 }
 
-.msg-attachments-thumbs {
-  display: flex;
+/* The cards: three to a line, and they wrap. */
+.msg-attachments-cards {
+  flex-direction: row;
   flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  max-width: 700px;
+}
+
+/* The separator between the text and the files, inside the bubble. */
+.msg-attachments--separated {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border-soft);
+}
+
+/* Inside the bubble the cards are smaller than the ones above it. */
+.msg-attachments--inside .msg-att-card {
+  width: 160px;
+  height: 120px;
+}
+
+.msg-attachments--inside .msg-att-card-file {
+  height: 76px;
+  padding: var(--space-5);
   gap: var(--space-4);
 }
 
-/* A miniature is the picture itself — no frame, no card: it sits on
-   the page's surface like the rows below it. */
-.msg-att-thumb {
+.msg-attachments--inside .msg-att-card-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* A message that is only files: the card fills the bubble's width, and
+   there is no separator to draw. */
+.msg-attachments--full {
+  width: 320px;
+  max-width: 100%;
+}
+
+.msg-attachments--full .msg-att-card {
+  width: 100%;
+  height: 200px;
+}
+
+/* A card: an image cropped to fill it, or a document in a card of its
+   own — the same radius and border, so the two read as one group. */
+.msg-att-card {
   appearance: none;
-  width: 84px;
-  height: 84px;
+  width: 220px;
+  height: 160px;
   padding: 0;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--fg-faint);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  color: var(--fg);
   overflow: hidden;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: opacity 0.12s ease;
+  font-family: var(--font-ui);
+  text-align: left;
+  transition: border-color 0.12s ease, background 0.12s ease;
 }
 
-.msg-att-thumb:hover {
-  opacity: 0.85;
+.msg-att-card:hover {
+  border-color: var(--border);
+  background: var(--bg-raised);
 }
 
-.msg-att-thumb-img {
+.msg-att-card-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.msg-att-card-glyph {
+  color: var(--fg-faint);
+}
+
+/* A document's card: its type's icon, its name, and its type and
+   size under it — the way a mail attachment reads. */
+.msg-att-card-file {
+  height: 92px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-5);
+  padding: var(--space-6);
+}
+
+.msg-att-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-muted);
+  flex-shrink: 0;
+}
+
+.msg-att-card-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.msg-att-card-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.msg-att-card-meta {
+  color: var(--fg-faint);
+  font-size: var(--text-xs);
+}
+
+/* The strip: a compact chip per file — the icon and the name. */
+.msg-attachments-strip {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  max-width: 100%;
+}
+
+.msg-att-strip-item {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 200px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  color: var(--fg-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+
+.msg-att-strip-item:hover {
+  border-color: var(--border);
+  color: var(--fg);
+}
+
+.msg-att-strip-icon {
+  display: inline-flex;
+  color: currentColor;
+  flex-shrink: 0;
+}
+
+.msg-att-strip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A message that carries only images: the images are the message. */
+.msg-user-group--images .msg-att-card-image {
+  border-radius: 16px;
 }
 
 .msg-attachments-rows {
@@ -8273,7 +8406,8 @@ button.activity-file-chip:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .mention-chip,
-  .msg-att-thumb,
+  .msg-att-card,
+  .msg-att-strip-item,
   .msg-att-row {
     transition: none;
   }

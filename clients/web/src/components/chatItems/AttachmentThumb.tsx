@@ -1,11 +1,11 @@
 /**
- * One uploaded image, as a miniature under the message.
+ * One uploaded image, as a card above the message.
  *
  * The bytes are read only once the message is near the viewport, and
  * only once: the cache keeps what it read, so scrolling back does not
  * read the file again. A file that cannot be shown — too large, not an
  * image, a read that failed — is reported back, and the block draws it
- * as a row instead.
+ * as a file card instead.
  */
 
 import { useEffect, useState } from "react";
@@ -51,16 +51,16 @@ export function AttachmentThumb({
     <button
       type="button"
       ref={ref}
-      className="msg-att-thumb"
+      className="msg-att-card msg-att-card-image"
       title={attachment.name}
       aria-label={attachment.name}
       onClick={() => viewer?.open(attachment.path)}
     >
       {thumbnail ? (
-        <img className="msg-att-thumb-img" src={thumbnail.url} alt={attachment.name} />
+        <img className="msg-att-card-img" src={thumbnail.url} alt={attachment.name} />
       ) : (
-        <span className="msg-att-thumb-glyph">
-          <FileTypeIcon name={attachment.name} size={22} />
+        <span className="msg-att-card-glyph">
+          <FileTypeIcon name={attachment.name} size={30} />
         </span>
       )}
     </button>

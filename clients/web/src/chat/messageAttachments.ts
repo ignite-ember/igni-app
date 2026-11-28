@@ -162,6 +162,22 @@ export class MessageAttachments {
       facts?.size,
     );
   }
+
+  /** True when the path names an upload of this message. */
+  isUpload(path: string): boolean {
+    return this.uploads.some((upload) => upload.path === path);
+  }
+
+  /** What the person said besides the files: the message's words, with
+   *  every mention left out. A message that carries only files has no
+   *  words at all. */
+  get words(): string {
+    return this.tokens
+      .filter((token) => token.kind === "text")
+      .map((token) => (token.kind === "text" ? token.text : ""))
+      .join("")
+      .trim();
+  }
 }
 
 /** A path's segments: separators normalised, `.` and `..` folded away. */
