@@ -6,10 +6,12 @@ import { ChatScrollDemo } from "./dev/ChatScrollDemo";
 import { CloudSwitchDemo } from "./dev/CloudSwitchDemo";
 import { HitlDemo } from "./dev/HitlDemo";
 import { ImageZoomDemo } from "./dev/ImageZoomDemo";
+import { NotificationsDemo } from "./dev/NotificationsDemo";
 import { InterruptedBannerDemo } from "./dev/InterruptedBannerDemo";
 import { OrchestrateDemo } from "./dev/OrchestrateDemo";
 import { PanelsDemo } from "./dev/PanelsDemo";
 import { PlanModeDemo } from "./dev/PlanModeDemo";
+import { FadeDemo } from "./dev/FadeDemo";
 import { PluginsCatalogDemo } from "./dev/PluginsCatalogDemo";
 import { VisualizerStreamDemo } from "./dev/VisualizerStreamDemo";
 import { WorkflowDemo } from "./dev/WorkflowDemo";
@@ -48,6 +50,12 @@ document.documentElement.dataset.host = host.kind;
 //                          picture at the fit scale and the zoom
 //                          controls over it — see
 //                          ``dev/ImageZoomDemo.tsx``.
+//   ?demo=fade           — a playground for the top fade: blur
+//                          strength, layers and reach, and where the
+//                          opacity starts and ends — see ``dev/FadeDemo.tsx``.
+//   ?demo=notifications — the notifications sheet over a mock floor
+//                          and the toast stack in each severity — see
+//                          ``dev/NotificationsDemo.tsx``.
 //   ?demo=app            — force-load the real app (otherwise
 //                          the dev Tauri shell, which has no
 //                          address bar to type a query into,
@@ -69,6 +77,8 @@ function pickRoot() {
   if (demo === "plugins") return <PluginsCatalogDemo />;
   if (demo === "activity") return <ActivityDemo />;
   if (demo === "image-zoom") return <ImageZoomDemo />;
+  if (demo === "fade") return <FadeDemo />;
+  if (demo === "notifications") return <NotificationsDemo />;
   return <App />;
 }
 
