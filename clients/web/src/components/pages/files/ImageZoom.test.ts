@@ -91,6 +91,33 @@ describe("ImageZoom", () => {
     expect(zoom.zoomBy(-1, zoom.centre(), { x: 0, y: 0 }).view.scale).toBe(MIN_SCALE);
   });
 
+  it("zooms at least three times as fast as the wheel used to", () => {
+    const zoom = zoomed();
+    const before = zoom.view.scale;
+    zoom.zoomByWheel(-100, zoom.centre(), { x: 0, y: 0 });
+    const factor = zoom.view.scale / before;
+    // The gain the wheel had before: a notch of 100 moved the scale by
+    // this much, and the wheel now moves at least three times as fast.
+    const was = Math.exp(-100 * 0.0015);
+    expect(factor).toBeGreaterThanOrEqual(was ** 3);
+  });
+
+  it("keeps one wheel event from jumping the scale", () => {
+    const zoom = zoomed();
+    const before = zoom.view.scale;
+    zoom.zoomByWheel(-1000, zoom.centre(), { x: 0, y: 0 });
+    expect(zoom.view.scale / before).toBeLessThanOrEqual(2);
+  });
+
+  it("keeps the point the wheel was about under the pointer", () => {
+    const zoom = zoomed();
+    const anchor = { x: 200, y: 150 };
+    const outcome = zoom.zoomByWheel(-100, anchor, { x: 0, y: 0 });
+    const natural = { x: 200 / 0.5, y: (150 - 50) / 0.5 };
+    expect(natural.x * outcome.view.scale - outcome.scroll.x).toBeCloseTo(anchor.x);
+    expect(natural.y * outcome.view.scale - outcome.scroll.y).toBeCloseTo(anchor.y);
+  });
+
   it("keeps the point the zoom was about under the pointer", () => {
     const zoom = zoomed();
     const anchor = { x: 200, y: 150 };

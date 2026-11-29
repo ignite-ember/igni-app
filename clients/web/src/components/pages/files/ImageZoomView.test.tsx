@@ -143,13 +143,38 @@ describe("ImageZoomView", () => {
 
   it("zooms about the pointer with the wheel", () => {
     const { pane, level, scroll } = viewer();
-    fireEvent.wheel(pane, { ctrlKey: true, deltaY: -400, clientX: 100, clientY: 100 });
+    fireEvent.wheel(pane, { ctrlKey: true, deltaY: -100, clientX: 100, clientY: 100 });
     expect(level()).not.toBe("Fit");
-    vi.advanceTimersByTime(300);
-    // The point under the pointer is still under it.
-    const scale = Number(level()?.replace("%", "")) / 100;
-    expect(scale).toBeGreaterThan(0.5);
     expect(scroll().left).toBeGreaterThan(0);
+  });
+
+  it("moves the picture at once when the wheel zooms", () => {
+    const { pane, img, level, scroll } = viewer();
+    const before = scroll();
+    fireEvent.wheel(pane, { ctrlKey: true, deltaY: -100, clientX: 100, clientY: 100 });
+    // The picture and the pane are where the wheel put them at once:
+    // no timer advanced, no glide to wait for.
+    expect(level()).not.toBe("Fit");
+    expect(scroll().left).toBeGreaterThan(before.left);
+    expect(img.style.transform).not.toBe("scale(0.5)");
+  });
+
+  it("keeps the point under the pointer while the wheel zooms", () => {
+    const { pane, img, scroll } = viewer();
+    fireEvent.wheel(pane, { ctrlKey: true, deltaY: -100, clientX: 400, clientY: 300 });
+    const scale = Number(/scale\(([\d.]+)\)/.exec(img.style.transform)?.[1]);
+    // The picture's own point under the pointer, in the picture's pixels.
+    const natural = { x: 400 / 0.5, y: (300 - 50) / 0.5 };
+    expect(natural.x * scale - scroll().left).toBeCloseTo(400);
+    expect(natural.y * scale - scroll().top).toBeCloseTo(300);
+  });
+
+  it("does not glide the picture while the wheel zooms", () => {
+    const { pane, img } = viewer();
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    expect(img.className).toContain("is-gliding");
+    fireEvent.wheel(pane, { ctrlKey: true, deltaY: -100, clientX: 100, clientY: 100 });
+    expect(img.className).not.toContain("is-gliding");
   });
 
   it("scrolls the pane with a plain wheel", () => {
