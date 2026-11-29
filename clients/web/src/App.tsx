@@ -365,7 +365,7 @@ export default function App() {
         approvals={hitl.pending}
         pendingUpdate={updateCheck.pendingUpdate}
         onOpen={navigator.openPage}
-        onOpenChat={actions.pickSession}
+        onOpenChat={actions.openChat}
         onShowUpdate={updateCheck.showUpdate}
         onPickFolder={actions.attachFolder}
         onCountsChanged={setNotificationCounts}

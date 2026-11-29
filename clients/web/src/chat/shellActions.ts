@@ -92,6 +92,13 @@ export class ShellActions {
     void this.deps.controller.sessions.pick(id);
   };
 
+  /** Shows a chat in place of whatever page is open: a notification's
+   *  "Open run" or "Open chat", or a run picked on its task's page. */
+  openChat = (id: string): void => {
+    this.deps.navigator.closePages();
+    this.pickSession(id);
+  };
+
   openLogin = (): void => this.deps.windowModel.openPanel("login");
 
   signedIn = (who: string): void => {
@@ -125,10 +132,7 @@ export class ShellActions {
         navigator.closePages();
         void controller.streamer.sendLoopIteration(prompt);
       },
-      openChat: (sessionId) => {
-        navigator.closePages();
-        this.pickSession(sessionId);
-      },
+      openChat: this.openChat,
       ...live,
     };
   };
