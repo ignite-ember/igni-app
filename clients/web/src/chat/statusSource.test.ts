@@ -61,4 +61,28 @@ describe("StatusSource", () => {
     expect(await new StatusSource(c as never).recountTokens()).toEqual({ ok: true });
     expect(c.rpc).toHaveBeenCalledWith("count_context_tokens");
   });
+
+  it("tells the backend the person's zone, and reads back the one it took", async () => {
+    const c = client({ set_time_zone: { time_zone: "Europe/Amsterdam" } });
+    expect(await new StatusSource(c as never).reportTimeZone("Europe/Amsterdam")).toEqual({
+      ok: true,
+      timeZone: "Europe/Amsterdam",
+    });
+    expect(c.rpc).toHaveBeenCalledWith("set_time_zone", { time_zone: "Europe/Amsterdam" });
+  });
+
+  it("reports the browser's own zone by default", async () => {
+    const c = client({ set_time_zone: null });
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    expect(await new StatusSource(c as never).reportTimeZone()).toEqual({ ok: true, timeZone: zone });
+    expect(c.rpc).toHaveBeenCalledWith("set_time_zone", { time_zone: zone });
+  });
+
+  it("is a quiet failure on a backend without the call, and asks nothing without a zone", async () => {
+    const old = client({ set_time_zone: new Error("unknown method set_time_zone") });
+    expect((await new StatusSource(old as never).reportTimeZone("UTC")).ok).toBe(false);
+    const none = client({});
+    expect((await new StatusSource(none as never).reportTimeZone("")).ok).toBe(false);
+    expect(none.rpc).not.toHaveBeenCalled();
+  });
 });
