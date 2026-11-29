@@ -26,10 +26,17 @@ export type ScenarioBeat = {
   | { kind: "tool_done"; result: string; isError: boolean }
 );
 
+/** What any tape's beat has: when it lands. A workflow's tape plays
+ *  on the same clock with beats of its own. */
+export interface TimedBeat {
+  /** Milliseconds from the start of the tape. */
+  atMs: number;
+}
+
 /** A beat and the millisecond it lands at, from the start of the tape. */
-interface ScheduledBeat {
+interface ScheduledBeat<B extends TimedBeat> {
   at: number;
-  beat: ScenarioBeat;
+  beat: B;
 }
 
 /** The speeds the demo offers, as multiples of real time. */
@@ -40,16 +47,16 @@ const TICK_MS = 40;
 
 /** Plays a scripted run on a timer: it can be paused, sped up and
  *  started over. */
-export class ScenarioPlayer {
-  private readonly schedule: readonly ScheduledBeat[];
-  private readonly beatListeners = new Set<(beat: ScenarioBeat) => void>();
+export class ScenarioPlayer<B extends TimedBeat = ScenarioBeat> {
+  private readonly schedule: readonly ScheduledBeat<B>[];
+  private readonly beatListeners = new Set<(beat: B) => void>();
   private readonly stateListeners = new Set<(running: boolean) => void>();
   private timer: ReturnType<typeof setInterval> | null = null;
   private elapsedMs = 0;
   private cursor = 0;
   private speed = 1;
 
-  constructor(tape: readonly ScenarioBeat[]) {
+  constructor(tape: readonly B[]) {
     this.schedule = tape.map((beat) => ({ at: beat.atMs, beat }));
   }
 
@@ -100,7 +107,7 @@ export class ScenarioPlayer {
   }
 
   /** Listen for the beats as they land; the result unsubscribes. */
-  onBeat(listener: (beat: ScenarioBeat) => void): () => void {
+  onBeat(listener: (beat: B) => void): () => void {
     this.beatListeners.add(listener);
     return () => {
       this.beatListeners.delete(listener);
