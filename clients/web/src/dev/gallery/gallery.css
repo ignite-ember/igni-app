@@ -323,3 +323,11 @@ html.gallery-scrolls #root {
 html.gallery-scrolls {
   overflow-y: auto;
 }
+
+/* The app's scrollers keep the wheel to themselves at their ends
+   (overscroll-behavior: contain). On this long page that traps the
+   pointer over every page frame and menu, so here a scroller hands the
+   wheel on to the page once it has reached its end. */
+.gallery-item-stage * {
+  overscroll-behavior: auto !important;
+}

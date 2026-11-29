@@ -2,8 +2,8 @@
  * The component gallery (``?demo=gallery``) scrolls under the wheel from
  * anywhere on the page: no component drawn open there (a menu and its
  * full-window backdrop, a toast, a dialog) may cover the page and eat
- * the wheel. Every item's stage is the containing block of its
- * `position: fixed` children, which is what this holds.
+ * the wheel, and a frame that scrolls itself hands the wheel on to the
+ * page at its end.
  */
 import { expect, test } from "@playwright/test";
 
@@ -31,8 +31,17 @@ test("the gallery scrolls under the wheel from points all down the page", async 
     for (const [x, y] of points) {
       const before = await scrollY(page);
       await page.mouse.move(x, y);
-      await page.mouse.wheel(0, frac < 0.9 ? 400 : -400);
-      await expect.poll(() => scrollY(page), { timeout: 2000 }).not.toBe(before);
+      // Over a frame that scrolls itself (a page, a menu) the wheel
+      // scrolls it first and moves on to the page at its end.
+      await expect
+        .poll(
+          async () => {
+            await page.mouse.wheel(0, frac < 0.9 ? 600 : -600);
+            return scrollY(page);
+          },
+          { timeout: 10_000, intervals: [150] },
+        )
+        .not.toBe(before);
     }
   }
 });
