@@ -5,12 +5,11 @@
  * and charts.
  */
 
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 
 import { AttachmentContext } from "../../chat/attachmentContext";
 import { TranscriptRows } from "../../chat/activityGroups";
 import type { ChatItem, ChatItemOf, VisualizationItem } from "../../chat/chatItem";
-import { HttpRetryAttemptEvent } from "../../chat/httpRetryEvents";
 import { BackendBanner } from "../../components/BackendBanner";
 import { ActivityGroupView } from "../../components/chatItems/ActivityGroupView";
 import { AssistantMessage } from "../../components/chatItems/AssistantMessage";
@@ -18,7 +17,6 @@ import { ChatItemView } from "../../components/chatItems/ChatItemView";
 import type { ChatItemHandlers } from "../../components/chatItems/handlers";
 import { UserMessage } from "../../components/chatItems/UserMessage";
 import { HitlDialog } from "../../components/HitlDialog";
-import { RetryBanner } from "../../components/RetryBanner";
 import { WakingOverlay } from "../../components/WakingOverlay";
 import { FileViewerContext } from "../../components/pages/files/viewerContext";
 import { SECTIONS as ACTIVITY, store as activityClocks } from "../ActivityDemo";
@@ -129,26 +127,6 @@ const CHART: VisualizationItem = {
   final: true,
   revision: 1,
 };
-
-/** Tells the retry banner a request is being retried, once it listens.
- *  The backoff is long, so the notice stays on the page. */
-function RetryBannerSample() {
-  useEffect(() => {
-    const t = setTimeout(
-      () =>
-        window.dispatchEvent(
-          new HttpRetryAttemptEvent({ attempt: 2, delaySeconds: 3600, url: "https://api.anthropic.com/v1/messages" }),
-        ),
-      0,
-    );
-    return () => clearTimeout(t);
-  }, []);
-  return (
-    <OverlayStage height={130}>
-      <RetryBanner />
-    </OverlayStage>
-  );
-}
 
 const HITL_BY_KEY = new Map(HITL_SCENARIOS.map((s) => [s.key, s]));
 
@@ -311,9 +289,11 @@ export function ConversationSection() {
       </GalleryGroup>
 
       <GalleryGroup title="Banners over the chat">
-        <GalleryItem name="RetryBanner" path="components/RetryBanner.tsx" oldLook note="Normally pinned to the window's top right while a request retries.">
-          <RetryBannerSample />
-        </GalleryItem>
+        <GalleryItem
+          name="Retry status"
+          path="see ?demo=notifications"
+          note="A retried request is moving from its own banner to a live status in the toast stack (feat/retry-banner-redesign); the gallery draws it from there once that lands."
+        />
         <GalleryItem name="BackendBanner — every state" path="components/BackendBanner.tsx" oldLook note="The old look is the stripe." wide>
           <div className="gallery-col" style={{ gap: 4 }}>
             {BANNERS.map(([label, s]) => (
