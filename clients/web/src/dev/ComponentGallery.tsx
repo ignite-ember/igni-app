@@ -52,24 +52,28 @@ function useItemCounts(root: React.RefObject<HTMLElement | null>): Record<string
 
 /**
  * Some components take focus when they mount (the interrupted banner, so
- * a keyboard user lands on its actions), which scrolls the page — and
- * even the overflow-hidden body — to them. The gallery opens at its top,
+ * a keyboard user lands on its actions), which scrolls the page to them. The gallery opens at its top,
  * or at the section the address names.
  */
-function useScrollBackToTop(body: React.RefObject<HTMLElement | null>) {
+function useScrollBackToTop() {
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       (document.activeElement as HTMLElement | null)?.blur?.();
-      for (const el of [document.scrollingElement, document.body, document.getElementById("root")]) {
-        if (el) el.scrollTop = 0;
-      }
-      const root = body.current?.closest(".gallery-root");
       const target = window.location.hash ? document.getElementById(decodeURIComponent(window.location.hash.slice(1))) : null;
       if (target) target.scrollIntoView();
-      else if (root) root.scrollTop = 0;
+      else window.scrollTo(0, 0);
     });
     return () => cancelAnimationFrame(frame);
-  }, [body]);
+  }, []);
+}
+
+/** The document scrolls while the gallery is up: the app locks it. */
+function useDocumentScroll() {
+  useEffect(() => {
+    const html = document.documentElement;
+    html.classList.add("gallery-scrolls");
+    return () => html.classList.remove("gallery-scrolls");
+  }, []);
 }
 
 export function ComponentGallery() {
@@ -79,7 +83,8 @@ export function ComponentGallery() {
   });
   const body = useRef<HTMLDivElement>(null);
   const counts = useItemCounts(body);
-  useScrollBackToTop(body);
+  useDocumentScroll();
+  useScrollBackToTop();
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
 
   return (

@@ -2,8 +2,7 @@
    every component inside is drawn by the app's own styles. */
 
 .gallery-root {
-  height: 100%;
-  overflow-y: auto;
+  min-height: 100%;
   background: var(--bg);
   color: var(--fg);
 }
@@ -139,6 +138,12 @@
 
 .gallery-item-stage {
   min-width: 0;
+  /* The containing block of every `position: fixed` inside: an open
+     menu's full-window backdrop, a toast or a dialog stays in its own
+     stage instead of covering the page and eating its scroll. */
+  position: relative;
+  transform: translateZ(0);
+  isolation: isolate;
   padding: var(--space-8);
   border: 1px dashed var(--border-soft);
   border-radius: var(--radius);
@@ -302,4 +307,19 @@
 
 .gallery-icon-cell span {
   color: var(--fg-faint);
+}
+
+/* The app locks the document (body overflow: hidden, html/body/#root at
+   100%); the gallery is a long document and scrolls itself. */
+html.gallery-scrolls,
+html.gallery-scrolls body,
+html.gallery-scrolls #root {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+
+html.gallery-scrolls {
+  overflow-y: auto;
 }
