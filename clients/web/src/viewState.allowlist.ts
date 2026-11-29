@@ -262,9 +262,11 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     data: ["rows", "unread"],
     pending: ["failed", "loaded"],
   },
-  "components/RetryBanner.tsx": {
-    data: ["retries"],
-    animation: ["countdownPercent"],
+  "components/toasts/useRetryStatus.ts": {
+    data: ["status"],
+  },
+  "components/toasts/RetryStatusCard.tsx": {
+    animation: ["now"],
   },
   "components/SideDock.tsx": {
     disclosure: ["maximized"],
