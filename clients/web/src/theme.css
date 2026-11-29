@@ -944,10 +944,12 @@ button {
   margin-bottom: 18px;
 }
 
-/* ── Update pill (statusline) ─────────────────────────────────
-   Geometry matches ``.status-pill`` / ``.session-chip`` so the
-   row reads as one consistent strip of pills. The accent color
-   conveys "actionable" — same orange treatment as elsewhere. */
+/* ── The status line's own pill (the dev demo's Reset button) ──
+   The update the app offers is the shared Button kit now, in the
+   footer; this rule is what is left of the old orange update pill,
+   and the dev demo still draws a button with it. The accent hue is
+   a brand colour, not a state — it says nothing about an update
+   waiting, so it is gone from here too. */
 .brand-update {
   appearance: none;
   display: inline-flex;
@@ -959,16 +961,17 @@ button {
   font-size: var(--text-sm);
   font-weight: 600;
   font-family: var(--font-ui);
-  color: var(--accent-orange-text, #f5a088);
-  background: color-mix(in srgb, var(--igni-orange) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--igni-orange) 50%, transparent);
+  color: var(--fg-muted);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-soft);
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.12s ease, border-color 0.12s ease;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 .brand-update:hover {
-  background: color-mix(in srgb, var(--igni-orange) 22%, transparent);
-  border-color: var(--accent-orange-text, #f5a088);
+  background: var(--bg-raised);
+  border-color: var(--border);
+  color: var(--fg);
 }
 
 /* ── Header ─────────────────────────────────────────────────────── */
@@ -1440,35 +1443,17 @@ button {
    worked while every message was rendered inside one big column
    wrapper, but virtualisation made the button a sibling of the
    Virtuoso scroller, where ``sticky`` falls back to ``relative``
-   and an opaque button started pushing the message column up. */
+   and an opaque button started pushing the message column up.
+   The look is the button kit's icon button: a bare glyph, no
+   border, no shadow, a soft fill on hover. Only the anchoring is
+   here. The layer is the chat thumb's (``.scroll-indicator`` is at
+   z-index 30), so the conversation's own fade never covers it. */
 .scroll-to-bottom {
   position: absolute;
   bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-circle);
-  border: 1px solid var(--border);
-  background: var(--bg-surface);
-  color: var(--fg-muted);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
-  transition:
-    color 0.12s,
-    border-color 0.12s,
-    transform 0.12s;
-  z-index: 5;
-}
-
-.scroll-to-bottom:hover {
-  color: var(--accent-orange-text, #f5a088);
-  border-color: var(--accent-orange-text, #f5a088);
-  transform: translateX(-50%) translateY(-1px);
+  z-index: 31;
 }
 
 .col {
@@ -2359,9 +2344,10 @@ button {
   height: auto;
 }
 
-/* Copy-source chip on diagram frames. Same look as
-   ``.code-block-copy`` so the affordance is consistent across
-   every rendered block type. */
+/* Copy-source control on diagram frames. The same look as a code
+   block's controls (``.code-block-controls``) so the affordance is
+   consistent across every rendered block type: a bare kit icon, no
+   box, no border. */
 .diagram-copy {
   position: absolute;
   top: 8px;
@@ -2369,20 +2355,22 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  background: var(--bg-inset);
-  color: var(--fg-muted);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  color: var(--fg-faint);
   cursor: pointer;
   z-index: 1;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
 
 .diagram-copy:hover,
 .diagram-copy:focus-visible {
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
   color: var(--fg);
-  border-color: var(--border);
 }
 
 /* Fallback rendering when mermaid fails to parse the source — shows
@@ -2402,17 +2390,6 @@ button {
 
 .code-block-wrap pre {
   margin: 0;
-}
-
-/* Reserve a strip at the top ONLY when the collapse chevron is
-   present (i.e. the block was long enough to be collapsible).
-   Short blocks have no chevron — the copy button on the right
-   typically clears short trailing content, so the original 14px
-   ``.msg-assistant pre`` padding is fine. ``:has`` triggers when
-   the wrap contains a toggle button; specificity (0,3,1) wins
-   over ``.msg-assistant pre`` (0,1,1). */
-.msg-assistant .code-block-wrap:has(.code-block-toggle) pre {
-  padding-top: 38px;
 }
 
 /* Long code blocks start collapsed: clip the <pre> at a fixed
@@ -2446,56 +2423,20 @@ button {
   background: linear-gradient(to bottom, transparent, var(--bg-inset));
 }
 
-/* Collapse/expand chevron sits in the top-left of the code block,
-   mirroring the copy button in the top-right. Shares the code
-   block's background — only the border separates it from the
-   surrounding ``<pre>`` surface. */
-.code-block-toggle {
+/* The code block's controls — expand and copy — sit over the
+   surface's top-right corner. They are the kit's bare icon buttons:
+   no box, no border, and no strip of the code's own padding kept
+   back for them, so a block's code starts where every other
+   block's does. The glyphs rest in the padding above the first
+   line, which is what the copy button has always done. */
+.code-block-controls {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  display: inline-flex;
+  top: 0;
+  right: 4px;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  background: var(--bg-inset);
-  color: var(--fg-muted);
-  cursor: pointer;
+  gap: 2px;
   z-index: 1;
-  transition: color 0.15s, border-color 0.15s;
-}
-
-.code-block-toggle:hover,
-.code-block-toggle:focus-visible {
-  color: var(--fg);
-  border-color: var(--border);
-}
-
-.code-block-copy {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  background: var(--bg-inset);
-  color: var(--fg-muted);
-  cursor: pointer;
-  z-index: 1;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-
-.code-block-copy:hover,
-.code-block-copy:focus-visible {
-  color: var(--fg);
-  border-color: var(--border);
 }
 
 .msg-assistant pre {
@@ -5011,6 +4952,9 @@ button.activity-file-chip:focus-visible {
   z-index: 29;
 }
 
+/* The footer's row. In the app's face, not mono: this row carries
+   buttons and chips, never code — nothing in it wants the mono
+   face. */
 .statusline {
   max-width: var(--col);
   margin: 8px auto 0;
@@ -5019,7 +4963,7 @@ button.activity-file-chip:focus-visible {
   justify-content: center;
   color: var(--fg-faint);
   font-size: var(--text-sm);
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   flex-wrap: wrap;
 }
 
@@ -7045,25 +6989,29 @@ button.activity-file-chip:focus-visible {
   mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
 }
 
-/* Pulses while a process runs — "you have invisible work". */
+/* Pulses while a process runs — "you have invisible work". A running
+   process is a good state, so the dot wears the semantic green, not
+   the accent hue. */
 .chip-watcher-dot {
   width: 7px;
   height: 7px;
   border-radius: var(--radius-circle);
-  background: #34c759;
-  box-shadow: 0 0 0 2px color-mix(in srgb, #34c759 25%, transparent);
+  background: var(--success);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--success) 25%, transparent);
   flex-shrink: 0;
   animation: pulse-dot 1.8s ease infinite;
 }
 
-/* The bell's count badge, inline rather than perched on a corner. */
+/* The header's count badge, inline rather than perched on a corner.
+   Flat accent, like the bell's own count (``.chip-bell-count``) — a
+   gradient badge was the last of the old look in the header. */
 .chip-status-count {
   min-width: 15px;
   height: 15px;
   padding: 0 4px;
   box-sizing: border-box;
   border-radius: var(--radius-pill);
-  background: var(--igni-gradient);
+  background: var(--accent);
   color: #fff;
   font-size: var(--text-2xs);
   font-weight: 700;

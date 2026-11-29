@@ -67,12 +67,12 @@ describe("the header's status chips", () => {
     await waitFor(() => expect(group.querySelectorAll("button")).toHaveLength(3));
     const names = [...group.querySelectorAll("button")].map((b) => b.getAttribute("aria-label") ?? b.textContent);
     expect(names).toEqual([
-      "Watcher 2 background processes running",
+      "2 running background processes",
       "Zeta: Zeta: ok. Open.",
       "Alpha: Alpha: 3. Open.",
     ]);
 
-    fireEvent.click(screen.getByRole("button", { name: /^Watcher/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^2 running/ }));
     expect(onOpenPage).toHaveBeenLastCalledWith({ kind: "watcher", label: "Watcher" });
     fireEvent.click(screen.getByRole("button", { name: /^Alpha/ }));
     expect(onOpenPage).toHaveBeenLastCalledWith({ kind: "alpha-page", label: "Alpha page" });
@@ -80,7 +80,7 @@ describe("the header's status chips", () => {
 
   it("show the watcher's count as a badge, styled like the header's quiet chips", async () => {
     render(<HeaderStatusChips status={status} extensions={[]} notificationCounts={counts} onOpenPage={() => {}} client={fakeClient([running(1)])} />);
-    const chip = await screen.findByRole("button", { name: "Watcher 1 background process running" });
+    const chip = await screen.findByRole("button", { name: "1 running background process" });
     expect(chip.className).toBe("chip chip-status chip-watcher");
     expect(chip.querySelector(".chip-status-count")?.textContent).toBe("1");
   });
@@ -109,7 +109,7 @@ describe("the header's status chips", () => {
         client={fakeClient([running(1)])}
       />,
     );
-    await screen.findByRole("button", { name: /^Watcher/ });
+    await screen.findByRole("button", { name: /^1 running/ });
     const toggle = screen.getByRole("button", { name: "Hide sidebar" });
     const group = screen.getByRole("group", { name: "Status" });
     expect(toggle.nextElementSibling?.id).toBe("app-header-crumbs");
@@ -155,7 +155,7 @@ describe("the footer", () => {
     const info = { latestVersion: "9.9.9" } as never;
     const { container } = render(<StatusLine pendingUpdate={info} onShowUpdate={onShowUpdate} />);
     expect(container.querySelectorAll("button")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Update to v9.9.9" }));
+    fireEvent.click(screen.getByRole("button", { name: "Update igni to v9.9.9" }));
     expect(onShowUpdate).toHaveBeenCalledWith(info);
   });
 });

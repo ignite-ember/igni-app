@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { CopyButton } from "../CopyButton";
 import { ChevronIcon } from "../Icons";
+import { Button } from "../page/Button";
 import type { FencedBlock } from "./fencedBlock";
 import { MarkdownRepair } from "./markdownRepair";
 import { PlainMarkdown } from "./PlainMarkdown";
@@ -16,7 +17,12 @@ const COLLAPSED_MAX_PX = 220;
 const OVERFLOW_TOLERANCE_PX = 4;
 
 /** A code fence: copy button, and a collapse toggle when it is tall.
- *  The copy reads the rendered text, highlighting whitespace included. */
+ *  The copy reads the rendered text, highlighting whitespace included.
+ *
+ *  Both controls are the kit's bare icon buttons — a glyph, no box —
+ *  and they sit together over the surface's top-right corner. They
+ *  take no gutter of the code's own: the block's padding is the same
+ *  as any other block's. */
 export function CodeBlock({ children }: { children?: ReactNode }) {
   const preRef = useRef<HTMLPreElement>(null);
   const [collapsed, setCollapsed] = useState(true);
@@ -33,26 +39,23 @@ export function CodeBlock({ children }: { children?: ReactNode }) {
   const isCollapsed = overflowing && collapsed;
   return (
     <div className={`code-block-wrap${isCollapsed ? " code-block-wrap--collapsed" : ""}`}>
-      <CopyButton
-        className="code-block-copy"
-        idleLabel="Copy code"
-        text={() => preRef.current?.textContent ?? ""}
-      />
+      <div className="code-block-controls">
+        {overflowing ? (
+          <Button
+            variant="icon"
+            size="sm"
+            label={isCollapsed ? "Expand code" : "Collapse code"}
+            aria-expanded={!isCollapsed}
+            onClick={() => setCollapsed((c) => !c)}
+          >
+            <ChevronIcon size={12} down={!isCollapsed} />
+          </Button>
+        ) : null}
+        <CopyButton idleLabel="Copy code" text={() => preRef.current?.textContent ?? ""} />
+      </div>
       <pre ref={preRef} onClick={isCollapsed ? () => setCollapsed(false) : undefined}>
         {children}
       </pre>
-      {overflowing ? (
-        <button
-          type="button"
-          className="code-block-toggle"
-          onClick={() => setCollapsed((c) => !c)}
-          aria-expanded={!isCollapsed}
-          aria-label={isCollapsed ? "Expand code" : "Collapse code"}
-          title={isCollapsed ? "Expand" : "Collapse"}
-        >
-          <ChevronIcon size={12} down={!isCollapsed} />
-        </button>
-      ) : null}
     </div>
   );
 }

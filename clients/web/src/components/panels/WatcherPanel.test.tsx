@@ -163,7 +163,7 @@ describe("the watcher pill", () => {
     ]);
     render(<WatcherIndicator client={client} onOpen={() => {}} />);
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Watcher 1 background process running" })).toBeTruthy(),
+      expect(screen.getByRole("button", { name: "1 running background process" })).toBeTruthy(),
     );
   });
 
@@ -175,10 +175,10 @@ describe("the watcher pill", () => {
     await waitFor(() => expect(rpc).toHaveBeenCalled());
     await Promise.resolve();
     expect(container.querySelector(".chip-watcher")).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Watcher/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /running/ })).toBeNull();
     table = [{ pid: 11, cmd: "sleep 9", elapsed_seconds: 1, is_running: true, exit_code: null }];
     cleanup();
     render(<WatcherIndicator client={client} onOpen={() => {}} />);
-    expect(await screen.findByRole("button", { name: "Watcher 1 background process running" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "1 running background process" })).toBeTruthy();
   });
 });

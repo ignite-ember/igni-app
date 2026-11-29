@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { CopiedCheckIcon, CopyIcon } from "./Icons";
+import { Button } from "./page/Button";
 
 const COPIED_TICK_MS = 1300;
 
@@ -25,26 +26,32 @@ export function useCopiedFlag(): [boolean, (text: string) => void] {
 }
 
 /** ``text`` is read at click time when it is a function, so a caller
- *  can copy what the DOM shows then. */
+ *  can copy what the DOM shows then.
+ *
+ *  The button is the kit's bare icon: no box, no border, a soft fill
+ *  on hover. Its name is the concrete target it copies — "Copy code",
+ *  "Copy response" — and it says "Copied" for the moment the tick
+ *  shows. */
 export function CopyButton({
   text,
   className,
   idleLabel,
 }: {
   text: string | (() => string);
-  className: string;
+  className?: string;
   idleLabel: string;
 }) {
   const [copied, copy] = useCopiedFlag();
   return (
-    <button
-      type="button"
+    <Button
+      variant="icon"
+      size="sm"
       className={className}
+      label={copied ? "Copied" : idleLabel}
       title={copied ? "Copied!" : idleLabel}
-      aria-label={copied ? "Copied" : idleLabel}
       onClick={() => copy(typeof text === "function" ? text() : text)}
     >
       {copied ? <CopiedCheckIcon /> : <CopyIcon />}
-    </button>
+    </Button>
   );
 }
