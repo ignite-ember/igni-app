@@ -41,7 +41,7 @@ function stepOf(item: ChatItem, index: number, live: boolean): ActivityStep {
     return { index, item, glyph, state, label, exitCode };
   }
   if (item.kind === "thinking") {
-    const label = live ? "Thinking" : "Thought";
+    const label = item.title ?? (live ? "Thinking" : "Thought");
     return { index, item, glyph: "thinking", state: live ? "live" : "done", label, exitCode: null };
   }
   const text = item.kind === "agent" ? item.text : item.kind;
@@ -76,7 +76,9 @@ export function stepResultText(step: ActivityStep): string | null {
 export function latestThought(steps: readonly ActivityStep[]): { text: string; live: boolean } | null {
   for (let i = steps.length - 1; i >= 0; i--) {
     const s = steps[i];
-    if (s.item.kind === "thinking" && s.item.text.trim()) return { text: s.item.text, live: s.state === "live" };
+    if (s.item.kind === "thinking" && !s.item.title && s.item.text.trim()) {
+      return { text: s.item.text, live: s.state === "live" };
+    }
   }
   return null;
 }

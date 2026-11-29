@@ -3079,6 +3079,8 @@ button {
   text-overflow: ellipsis;
 }
 
+
+
 .activity-status {
   display: flex;
   align-items: center;
@@ -3707,58 +3709,17 @@ button.activity-file-chip:focus-visible {
   font-family: var(--font-mono);
 }
 
-/* ── Team progress card ─────────────────────────────────────────
-   Live ``orchestrate_progress`` lines from a spawn_team run get
-   coalesced into a single collapsible monospace card. Without
-   this the tree-art ("├─ [agent]", "│ ✎ word") was rendered as
-   one div per line and read like a corrupted ASCII art puzzle. */
-.orchestrate-log {
-  align-self: stretch;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius);
-  background: var(--bg-inset);
-  overflow: hidden;
+/* ── A team run ─────────────────────────────────────────────────
+   One sub-agent's activity group after another — the conversation's
+   own form, untouched — with the space consecutive chat rows keep. */
+.orchestrate-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
-/* Old single-button head — left here as a no-op for legacy paths. */
-.orchestrate-head:hover {
-  background: color-mix(in srgb, var(--accent-blue) 4%, transparent);
-}
-
-.orchestrate-title {
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  font-size: var(--text-sm);
-  color: var(--fg-muted);
-}
-
-.orchestrate-meta {
-  color: var(--fg-faint);
-  font-size: var(--text-sm);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-  flex: 1;
-  cursor: pointer;
-}
-
-/* Small spinner that signals "work in flight" even while the card
-   is collapsed. Disappears on run_completed (set by the reducer). */
-.orchestrate-spinner {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: var(--radius-circle);
-  border: 1.5px solid color-mix(in srgb, var(--accent-blue) 35%, transparent);
-  border-top-color: var(--accent-blue-text);
-  animation: igni-spin 0.9s linear infinite;
-  flex-shrink: 0;
-}
-
-/* The safety check's description of a call is being written. Same
-   spinner as the orchestrate card, in the dialog's muted ink. */
+/* The safety check's description of a call is being written: a small
+   turning ring in the dialog's muted ink. */
 .hitl-explaining {
   display: flex;
   align-items: center;
@@ -3788,554 +3749,105 @@ button.activity-file-chip:focus-visible {
   }
 }
 
-.orchestrate-body {
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--border-soft);
-  background: var(--bg-surface);
-  display: flex;
-  flex-direction: column;
-  /* No outer scroll cap — each agent card has its own bounded
-     scroll region, which means the team card grows to fit the
-     visible agent headers (status, counts, preview tail) while
-     tool floods scroll internally per-agent. */
-}
-
-.orchestrate-empty {
-  padding: var(--space-6) var(--space-7);
-  font-style: italic;
-}
-
-/* Per-agent card inside the team-progress container. Same visual
-   weight as the top-level .tool-card: bordered card with a status
-   accent on the left edge, a clickable head that toggles tool
-   visibility, optional live "✎ preview" row underneath, and a body
-   that hosts real ToolCardView instances. */
-.orch-agent.card {
-  margin: 6px 12px;
-  background: var(--bg-raised);
-  border: 1px solid var(--border-soft);
-  border-radius: 8px;
-  border-left-width: 3px;
-  overflow: hidden;
-}
-
-.orch-agent.card.status-running {
-  border-left-color: var(--accent-blue-text);
-}
-.orch-agent.card.status-done {
-  border-left-color: var(--accent-green-text);
-}
-.orch-agent.card.status-error {
-  border-left-color: var(--accent-red-text);
-}
-.orch-agent.card.status-paused {
-  border-left-color: var(--accent-orange-text, #f5a088);
-}
-
-.orch-agent-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  width: 100%;
-  background: transparent;
-  border: none;
-  padding: var(--space-5) var(--space-7);
-  font-family: var(--font-ui);
-  font-size: var(--text-md);
-  color: var(--fg);
-  cursor: pointer;
-  text-align: left;
-}
-
-.orch-agent-head:hover {
-  background: color-mix(in srgb, var(--accent-blue) 4%, transparent);
-}
-
-.orch-agent-chevron {
-  appearance: none;
-  background: transparent;
-  border: none;
-  padding: var(--space-1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--fg-faint);
-  transition: transform 120ms ease-out;
-  flex-shrink: 0;
-  cursor: pointer;
-}
-
-.orch-agent-chevron.open {
-  transform: rotate(90deg);
-}
-
-.orch-agent-chevron:hover {
-  color: var(--fg);
-}
-
-.orch-agent-id {
-  cursor: pointer;
-}
-
-.orch-agent-id {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  flex: 1;
-  min-width: 0;
-}
-
-.orch-agent-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-circle);
-  background: var(--fg-faint);
-  flex-shrink: 0;
-}
-
-.orch-agent-dot.status-running {
-  background: var(--accent-blue);
-  animation: igni-pulse 1.4s ease-in-out infinite;
-}
-.orch-agent-dot.status-done {
-  background: var(--accent-green, #4caf50);
-}
-.orch-agent-dot.status-error {
-  background: var(--accent-red, #e54848);
-}
-.orch-agent-dot.status-paused {
-  background: var(--igni-orange);
-}
-
-@keyframes igni-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
-}
-
-.orch-agent-name {
-  font-weight: 600;
-  font-family: var(--font-mono);
-  font-size: var(--text-md);
-  color: var(--fg);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.orch-agent-status {
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: var(--radius-pill);
-  flex-shrink: 0;
-}
-
-.orch-agent-status.status-running {
-  color: var(--accent-blue-text);
-  background: color-mix(in srgb, var(--accent-blue) 14%, transparent);
-}
-.orch-agent-status.status-done {
-  color: var(--accent-green-text);
-  background: color-mix(in srgb, var(--accent-green, #4caf50) 14%, transparent);
-}
-.orch-agent-status.status-error {
-  color: var(--accent-red-text);
-  background: color-mix(in srgb, var(--accent-red, #e54848) 14%, transparent);
-}
-.orch-agent-status.status-paused {
-  color: var(--accent-orange-text, #f5a088);
-  background: color-mix(in srgb, var(--igni-orange) 14%, transparent);
-}
-
-.orch-agent-counts {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-shrink: 0;
-}
-
-.orch-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-inset);
-  color: var(--fg-muted);
-  white-space: nowrap;
-}
-
-.orch-count-icon {
-  font-size: var(--text-2xs);
-  line-height: 1;
-}
-
-.orch-count.count-running {
-  color: var(--accent-blue-text);
-  background: color-mix(in srgb, var(--accent-blue) 14%, transparent);
-}
-.orch-count.count-running .orch-count-icon {
-  animation: igni-pulse 1.4s ease-in-out infinite;
-}
-.orch-count.count-done {
-  color: var(--accent-green-text);
-  background: color-mix(in srgb, var(--accent-green, #4caf50) 14%, transparent);
-}
-.orch-count.count-error {
-  color: var(--accent-red-text);
-  background: color-mix(in srgb, var(--accent-red, #e54848) 14%, transparent);
-}
-.orch-count.count-empty {
-  font-style: italic;
-  font-weight: 400;
-  color: var(--fg-faint);
-  background: transparent;
-  padding: var(--space-1) 0;
-}
-
-.orch-count.count-tokens {
-  color: var(--fg-muted);
-  background: var(--bg-inset);
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
-}
-
-/* Team-progress header totals block. Sits in the .orchestrate-meta
-   slot. Tokens get a slightly muted look so it doesn't compete with
-   the "N agents" + "N running" pieces. */
-.orch-totals {
-  display: inline;
-  font-variant-numeric: tabular-nums;
-}
-
-.orch-totals-running {
-  color: var(--accent-blue-text);
-}
-
-.orch-totals-tokens {
-  color: var(--fg-muted);
-}
-
-.orch-totals-preview {
-  color: var(--fg-faint);
-  font-style: italic;
-}
-
-/* ── Stop and Retry ─────────────────────────────────────────────
-   Both are the shared Button (Stop its danger variant, Retry its
-   secondary one); these classes only space them from the header.
-   ``.orch-stop-team`` sits in the team-progress header and stops the
-   whole run; ``.orch-stop-agent`` sits in each running agent header
-   and cancels only that sub-agent (siblings continue). Retry appears
-   only when the agent ended in error or was stopped. */
-.orch-stop-btn {
-  margin-left: var(--space-4);
-}
-
-.orch-retry-btn {
-  margin-left: var(--space-3);
-}
-
-/* Inline retry editor — opens beneath the agent header when the user
-   clicks Retry. Pre-filled with the agent's original task; user can
-   edit and submit. On submit the parent agent receives a follow-up
-   user message asking it to respawn this specialist. */
-.orch-agent-retry {
-  padding: var(--space-5) var(--space-7) var(--space-6);
-  background: color-mix(in srgb, var(--igni-orange) 5%, transparent);
-  border-top: 1px solid color-mix(in srgb, var(--igni-orange) 25%, transparent);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.orch-retry-label {
-  font-size: var(--text-sm);
-  color: var(--fg-muted);
-}
-
-.orch-retry-label strong {
-  color: var(--accent-orange-text, #f5a088);
-  font-family: var(--font-mono);
-  font-weight: 600;
-}
-
-.orch-retry-textarea {
-  width: 100%;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  padding: var(--space-4) var(--space-5);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  color: var(--fg);
-  resize: vertical;
-  min-height: 60px;
-}
-
-.orch-retry-textarea:focus {
-  outline: none;
-  border-color: var(--accent-orange-text, #f5a088);
-  background: var(--bg-raised);
-}
-
-.orch-retry-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.orch-retry-hint {
-  flex: 1;
-  font-size: var(--text-xs);
-  color: var(--fg-faint);
-  font-style: italic;
-}
-
-/* Make the team head a flex row so the stop button sits at the end
-   without disturbing the title/meta layout. */
-.orchestrate-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  width: 100%;
-  background: transparent;
-  border: none;
-  padding: var(--space-4) var(--space-6);
-  font-family: var(--font-ui);
-  font-size: var(--text-md);
-  color: var(--fg);
-  text-align: left;
-}
-
-.orchestrate-head-toggle {
-  appearance: none;
-  background: transparent;
-  border: none;
-  padding: var(--space-2) var(--space-3);
-  border-radius: 4px;
-  color: var(--fg);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: transform 120ms ease-out, background-color 120ms ease-out;
-}
-
-.orchestrate-head-toggle:hover {
-  background: color-mix(in srgb, var(--accent-blue) 12%, transparent);
-}
-
-.orchestrate-head-toggle.open {
-  transform: rotate(90deg);
-}
-
-/* Live "thinking" rolling-window under the agent head. Shows up to
-   PREVIEW_WINDOW preview lines from oldest to newest — the newest
-   highlighted, older entries dimmer. Stays visible when the body is
-   collapsed so a settled card still reads as "here's what they
-   said". Subtle bg + monospace gives it a "log tail" feel. */
-.orch-agent-preview-window {
-  margin: 0 14px 10px;
-  padding: var(--space-4) var(--space-6);
-  background: var(--bg-inset);
-  /* Straight rectangle — markdown-blockquote style. No border-radius
-     so the left rail reads as a clean vertical bar instead of an
-     odd shape where the radius eats the border. */
-  border-radius: 0;
-  border-left: 3px solid color-mix(in srgb, var(--accent-blue) 55%, transparent);
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.orch-preview-line {
-  display: flex;
-  gap: var(--space-4);
-  align-items: baseline;
-  font-family: var(--font-ui);
-  font-size: var(--text-sm);
-  /* Not a mix. At 80% over the light panel this came out #85847f —
-   * 3.25:1 — which is the removed opacity fade in another form. The
-   * token is already the de-emphasised colour. F138. */
-  color: var(--fg-faint);
-  min-width: 0;
-}
-
-.orch-preview-line.latest {
-  color: var(--fg);
-  font-weight: 500;
-}
-
-.orch-preview-glyph {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--fg-faint);
-  flex-shrink: 0;
-  width: 10px;
-  text-align: center;
-}
-
-.orch-preview-line.latest .orch-preview-glyph {
-  color: var(--accent-blue-text);
-}
-
-.orch-preview-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-  flex: 1;
-}
-
-/* The fade is gone. F138.
- *
- * Older lines were stepped 0.45 → 0.85 opacity so the eye lands on
- * `.latest`. That put this text — which is a running tool's actual
- * output — at 2.0:1 to 3.8:1 against the panel, against 4.5 for AA,
- * and no opacity below 1.0 can pass: the colour underneath is 4.71
- * before the fade is applied.
- *
- * `.latest` does not need the help. It already renders at full `--fg`
- * against the others' `--fg-faint`, with a coloured glyph beside it.
- * The fade was a second emphasis paid for in legibility of the four
- * lines above. */
-
-.orch-agent-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-5) var(--space-6) var(--space-6);
-  border-top: 1px solid var(--border-soft);
-  /* Cap the tool list so an agent with 20+ tool calls doesn't
-     blow up the team card. Internal scroll keeps the header
-     (status, counts) and the live preview tail always visible,
-     while the tool list itself scrolls within. */
-  max-height: 360px;
-  overflow-y: auto;
-  /* Soft hint that there's more below — only visible when
-     content actually overflows. */
-  scrollbar-gutter: stable;
-}
-
-/* Custom scrollbar so the scrollable region feels intentional
-   rather than like a browser leak. Webkit only — Firefox uses
-   the platform default which is fine. */
-.orch-agent-body::-webkit-scrollbar {
-  width: 8px;
-}
-.orch-agent-body::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--fg-faint) 35%, transparent);
-  border-radius: 4px;
-}
-.orch-agent-body::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--fg-faint) 55%, transparent);
-}
-
-/* Tool cards inside the agent body — same component as top-level
-   tool calls, just slightly tightened so they don't overshadow
-   the agent header. */
-.orch-agent-body .tool-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  flex-shrink: 0;
-}
-
-/* ── ?demo=team sandbox shell ─────────────────────────────────── */
+/* ── the demo sandbox shell ───────────────────────────────────────────
+   The demos are a page of the app, not a mock-up of one: the app's own
+   tokens throughout, the app's own tab strip for the states, and the
+   Button kit for the controls. Nothing here invents a colour. */
 
 .demo-shell {
-  max-width: 920px;
-  margin: 0 auto;
-  padding: 32px 28px 80px;
-  font-family: var(--font-ui);
-  color: var(--fg);
-  /* The dev sandbox lives outside the regular chat shell, which means
-     it doesn't benefit from the inner scroll panels the real UI sets
-     up. body has ``overflow: hidden`` to stop accidental rubber-
-     banding, so without our own scroll container here any content
-     past the viewport just gets clipped silently. Take the full
-     viewport height and own the scrolling ourselves. */
   height: 100%;
   overflow-y: auto;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-ui);
+}
+
+.demo-frame {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: var(--space-16) var(--space-12) 96px;
 }
 
 .demo-head {
-  margin-bottom: 28px;
+  margin-bottom: var(--space-10);
 }
 
 .demo-head h1 {
   font-size: var(--text-2xl);
-  margin: 0 0 6px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--space-4);
 }
 
 .demo-head p {
   color: var(--fg-muted);
   font-size: var(--text-md);
-  margin: 0 0 16px;
+  line-height: 1.6;
+  max-width: 68ch;
+  margin: 0 0 var(--space-8);
 }
 
 .demo-head code {
   background: var(--bg-inset);
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: var(--text-sm);
 }
 
-.demo-nav {
-  display: flex;
+.demo-tabs {
   flex-wrap: wrap;
-  gap: var(--space-3);
   margin-bottom: var(--space-6);
-}
-
-.demo-nav-btn {
-  appearance: none;
-  background: var(--bg-raised);
-  border: 1px solid var(--border-soft);
-  color: var(--fg);
-  padding: var(--space-3) var(--space-6);
-  border-radius: 6px;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.demo-nav-btn:hover {
-  background: color-mix(in srgb, var(--accent-blue) 8%, transparent);
-}
-
-.demo-nav-btn.active {
-  background: color-mix(in srgb, var(--accent-blue) 18%, transparent);
-  border-color: var(--accent-blue-text);
-  color: var(--accent-blue-text);
 }
 
 .demo-desc {
   color: var(--fg-faint);
   font-size: var(--text-sm);
-  font-style: italic;
+  line-height: 1.55;
+  max-width: 68ch;
+  margin: 0;
 }
 
 .demo-stage {
+  margin-top: var(--space-8);
   padding: var(--space-12);
-  border-radius: 12px;
-  background: var(--bg-surface);
   border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
 }
 
 .demo-stage .col {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+}
+
+/* Full width, as the chat's own rows are: they are blocks there, and a
+   flex column would otherwise shrink each one to its content. */
+.demo-stage .col > .chat-row {
+  width: 100%;
+}
+
+/* The playback strip of a timed demo: play, the speed, a restart, and
+   a line naming what is on screen right now. */
+.demo-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-10);
+}
+
+.demo-speeds {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.demo-note {
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  font-style: italic;
+  margin-left: var(--space-3);
 }
 
 /* ── /loop iteration card ───────────────────────────────────────── */
