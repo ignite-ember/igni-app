@@ -80,7 +80,35 @@ make typecheck       # the web client
 make test            # its unit tests, with the coverage floor (vite.config.ts)
 make tauri-test      # the desktop shell's Rust tests
 make e2e             # the browser suite
+make e2e-live-server # the browser suite against a real igni server
 ```
+
+### The suite against a real igni server
+
+`make e2e` drives a backend in the same process tree: it spawns
+igni-core and talks to a model script in this repository. It never
+crosses a network, and it never meets an igni server.
+
+`make e2e-live-server` does. It starts a real igni server — with the
+server repository's own script, `tools/app-e2e-stack.sh`, which brings
+up Postgres, Redis, the API, the portal and a stub model — signs in
+through the deployment's own sign-in page, sends a message, and reads
+the answer back. The model is a stub wired in as the server's
+inference backend, so it needs no model key and no network beyond the
+loopback.
+
+It needs an igni-server checkout beside this repository, with its venv
+and the portal's dependencies installed:
+
+```bash
+git clone https://github.com/ignite-ember/igni-server.git
+(cd igni-server && uv sync && cd portal && npm ci)
+```
+
+Without one the specs skip, with a tag that says so; the skip is
+declared, so `IGNI_E2E_STRICT=1` does not turn it into a failure, but
+it does mean the suite did not cover that path. `IGNI_SERVER_DIR`
+points the fixture at a checkout elsewhere.
 
 `clients/web/src/protocol/wire-schema.json` is a copy of the
 `docs/wire-schema.json` igni-core publishes; a test fails while it differs from
