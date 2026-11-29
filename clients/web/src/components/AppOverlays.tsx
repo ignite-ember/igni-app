@@ -7,6 +7,7 @@ import type { NotificationCounts } from "../notifications/model";
 import { NotificationActions, type ChatEntry, type OpenApproval } from "../notifications/notificationActions";
 import type { Notifier } from "../notifications/notifier";
 import { PageDirectory } from "../notifications/pageDirectory";
+import { host } from "../lib/host";
 import type { IgniClient } from "../protocol/client";
 import { UpdateInfo } from "../update/updateInfo";
 import { TRUST_DIALOG_KIND, isTrustStatus } from "../workspaceTrust/model";
@@ -87,8 +88,14 @@ export function AppOverlays({
       approvals,
       pages: new PageDirectory(contributions, extensions),
       update: pendingUpdate,
+      signsInCloud: host.kind === "tauri",
     },
-    { openChat: onOpenChat, openPage: onOpen, showUpdate: onShowUpdate },
+    {
+      openChat: onOpenChat,
+      openPage: onOpen,
+      showUpdate: onShowUpdate,
+      signInCloud: () => void host.cloudSignIn().catch((err) => console.warn("[igni] cloud sign-in failed", err)),
+    },
   );
 
   return (
