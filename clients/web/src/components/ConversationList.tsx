@@ -1,4 +1,4 @@
-import { useImperativeHandle, useMemo, useRef } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 
 import { activityDisclosure } from "../chat/activityDisclosure";
@@ -6,11 +6,13 @@ import { TranscriptRows } from "../chat/activityGroups";
 import { liveStepIndexes } from "../chat/activitySteps";
 import type { ChatItem } from "../chat/chatItem";
 import type { ChatTranscript } from "../chat/chatTranscript";
+import { liveWorkflowsOutOfView } from "../chat/workflowPanel";
 import { isProcessing, phaseLabel, shouldShowSpinner, type RunPhase } from "../chat/runPhase";
 import { AT_BOTTOM_THRESHOLD, type TranscriptScroll } from "../chat/useTranscriptScroll";
 import { ActivityGroupView } from "./chatItems/ActivityGroupView";
 import { ChatItemView } from "./chatItems/ChatItemView";
 import type { ChatItemHandlers } from "./chatItems/handlers";
+import { WorkflowLiveChips, workflowInView } from "./WorkflowLiveChips";
 
 /** Room above the first message, so its edit/delete chip clears the
  *  frosted header's drag region, plus 20px of air. Same as
@@ -130,6 +132,31 @@ export function ConversationList({
     [runPhase],
   );
   const { follow } = scroll;
+  // The running workflows out of view, by id: a string, so a scroll
+  // that changes nothing about them renders nothing.
+  const [scrollerEl, setScrollerEl] = useState<HTMLElement | null>(null);
+  const [hiddenRuns, setHiddenRuns] = useState("");
+  const measureHiddenRuns = useCallback(() => {
+    const hidden = liveWorkflowsOutOfView(rowsRef.current.rows, (id) => workflowInView(scrollerEl, id));
+    setHiddenRuns(hidden.map((w) => w.run.workflowRunId).join(" "));
+  }, [scrollerEl]);
+  // A run that starts or ends without a scroll, and every scroll.
+  useEffect(measureHiddenRuns, [rows, measureHiddenRuns]);
+  useEffect(() => {
+    if (!scrollerEl) return;
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measureHiddenRuns);
+    };
+    scrollerEl.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      scrollerEl.removeEventListener("scroll", onScroll);
+    };
+  }, [scrollerEl, measureHiddenRuns]);
+  const hiddenIds = new Set(hiddenRuns.split(" "));
+  const liveChips = liveWorkflowsOutOfView(rows.rows, (id) => !hiddenIds.has(id));
 
   return (
     <>
@@ -153,6 +180,7 @@ export function ConversationList({
         scrollerRef={(el) => {
           follow.scrollerRef(el);
           scroll.setScrollEl(el as HTMLElement | null);
+          setScrollerEl(el instanceof HTMLElement ? el : null);
         }}
         increaseViewportBy={OVERSCAN}
         itemContent={(_row, row) => {
@@ -190,6 +218,11 @@ export function ConversationList({
           );
         }}
         components={components}
+      />
+      <WorkflowLiveChips
+        runs={liveChips}
+        raised={!scroll.stickToBottom}
+        onJump={(row) => listRef.current?.scrollToIndex({ index: row, align: "start", behavior: "smooth" })}
       />
       {!scroll.stickToBottom && (
         <button

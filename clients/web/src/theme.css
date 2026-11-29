@@ -11534,14 +11534,6 @@ button.activity-file-chip:focus-visible {
   line-height: 1.45;
 }
 
-.workflow-phase {
-  font-size: var(--text-xs);
-  padding: 2px 7px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-raised);
-  color: var(--fg-muted);
-}
-
 .kb-share-audience {
   display: flex;
   flex-direction: column;

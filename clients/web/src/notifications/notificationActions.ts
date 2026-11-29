@@ -6,8 +6,12 @@
  * notification names the chat (`session_id`) or the approval
  * (`requirement_id`), and that chat still has a paused run or that
  * approval is still open. A chat only while it is in the list, a page
- * only while it is installed, an update only while one is waiting. What
- * cannot be resolved gets no button, and its card opens nothing.
+ * only while it is installed, an update only while one is waiting. The
+ * cloud sign-in igni server asks for when a person's scheduled tasks wait
+ * on it is a decision too, while that notice is unread (igni server marks
+ * it read once the VM is signed in) and only in the desktop app, which is
+ * what signs the cloud in. What cannot be resolved gets no button, and its
+ * card opens nothing.
  */
 
 import type { PageRoute } from "../chat/pageStack";
@@ -49,6 +53,8 @@ export interface ActionWorld {
   };
   /** The update waiting, if one is. */
   update: UpdateInfo | null;
+  /** Whether this app can sign the person's cloud igni in: the desktop app. */
+  signsInCloud?: boolean;
 }
 
 /** What following an action does. */
@@ -56,7 +62,13 @@ export interface ActionEffects {
   openChat: (sessionId: string) => void;
   openPage: (route: PageRoute) => void;
   showUpdate: (info: UpdateInfo) => void;
+  /** Sign the person's cloud igni in (the shell's `cloud_sign_in`). */
+  signInCloud?: () => void;
 }
+
+/** igni server's notice that scheduled tasks wait for the cloud sign-in:
+ *  its target, and the page it names. */
+export const CLOUD_SIGN_IN_PAGE = "cloud_sign_in";
 
 /** Pages that are a chat: a target there opens the chat itself. */
 const CHAT_PAGES = new Set(["session", "chat"]);
@@ -82,10 +94,18 @@ export class NotificationActions {
   );
 
   /** A floor row's button, or `null`. */
-  forFloor(row: Pick<FloorNotification, "target">): NotificationAction | null {
+  forFloor(row: Pick<FloorNotification, "target"> & Partial<Pick<FloorNotification, "read">>): NotificationAction | null {
     if (!row.target) return null;
     const { page, params } = row.target;
+    if (page === CLOUD_SIGN_IN_PAGE) return this.cloudSignIn(row.read === true);
     return this.about(page, params) ?? this.place(page, params);
+  }
+
+  /** Signing the cloud in, while the notice asking for it is unread and this app can. */
+  private cloudSignIn(read: boolean): NotificationAction | null {
+    const signIn = this.effects.signInCloud;
+    if (read || !this.world.signsInCloud || !signIn) return null;
+    return NotificationAction.plain("decision", "Sign in to your cloud igni", signIn);
   }
 
   /** A toast's button, or `null`. */
