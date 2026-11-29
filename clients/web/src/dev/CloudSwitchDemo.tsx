@@ -77,17 +77,17 @@ function ExtensionPanel() {
   );
 }
 
-const snap = (o: Record<string, unknown>) => BackendSnapshot.parse(shellSnapshot(o))!;
+export const snap = (o: Record<string, unknown>) => BackendSnapshot.parse(shellSnapshot(o))!;
 
 /** The gallery's buttons do nothing: it is a picture. */
-const INERT: BackendActions = {
+export const INERT: BackendActions = {
   signIn: async () => undefined,
   retry: () => undefined,
   useThisComputer: async () => undefined,
   dismiss: () => undefined,
 };
 
-const CHIPS: Array<[string, BackendSnapshot]> = [
+export const CHIPS: Array<[string, BackendSnapshot]> = [
   ["This computer", snap({})],
   ["Cloud", snap({ side: "cloud", state: "cloud_ready" })],
   ["Waking", snap({ side: "cloud", state: "waking" })],
@@ -97,7 +97,7 @@ const CHIPS: Array<[string, BackendSnapshot]> = [
   ["VM cannot reach igni server", snap({ side: "cloud", state: "cloud_ready", credential_warning: true })],
 ];
 
-const BANNERS: Array<[string, BackendSnapshot]> = [
+export const BANNERS: Array<[string, BackendSnapshot]> = [
   ["Needs sign-in", snap({ side: "cloud", state: "cloud_needs_sign_in" })],
   ["Unreachable", snap({ side: "cloud", state: "cloud_unreachable", reason: "network", retry_in_ms: 4000 })],
   ["Busy", snap({ side: "cloud", state: "cloud_unreachable", reason: "busy" })],
@@ -114,7 +114,7 @@ const BANNERS: Array<[string, BackendSnapshot]> = [
  * still going on this computer: both choices, Cloud chosen, and the badge
  * that switches back. The dock opens the same control the menu used to.
  */
-function SwitchControl() {
+export function SwitchControl() {
   const backend = snap({ side: "cloud", state: "cloud_ready", local_activity: { runs: 1, approvals: 1 } });
   return (
     <div className="composer-dock" style={{ position: "relative", minHeight: 200 }}>
@@ -126,7 +126,7 @@ function SwitchControl() {
 }
 
 /** The chip in each of the cloud side's states. */
-const CHIP_STATES: Array<[string, string, BackendSnapshot]> = [
+export const CHIP_STATES: Array<[string, string, BackendSnapshot]> = [
   ["Cloud", "Connected to your cloud igni.", snap({ side: "cloud", state: "cloud_ready" })],
   ["Waking", "Your cloud igni is starting.", snap({ side: "cloud", state: "waking" })],
   ["Sign in", "Your cloud igni needs you to sign in again.", snap({ side: "cloud", state: "cloud_needs_sign_in" })],

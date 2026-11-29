@@ -22,7 +22,7 @@ import { MarketplaceTab } from "../components/panels/plugins/MarketplaceTab";
 import { CatalogControls } from "../components/panels/plugins/PluginsChrome";
 import { TopBlur } from "../components/page/TopBlur";
 
-const CATALOG = MarketplaceCatalog.parse([
+export const CATALOG = MarketplaceCatalog.parse([
   {
     name: "claude-plugins-official",
     url: "github.com/anthropics/claude-plugins-official",
@@ -144,7 +144,7 @@ const CATALOG = MarketplaceCatalog.parse([
   },
 ]);
 
-const INSTALLED = InstalledPlugins.parse([
+export const INSTALLED = InstalledPlugins.parse([
   {
     name: "commit-helper",
     description: "Draft conventional commit messages from the staged diff.",

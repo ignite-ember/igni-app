@@ -23,20 +23,20 @@ const params = new URLSearchParams(window.location.search);
 const ago = (mins: number) => new Date(Date.now() - mins * 60_000).toISOString();
 
 /** The chats the sandbox knows, as the sidebar lists them. */
-const CHATS = [
+export const CHATS = [
   { session_id: "ebbc7eff", name: "CV review" },
   { session_id: "a1f9c2e4", name: "Trace the billing flow" },
   { session_id: "c4d8e0a1", name: "Release checklist" },
 ];
 
 /** The approvals open in the chat on screen. */
-const APPROVALS: OpenApproval[] = [
+export const APPROVALS: OpenApproval[] = [
   { requirement_id: "req-1", tool_name: "bash", friendly_name: "npm test" },
   { requirement_id: "req-2", tool_name: "write_file", friendly_name: "" },
 ];
 
 /** The pages the sandbox has installed. */
-const PAGES: Record<string, string> = {
+export const PAGES: Record<string, string> = {
   reviewer: "Code review › Findings",
   ci: "CI",
   chat: "Chat",
@@ -45,7 +45,7 @@ const PAGES: Record<string, string> = {
   plugins: "Plugins",
 };
 
-const ROWS: FloorNotification[] = [
+export const ROWS: FloorNotification[] = [
   {
     id: "n1",
     origin: "local",
@@ -160,7 +160,7 @@ const ROWS: FloorNotification[] = [
 
 /** One toast per category: igni's own name theirs, an extension's
  *  falls to its severity or to "Extensions". */
-const TOASTS: ModelToast[] = [
+export const TOASTS: ModelToast[] = [
   {
     id: "t1",
     text: "igni is waiting for your approval",
@@ -213,7 +213,7 @@ function initialToasts(): ModelToast[] {
   return pick === "all" ? TOASTS : TOASTS.filter((t) => ids.has(t.id));
 }
 
-function floorClient(initial: FloorNotification[]): IgniClient {
+export function floorClient(initial: FloorNotification[]): IgniClient {
   let rows = initial.map((r) => ({ ...r }));
   const counts = () => {
     const by_source: Record<string, number> = {};
@@ -233,7 +233,7 @@ function floorClient(initial: FloorNotification[]): IgniClient {
 }
 
 const CLIENT = floorClient(params.get("empty") === "1" ? [] : ROWS);
-const UPDATE = UpdateInfo.parse({ available: true, current_version: "0.9.1", latest_version: "0.9.2" });
+export const UPDATE = UpdateInfo.parse({ available: true, current_version: "0.9.1", latest_version: "0.9.2" });
 
 export function NotificationsDemo() {
   const [sheet, setSheet] = useState(params.get("sheet") !== "0");

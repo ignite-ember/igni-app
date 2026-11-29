@@ -18,7 +18,7 @@ import { uploadRegistry } from "../chat/uploadRegistry";
 import { FileViewerContext } from "../components/pages/files/viewerContext";
 import type { IgniClient } from "../protocol/client";
 
-const PROJECT = "/work/igni";
+export const PROJECT = "/work/igni";
 
 /** A picture, as the bytes of an SVG would arrive. */
 function picture(label: string, from: string, to: string): string {
@@ -42,7 +42,7 @@ const PICTURES: Record<string, string> = {
 };
 
 /** The client the demo's byte reads go over. */
-const CLIENT = {
+export const CLIENT = {
   rpc: async (method: string, args?: Record<string, unknown>) => {
     if (method !== "read_file_bytes") return {};
     const path = String(args?.path);
@@ -74,13 +74,13 @@ function message(id: number, text: string): UserItem {
 
 /** The same three messages in every shape: a document, an image, and a
  *  file the person only mentions. */
-const DOCUMENT = message(1, `Here is the report you asked for: @${REPORT}`);
-const IMAGES = message(2, `The photos from the site visit: @${DAWN} @${HARBOUR} @${ROOF}`);
-const REFERENCE = message(3, "Have a look at @src/main.py before you change anything");
+export const DOCUMENT = message(1, `Here is the report you asked for: @${REPORT}`);
+export const IMAGES = message(2, `The photos from the site visit: @${DAWN} @${HARBOUR} @${ROOF}`);
+export const REFERENCE = message(3, "Have a look at @src/main.py before you change anything");
 /** The same photos, with no caption: the message is only the photos. */
-const IMAGES_ONLY = message(4, `@${DAWN} @${HARBOUR} @${ROOF}`);
+export const IMAGES_ONLY = message(4, `@${DAWN} @${HARBOUR} @${ROOF}`);
 /** A photo, a file and a sentence: the three rows at once. */
-const ALL_THREE = message(5, `Look into these: @${DAWN} and @${REPORT}`);
+export const ALL_THREE = message(5, `Look into these: @${DAWN} and @${REPORT}`);
 
 /** One shape, with the messages it draws. */
 interface Variant {

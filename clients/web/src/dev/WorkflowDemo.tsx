@@ -37,7 +37,7 @@ import { countOf } from "../lib/plural";
 //    the BE's runner drains from the Node subprocess's stdout
 //    and re-emits on the ``workflow_event`` push channel. ──────
 
-const RUN_ID = "wf_demo";
+export const RUN_ID = "wf_demo";
 // Demo tape: timestamps 1 hour ago + 50ms apart. Use a real
 // "now - 1h" anchor so the displayed elapsed time is sensible
 // when the demo runs (the canned ts values would otherwise be
@@ -54,13 +54,13 @@ function parseTape(raw: unknown[]): WorkflowEvent[] {
   return raw.flatMap((r) => parseWorkflowEvent(r) ?? []);
 }
 
-const chatItems = new ChatItemFactory(new ChatItemIds());
+export const chatItems = new ChatItemFactory(new ChatItemIds());
 
-function fold(items: ChatItem[], ev: WorkflowEvent): ChatItem[] {
+export function fold(items: ChatItem[], ev: WorkflowEvent): ChatItem[] {
   return new ChatTranscript(items, chatItems).applyWorkflowEvent(ev).items;
 }
 
-const EVENTS: WorkflowEvent[] = parseTape([
+export const EVENTS: WorkflowEvent[] = parseTape([
   {
     workflow_run_id: RUN_ID, name: "refactor-to-standards",
     ts: ts(0), seq: 0, type: "workflow_started",
@@ -288,7 +288,7 @@ const EVENTS: WorkflowEvent[] = parseTape([
 //    reviewer + a failed phase + a run-level error). Same shape
 //    as EVENTS so the same reducer + component render the whole
 //    failure UX (banner, per-phase rollup, Rerun/Cancel buttons).
-const FAILED_TAPE: WorkflowEvent[] = parseTape([
+export const FAILED_TAPE: WorkflowEvent[] = parseTape([
   {
     workflow_run_id: RUN_ID, name: "refactor-to-standards",
     ts: ts(0), seq: 0, type: "workflow_started",
