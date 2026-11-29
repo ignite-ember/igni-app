@@ -49,10 +49,10 @@ import {
   WrenchIcon,
   XIcon,
 } from "../Icons";
+import { formatTokenCount } from "../statsLine";
 import { ChatItemView } from "./ChatItemView";
 import type { ChatItemHandlers } from "./handlers";
 import { LiveWindow } from "./LiveWindow";
-import { formatTokenCount } from "../statsLine";
 
 /** A marker's width in the strip, and the gap between two; px, as in theme.css. */
 export const MARKER_SLOT = 22;
