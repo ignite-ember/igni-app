@@ -69,6 +69,39 @@ describe("StreamEventRouter", () => {
     expect(s.run.runPhaseRef.current).toBe("awaiting_approval");
   });
 
+  // Session 6fa3e09e: each pause the permission policy answered by itself
+  // sent streaming_done, then the run went on — the view sat at
+  // "finalizing", with Send and no Stop, and a new message started a
+  // second run instead of queueing.
+  it.each([
+    ["content_delta", { type: "content_delta", text: "more", is_thinking: false }],
+    ["tool_started", { type: "tool_started", tool_name: "run_shell_command", friendly_name: "Bash", args_summary: "ls", run_id: "r" }],
+    ["reasoning_started", { type: "reasoning_started" }],
+  ] as const)("a run working again after streaming_done is streaming (%s)", (_, frame) => {
+    const s = setup();
+    s.router.route({ type: "streaming_done", run_id: "r" } as ServerMessage);
+    s.router.route(frame as unknown as ServerMessage);
+    expect(s.run.runPhaseRef.current).toBe("streaming");
+  });
+
+  it("a run still working after another run completed is streaming", () => {
+    const s = setup();
+    s.run.runPhaseRef.current = "done";
+    s.router.route({ type: "content_delta", text: "more", is_thinking: false } as ServerMessage);
+    expect(s.run.runPhaseRef.current).toBe("streaming");
+    expect(s.t.kinds()).toContain("assistant");
+  });
+
+  it.each(["cancelled", "errored", "awaiting_approval"] as const)(
+    "a late frame leaves phase %s as it is",
+    (p) => {
+      const s = setup();
+      s.run.runPhaseRef.current = p;
+      s.router.route({ type: "content_delta", text: "late", is_thinking: false } as ServerMessage);
+      expect(s.run.runPhaseRef.current).toBe(p);
+    },
+  );
+
   it("a streaming_done after the pause leaves it paused", () => {
     const s = setup();
     s.router.route({ type: "run_paused", run_id: "r", requirements: [req("a")] } as ServerMessage);
@@ -123,6 +156,7 @@ describe("MirrorEventRouter", () => {
     const hitl = approvals();
     const shell = { setStatus: vi.fn() };
     const pushRouter = { route: vi.fn() };
+    const sent = { echoed: vi.fn() };
     const router = new MirrorEventRouter({
       client: { clientId: "me" },
       view: t.view,
@@ -130,9 +164,41 @@ describe("MirrorEventRouter", () => {
       run,
       shell,
       pushRouter,
+      sent,
     });
-    return { t, run, hitl, shell, pushRouter, router };
+    return { t, run, hitl, shell, pushRouter, router, sent };
   }
+
+  it("hands this view's own echo to what it sent, painting nothing", () => {
+    const s = setup();
+    const mine = { type: "user_message_received", text: "mine", client_id: "me", queued: true } as ServerMessage;
+    s.router.route(mine);
+    expect(s.sent.echoed).toHaveBeenCalledWith(mine);
+    expect(s.t.items).toEqual([]);
+  });
+
+  it("does not hand another view's or an extension's message to what it sent", () => {
+    const s = setup();
+    s.router.route({ type: "user_message_received", text: "x", client_id: "you", queued: true } as ServerMessage);
+    s.router.route({
+      type: "user_message_received",
+      text: "e",
+      client_id: "me",
+      queued: false,
+      extension_id: "x",
+    } as ServerMessage);
+    expect(s.sent.echoed).not.toHaveBeenCalled();
+  });
+
+  it("a sub-agent finishing leaves another view's turn working, so a message is still queued", () => {
+    const s = setup();
+    s.router.route({ type: "run_started", run_id: "r", parent_run_id: null, agent_name: "a", model: "m" } as ServerMessage);
+    s.router.route({ type: "streaming_done", run_id: "r" } as ServerMessage);
+    s.router.route({ type: "run_completed", run_id: "s", parent_run_id: "r" } as ServerMessage);
+    expect(s.run.runPhaseRef.current).toBe("finalizing");
+    s.router.route({ type: "run_completed", run_id: "r", parent_run_id: null } as ServerMessage);
+    expect(s.run.runPhaseRef.current).toBe("done");
+  });
 
   it("paints other views' messages, not this view's echo", () => {
     const s = setup();
