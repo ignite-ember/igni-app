@@ -18,6 +18,7 @@ import type { ModelToast } from "../clientState";
 import { BackendSnapshot } from "../cloud/backendState";
 import { shellSnapshot } from "../cloud/testing";
 import { BackendBanner, type BackendActions } from "../components/BackendBanner";
+import { NotificationCard } from "../components/NotificationCard";
 import { NotificationsPanel } from "../components/NotificationsPanel";
 import { TopBlur } from "../components/page/TopBlur";
 import { Toasts } from "../components/Toasts";
@@ -25,6 +26,7 @@ import { RetryStatusCard } from "../components/toasts/RetryStatusCard";
 import { useRetryStatus } from "../components/toasts/useRetryStatus";
 import { RetryStatus } from "../notifications/retryStatus";
 import type { FloorNotification } from "../notifications/model";
+import { NotificationCard as Card } from "../notifications/notificationCard";
 import { NotificationActions, type OpenApproval } from "../notifications/notificationActions";
 import { UpdateInfo } from "../update/updateInfo";
 import type { IgniClient } from "../protocol/client";
@@ -294,15 +296,22 @@ export function RetryAndBannerStates() {
     return () => window.clearInterval(restart);
   }, []);
   return (
-    <div className="retry-states-demo" style={{ display: "grid", gap: 32, padding: 32, maxWidth: 820 }}>
-      <section aria-label="Retry states" style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))" }}>
+    <main className="retry-states-demo" style={{ display: "grid", gap: 32, padding: 32, maxWidth: 820 }}>
+      <h1 style={{ margin: 0, fontSize: "var(--text-xl)" }}>Retry status and backend banner</h1>
+      <section aria-label="Retry states" style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", alignItems: "start" }}>
         {RETRY_STATES.map((fixture) => {
           const status = fixture.status(now);
           return (
             <figure key={fixture.key} data-state={fixture.key} style={{ margin: 0, display: "grid", gap: 8 }}>
               <figcaption style={{ color: "var(--fg-muted)", fontSize: "var(--text-sm)" }}>{fixture.label}</figcaption>
               {fixture.key === "gave-up" ? (
-                <Toasts items={[gaveUpToast(status)]} onDismiss={() => {}} />
+                // The toast it becomes, held still: the stack would float it away.
+                <NotificationCard
+                  card={Card.fromToast(gaveUpToast(status), null)}
+                  variant="toast"
+                  onFollow={() => {}}
+                  rootProps={{ className: "toast", role: "alert", "aria-atomic": "true" }}
+                />
               ) : (
                 <RetryStatusCard
                   status={status}
@@ -322,7 +331,7 @@ export function RetryAndBannerStates() {
           </figure>
         ))}
       </section>
-    </div>
+    </main>
   );
 }
 

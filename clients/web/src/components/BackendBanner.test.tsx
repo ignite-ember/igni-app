@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { BackendSnapshot } from "../cloud/backendState";
 import { shellSnapshot } from "../cloud/testing";
 import { BackendBanner, type BackendActions } from "./BackendBanner";
+import { SeverityIcon } from "./Icons";
 import { WAKING_DELAY_MS, WakingOverlay } from "./WakingOverlay";
 
 afterEach(() => {
@@ -90,6 +91,23 @@ describe("BackendBanner", () => {
     rerender(<BackendBanner backend={snap({ notice: { kind: "moved_to_local" } })} actions={actions()} />);
     expect(screen.getByRole("status").textContent).toMatch(/now runs igni on this computer/);
     expect(screen.getByRole("button", { name: "Dismiss" })).toBeTruthy();
+  });
+  it.each([
+    ["error", { side: "cloud", state: "cloud_unreachable", reason: "network" }, "tone-bad"],
+    ["error", { side: "local", state: "refused", reason: "inactive" }, "tone-bad"],
+    ["warning", { side: "cloud", state: "cloud_needs_sign_in" }, "tone-warn"],
+    ["info", { notice: { kind: "moved_to_local" } }, "tone-info"],
+  ] as const)("shows a %s by its badge's icon and its words, on the quiet surface", (severity, o, tone) => {
+    const { container } = render(<BackendBanner backend={snap(o)} actions={actions()} />);
+    const banner = container.querySelector<HTMLElement>(".backend-banner")!;
+    expect(banner.classList.contains(tone)).toBe(true);
+    expect(banner.getAttribute("role")).toBe("status");
+    const badge = banner.querySelector(".backend-banner-badge")!;
+    expect(badge.getAttribute("aria-hidden")).toBe("true");
+    const icon = render(<SeverityIcon severity={severity} size={16} />).container.querySelector("path")!;
+    expect(badge.querySelector("path")!.getAttribute("d")).toBe(icon.getAttribute("d"));
+    expect(banner.firstElementChild).toBe(badge);
+    expect(banner.querySelector(".backend-banner-text")!.textContent).not.toBe("");
   });
 });
 
