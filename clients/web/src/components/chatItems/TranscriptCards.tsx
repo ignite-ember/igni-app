@@ -30,6 +30,7 @@ function CardHead({
   onToggle,
   bodyId,
   labelClass,
+  labelTitle,
   expandable = true,
 }: {
   icon?: ReactNode;
@@ -42,6 +43,8 @@ function CardHead({
   bodyId: string;
   /** The label wears its own class when it is not the default one. */
   labelClass?: string;
+  /** The label's own tooltip — for a command that is cut short. */
+  labelTitle?: string;
   expandable?: boolean;
 }) {
   const row = (
@@ -51,7 +54,12 @@ function CardHead({
           {icon}
         </span>
       ) : null}
-      <span className={`xcard-label${labelClass ? ` ${labelClass}` : ""}`}>{label}</span>
+      <span
+        className={`xcard-label${labelClass ? ` ${labelClass}` : ""}`}
+        title={labelTitle}
+      >
+        {label}
+      </span>
       {meta ? (
         <span className={`xcard-chip xcard-chip--${tone}`} title={meta}>
           {meta}
@@ -168,15 +176,17 @@ export const ShellBlock = memo(function ShellBlock({ item }: { item: ShellItem }
       <CardHead
         icon={<CommandIcon size={12} />}
         label={item.command}
-        labelClass="xcard-command"
+        labelClass="xcard-command prompt-line"
+        labelTitle={item.command}
         meta={status}
         tone={tone}
         open={shellOpen}
         onToggle={() => setShellOpen(!shellOpen)}
         bodyId={bodyId}
       />
+      {/* The command is said once, in the header row; the body is the
+          output it produced. */}
       <div className="xcard-body" id={bodyId} hidden={!shellOpen}>
-        <div className="prompt-line xcard-command-line">{item.command}</div>
         <pre className="xcard-output">{item.output ? item.output : running ? "(running…)" : ""}</pre>
       </div>
     </div>

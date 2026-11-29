@@ -196,13 +196,11 @@
 
 /* ── A shell command ── */
 
-/* The command is already in the header row; in the body it is said
-   once more, quietly, as the line the output hangs under. */
-.shell-output.xcard .xcard-command-line {
-  margin: 0 0 var(--space-4);
-  color: var(--fg-faint);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
+/* The command is the header row's label — said once. ``theme.css``
+   paints a ``.prompt-line`` orange, which was the old block's
+   signal; here it is a label like any other: quiet, mono, one line. */
+.shell-output.xcard .xcard-label.prompt-line {
+  color: var(--fg);
   font-weight: 400;
 }
 
