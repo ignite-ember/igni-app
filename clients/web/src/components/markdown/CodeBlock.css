@@ -1,0 +1,41 @@
+/* The code fence's own affordances: two quiet icon buttons in the
+   block's top-right corner — copy, and the expand of a tall block —
+   that appear when the pointer is over the block or when the keyboard
+   is inside it.
+
+   Component-local, so ``theme.css`` (which other branches own) is left
+   alone. Every rule here carries the block's own class, so it wins on
+   specificity rather than on the order the two files happen to be
+   bundled in. */
+
+.code-block-wrap .code-block-tools {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+/* Hover, or the keyboard inside the block: the buttons come back. They
+   stay in the tab order while they are hidden, so a keyboard user
+   reaches them and sees them appear. */
+.code-block-wrap:hover .code-block-tools,
+.code-block-wrap:focus-within .code-block-tools {
+  opacity: 1;
+}
+
+/* The buttons are the app's small icon buttons (``.button--icon``): a
+   bare circle that fills on hover. Only their place in the block is
+   ours — ``theme.css`` parked them absolutely at the block's edges and
+   drew them as little framed boxes; inside the tools row they are laid
+   out by it and they wear the kit's shape. */
+.code-block-wrap .code-block-copy,
+.code-block-wrap .code-block-toggle {
+  position: static;
+  border: 0;
+  background: transparent;
+}

@@ -117,6 +117,7 @@ export function AppComposer({
             onResolve={onResolveHitl}
             currentMode={permissionMode}
             onAcceptEditsThisRun={controls.acceptEditsForThisRun}
+            projectDir={projectDir}
           />
         ) : null
       }

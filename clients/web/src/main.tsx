@@ -12,6 +12,7 @@ import { InterruptedBannerDemo } from "./dev/InterruptedBannerDemo";
 import { OrchestrateDemo } from "./dev/OrchestrateDemo";
 import { PanelsDemo } from "./dev/PanelsDemo";
 import { PlanModeDemo } from "./dev/PlanModeDemo";
+import { RedesignDemo } from "./dev/RedesignDemo";
 import { FadeDemo } from "./dev/FadeDemo";
 import { PluginsCatalogDemo } from "./dev/PluginsCatalogDemo";
 import { VisualizerStreamDemo } from "./dev/VisualizerStreamDemo";
@@ -75,6 +76,7 @@ const demo = params.get("demo");
 function pickRoot() {
   if (demo === "team") return <OrchestrateDemo />;
   if (demo === "plan") return <PlanModeDemo />;
+  if (demo === "redesign") return <RedesignDemo />;
   if (demo === "hitl") return <HitlDemo />;
   if (demo === "chat-scroll") return <ChatScrollDemo />;
   if (demo === "viz-stream") return <VisualizerStreamDemo />;

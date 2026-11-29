@@ -1,25 +1,106 @@
-/** The small transcript cards: compaction, loop passes, thinking, shell. */
+/**
+ * The small transcript cards: compaction, loop passes, thinking, shell.
+ *
+ * The first three are one family — a quiet card with a header row that
+ * says what it is and how it went, and a body behind a chevron — the
+ * same shape the activity form draws.
+ */
 
-import { memo, useState } from "react";
+import { memo, useId, useState, type ReactNode } from "react";
 
 import type { CompactItem, LoopItem, ShellItem } from "../../chat/chatItem";
-import { ChevronIcon } from "../Icons";
+import { ChevronIcon, CommandIcon, RefreshIcon } from "../Icons";
 import { PlainMarkdown } from "../markdown/PlainMarkdown";
+import "./TranscriptCards.css";
+
+/** How a card's status is coloured: the hue, never a wall of colour. */
+type CardTone = "ok" | "fail" | "live" | "quiet";
+
+/**
+ * A card's header row: what it is on the left, its state on the right,
+ * and the chevron that opens the body. The whole row is the button, as
+ * in the activity form — unless the card has no body to open.
+ */
+function CardHead({
+  icon,
+  label,
+  meta,
+  tone = "quiet",
+  open,
+  onToggle,
+  bodyId,
+  labelClass,
+  expandable = true,
+}: {
+  icon?: ReactNode;
+  label: ReactNode;
+  /** The state: a duration, an exit code, the backend's own words. */
+  meta?: string;
+  tone?: CardTone;
+  open: boolean;
+  onToggle: () => void;
+  bodyId: string;
+  /** The label wears its own class when it is not the default one. */
+  labelClass?: string;
+  expandable?: boolean;
+}) {
+  const row = (
+    <>
+      {icon ? (
+        <span className="xcard-kind" aria-hidden="true">
+          {icon}
+        </span>
+      ) : null}
+      <span className={`xcard-label${labelClass ? ` ${labelClass}` : ""}`}>{label}</span>
+      {meta ? (
+        <span className={`xcard-chip xcard-chip--${tone}`} title={meta}>
+          {meta}
+        </span>
+      ) : null}
+      {expandable ? (
+        <span className="xcard-chevron" aria-hidden="true">
+          <ChevronIcon size={10} down={open} />
+        </span>
+      ) : null}
+    </>
+  );
+  if (!expandable) {
+    return <div className="xcard-head xcard-head--static">{row}</div>;
+  }
+  return (
+    <button
+      type="button"
+      className="xcard-head"
+      aria-expanded={open}
+      aria-controls={bodyId}
+      onClick={onToggle}
+    >
+      {row}
+    </button>
+  );
+}
 
 export const CompactCard = memo(function CompactCard({ item }: { item: CompactItem }) {
+  const [compactOpen, setCompactOpen] = useState(false);
+  const bodyId = useId();
   const hasSummary = !!item.summary.trim();
   return (
-    <div className="compact-card">
-      <div className="compact-card-head">
-        <span className="compact-card-badge" aria-hidden="true">∑</span>
-        <span className="compact-card-title">Context compacted</span>
-        <span className="compact-card-status">{item.status}</span>
+    <div className="compact-card xcard">
+      <CardHead
+        label="Context compacted"
+        meta={item.status || undefined}
+        open={compactOpen}
+        onToggle={() => setCompactOpen(!compactOpen)}
+        bodyId={bodyId}
+        expandable={hasSummary}
+      />
+      <div
+        className="xcard-body compact-card-body"
+        id={bodyId}
+        hidden={!compactOpen || !hasSummary}
+      >
+        {hasSummary ? <PlainMarkdown text={item.summary} /> : null}
       </div>
-      {hasSummary && (
-        <div className="compact-card-body">
-          <PlainMarkdown text={item.summary} />
-        </div>
-      )}
     </div>
   );
 });
@@ -30,52 +111,74 @@ export const CompactCard = memo(function CompactCard({ item }: { item: CompactIt
  * invites comparing them. The agent's text owns that narrative.
  */
 export const LoopIterationCard = memo(function LoopIterationCard({ item }: { item: LoopItem }) {
-  const [expanded, setExpanded] = useState(false);
+  const [loopOpen, setLoopOpen] = useState(false);
+  const [rawOpen, setRawOpen] = useState(false);
+  const bodyId = useId();
   return (
-    <div className="loop-iteration">
-      <div className="loop-iteration-head">
-        <span className="loop-iteration-badge" aria-label="Loop iteration">
-          <span className="loop-iteration-arrow" aria-hidden="true">↻</span>
-          <span>Loop</span>
-        </span>
+    <div className="loop-iteration xcard">
+      <CardHead
+        icon={<RefreshIcon size={12} />}
+        label="Loop"
+        open={loopOpen}
+        onToggle={() => setLoopOpen(!loopOpen)}
+        bodyId={bodyId}
+      />
+      <div className="xcard-body" id={bodyId} hidden={!loopOpen}>
+        <div className="loop-iteration-body">
+          <span className="loop-iteration-slash">/loop</span> {item.body}
+        </div>
         <button
           type="button"
-          className="loop-iteration-toggle"
-          title={expanded ? "Hide the full wrapped prompt" : "Show what the model actually received"}
-          onClick={() => setExpanded((v) => !v)}
+          className="loop-iteration-toggle xcard-more"
+          title={rawOpen ? "Hide the full wrapped prompt" : "Show what the model actually received"}
+          onClick={() => setRawOpen((v) => !v)}
         >
-          <ChevronIcon size={9} down={expanded} />
-          {expanded ? "hide prompt" : "show prompt"}
+          <ChevronIcon size={9} down={rawOpen} />
+          {rawOpen ? "hide prompt" : "show prompt"}
         </button>
+        {rawOpen ? <pre className="loop-iteration-raw">{item.raw}</pre> : null}
       </div>
-      <div className="loop-iteration-body">
-        <span className="loop-iteration-slash">/loop</span> {item.body}
-      </div>
-      {expanded && <pre className="loop-iteration-raw">{item.raw}</pre>}
     </div>
   );
 });
 
 export const ThinkingBlock = memo(function ThinkingBlock({ text }: { text: string }) {
-  const [open, setOpen] = useState(false);
+  const [thinkingOpen, setThinkingOpen] = useState(false);
   return (
     <div>
-      <div className="thinking-toggle" onClick={() => setOpen(!open)}>
-        <ChevronIcon size={9} down={open} /> thinking…
+      <div className="thinking-toggle" onClick={() => setThinkingOpen(!thinkingOpen)}>
+        <ChevronIcon size={9} down={thinkingOpen} /> thinking…
       </div>
-      {open && <div className="msg-thinking">{text}</div>}
+      {thinkingOpen && <div className="msg-thinking">{text}</div>}
     </div>
   );
 });
 
 export const ShellBlock = memo(function ShellBlock({ item }: { item: ShellItem }) {
+  const [shellOpen, setShellOpen] = useState(false);
+  const bodyId = useId();
+  // A command that is still running has no exit code yet; one that
+  // failed says so in the chip, in the failure hue — never a red wall.
+  const running = item.exitCode === null;
+  const failed = item.exitCode !== null && item.exitCode !== 0;
+  const status = running ? "running" : `exit ${item.exitCode}`;
+  const tone: CardTone = running ? "live" : failed ? "fail" : "ok";
   return (
-    <div className="shell-output">
-      <div className="prompt-line">$ {item.command}</div>
-      {item.output ? item.output : item.exitCode === null ? "(running…)" : ""}
-      {item.exitCode !== null && item.exitCode !== 0 && (
-        <div className="shell-exit-code">(exit {item.exitCode})</div>
-      )}
+    <div className="shell-output xcard">
+      <CardHead
+        icon={<CommandIcon size={12} />}
+        label={item.command}
+        labelClass="xcard-command"
+        meta={status}
+        tone={tone}
+        open={shellOpen}
+        onToggle={() => setShellOpen(!shellOpen)}
+        bodyId={bodyId}
+      />
+      <div className="xcard-body" id={bodyId} hidden={!shellOpen}>
+        <div className="prompt-line xcard-command-line">{item.command}</div>
+        <pre className="xcard-output">{item.output ? item.output : running ? "(running…)" : ""}</pre>
+      </div>
     </div>
   );
 });

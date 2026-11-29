@@ -4,9 +4,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { CopyButton } from "../CopyButton";
 import { ChevronIcon } from "../Icons";
+import { Button } from "../page/Button";
 import type { FencedBlock } from "./fencedBlock";
 import { MarkdownRepair } from "./markdownRepair";
 import { PlainMarkdown } from "./PlainMarkdown";
+import "./CodeBlock.css";
 
 /** Above this rendered height a code block starts collapsed, about ten
  *  lines. ``theme.css`` clips ``.code-block-wrap--collapsed pre`` at the
@@ -15,8 +17,10 @@ const COLLAPSED_MAX_PX = 220;
 /** Slack for sub-pixel rounding, so a block that fits is not collapsed. */
 const OVERFLOW_TOLERANCE_PX = 4;
 
-/** A code fence: copy button, and a collapse toggle when it is tall.
- *  The copy reads the rendered text, highlighting whitespace included. */
+/** A code fence: two quiet icon buttons in the block's top-right corner —
+ *  copy, and the expand of a tall block — that appear when the pointer is
+ *  over the block or when the keyboard is inside it. The copy reads the
+ *  rendered text, highlighting whitespace included. */
 export function CodeBlock({ children }: { children?: ReactNode }) {
   const preRef = useRef<HTMLPreElement>(null);
   const [collapsed, setCollapsed] = useState(true);
@@ -33,26 +37,32 @@ export function CodeBlock({ children }: { children?: ReactNode }) {
   const isCollapsed = overflowing && collapsed;
   return (
     <div className={`code-block-wrap${isCollapsed ? " code-block-wrap--collapsed" : ""}`}>
-      <CopyButton
-        className="code-block-copy"
-        idleLabel="Copy code"
-        text={() => preRef.current?.textContent ?? ""}
-      />
+      {/* The buttons wear the app's small icon button (``.button--icon``):
+          a bare circle that fills on hover. The copy button is the shared
+          ``CopyButton``, so it keeps the tick it shows for a moment after
+          the copy lands. */}
+      <div className="code-block-tools">
+        <CopyButton
+          className="button button--icon button--sm code-block-copy"
+          idleLabel="Copy code"
+          text={() => preRef.current?.textContent ?? ""}
+        />
+        {overflowing ? (
+          <Button
+            variant="icon"
+            size="sm"
+            className="code-block-toggle"
+            label={isCollapsed ? "Expand code" : "Collapse code"}
+            onClick={() => setCollapsed((c) => !c)}
+            aria-expanded={!isCollapsed}
+          >
+            <ChevronIcon size={12} down={!isCollapsed} />
+          </Button>
+        ) : null}
+      </div>
       <pre ref={preRef} onClick={isCollapsed ? () => setCollapsed(false) : undefined}>
         {children}
       </pre>
-      {overflowing ? (
-        <button
-          type="button"
-          className="code-block-toggle"
-          onClick={() => setCollapsed((c) => !c)}
-          aria-expanded={!isCollapsed}
-          aria-label={isCollapsed ? "Expand code" : "Collapse code"}
-          title={isCollapsed ? "Expand" : "Collapse"}
-        >
-          <ChevronIcon size={12} down={!isCollapsed} />
-        </button>
-      ) : null}
     </div>
   );
 }
