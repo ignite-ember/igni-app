@@ -2,13 +2,17 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { ActivityDemo } from "./dev/ActivityDemo";
+import { AttachmentsDemo } from "./dev/AttachmentsDemo";
 import { ChatScrollDemo } from "./dev/ChatScrollDemo";
 import { CloudSwitchDemo } from "./dev/CloudSwitchDemo";
 import { HitlDemo } from "./dev/HitlDemo";
+import { ImageZoomDemo } from "./dev/ImageZoomDemo";
+import { NotificationsDemo } from "./dev/NotificationsDemo";
 import { InterruptedBannerDemo } from "./dev/InterruptedBannerDemo";
 import { OrchestrateDemo } from "./dev/OrchestrateDemo";
 import { PanelsDemo } from "./dev/PanelsDemo";
 import { PlanModeDemo } from "./dev/PlanModeDemo";
+import { FadeDemo } from "./dev/FadeDemo";
 import { PluginsCatalogDemo } from "./dev/PluginsCatalogDemo";
 import { VisualizerStreamDemo } from "./dev/VisualizerStreamDemo";
 import { WorkflowDemo } from "./dev/WorkflowDemo";
@@ -23,7 +27,10 @@ import "./workflow.css";
 document.documentElement.dataset.host = host.kind;
 
 // Demo URLs:
-//   ?demo=team           — orchestrate / team-progress UI sandbox
+//   ?demo=team           — the team-progress card the chat draws
+//                          for a run of sub-agents, played back on
+//                          a clock, plus the rest of the chat
+//                          surface — see ``dev/OrchestrateDemo.tsx``.
 //   ?demo=plan           — plan-mode (row 50) UI sandbox
 //   ?demo=hitl           — HITL permission dialog variants
 //   ?demo=chat-scroll    — headless Virtuoso scroll sandbox the
@@ -43,6 +50,20 @@ document.documentElement.dataset.host = host.kind;
 //   ?demo=activity       — the activity group in each of its
 //                          states, clocks fixed — see
 //                          ``dev/ActivityDemo.tsx``.
+//   ?demo=attachments    — the files a sent message carries: the
+//                          block under the message and the chip a
+//                          mentioned file is drawn as — see
+//                          ``dev/AttachmentsDemo.tsx``.
+//   ?demo=image-zoom     — the file viewer's zoomable image: the
+//                          picture at the fit scale and the zoom
+//                          controls over it — see
+//                          ``dev/ImageZoomDemo.tsx``.
+//   ?demo=fade           — a playground for the top fade: blur
+//                          strength, layers and reach, and where the
+//                          opacity starts and ends — see ``dev/FadeDemo.tsx``.
+//   ?demo=notifications — the notifications sheet over a mock floor
+//                          and the toast stack in each severity — see
+//                          ``dev/NotificationsDemo.tsx``.
 //   ?demo=app            — force-load the real app (otherwise
 //                          the dev Tauri shell, which has no
 //                          address bar to type a query into,
@@ -63,6 +84,10 @@ function pickRoot() {
   if (demo === "panels") return <PanelsDemo />;
   if (demo === "plugins") return <PluginsCatalogDemo />;
   if (demo === "activity") return <ActivityDemo />;
+  if (demo === "attachments") return <AttachmentsDemo />;
+  if (demo === "image-zoom") return <ImageZoomDemo />;
+  if (demo === "fade") return <FadeDemo />;
+  if (demo === "notifications") return <NotificationsDemo />;
   return <App />;
 }
 

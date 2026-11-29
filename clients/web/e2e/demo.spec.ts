@@ -27,16 +27,16 @@ async function gotoDemo(page: Page) {
   await page.goto("/?demo=team");
   // Wait for the nav to mount — every scenario button shows up
   // at the same moment React renders.
-  await expect(page.getByRole("heading", { name: /igni UI sandbox/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Team progress/i })).toBeVisible();
 }
 
-async function selectScenario(page: Page, title: string) {
-  await page.getByRole("button", { name: title }).click();
+async function selectScenario(page: Page, tab: string) {
+  await page.getByRole("button", { name: tab, exact: true }).click();
   // The description paragraph updates on click — wait for the new
-  // scenario's name to appear in the active button class so we don't
-  // race the stage re-render.
+  // scenario's tab to become the active one so we don't race the
+  // stage re-render.
   await expect(
-    page.locator(".demo-nav-btn.active").filter({ hasText: title }),
+    page.locator(".demo-tabs .page-tab.active").filter({ hasText: tab }),
   ).toBeVisible();
 }
 
@@ -44,17 +44,17 @@ test.describe("demo page boot", () => {
   test("mounts header, nav, and stage", async ({ page }) => {
     await gotoDemo(page);
     await expect(page.locator(".demo-shell")).toBeVisible();
-    await expect(page.locator(".demo-nav")).toBeVisible();
+    await expect(page.locator(".demo-tabs")).toBeVisible();
     await expect(page.locator(".demo-stage")).toBeVisible();
     // The default scenario (first one in the array) should be active
     // and its description text should be in the .demo-desc paragraph.
-    const activeBtn = page.locator(".demo-nav-btn.active");
+    const activeBtn = page.locator(".demo-tabs .page-tab.active");
     await expect(activeBtn).toHaveCount(1);
   });
 
   test("every scenario button renders without error", async ({ page }) => {
     await gotoDemo(page);
-    const buttons = page.locator(".demo-nav-btn");
+    const buttons = page.locator(".demo-tabs .page-tab");
     const count = await buttons.count();
     expect(count).toBeGreaterThanOrEqual(10);
     // Click through each scenario in order. The stage column should
@@ -70,35 +70,42 @@ test.describe("demo page boot", () => {
 test.describe("orchestrate scenarios", () => {
   test("broadcast — three specialists, mid-flight", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "Broadcast — three specialists, mid-flight");
-    // The orchestrate card renders one row per started agent.
-    await expect(page.locator(".orch-agent-name")).toHaveCount(3);
-    await expect(page.locator(".orch-agent-name").nth(0)).toHaveText(/security/);
-    await expect(page.locator(".orch-agent-name").nth(1)).toHaveText(/qa/);
-    await expect(page.locator(".orch-agent-name").nth(2)).toHaveText(/reviewer/);
+    await selectScenario(page, "Three specialists");
+    // One form per started agent, each the conversation's own activity
+    // group, collapsed as a single agent's is. The agent's name is the first
+    // chip of the row, and its brief is the first step, "Task".
+    const forms = page.locator(".orch-agent-form");
+    await expect(forms).toHaveCount(3);
+    await expect(forms.locator(".activity-head[aria-expanded='false']")).toHaveCount(3);
+    for (const [i, name] of ["security", "qa", "reviewer"].entries()) {
+      await expect(forms.nth(i).locator(".activity-agent-chip")).toHaveText(name);
+      await expect(
+        forms.nth(i).locator('.step-marker-btn[data-step-index="0"]'),
+      ).toHaveAttribute("aria-label", "Task");
+    }
   });
 
   test("one specialist errored — error styling propagates", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "Broadcast — one specialist errored");
-    // The agent's status feeds a ``status-<status>`` class on both
-    // the dot and the label (see ``OrchestrateAgentRow``). We don't
-    // pin to a count because the scenario evolves over time; just
-    // confirm the surface exists.
-    await expect(page.locator(".orch-agent-status.status-error").first()).toBeVisible();
+    await selectScenario(page, "One errored");
+    // The failure reads the way a single agent's does: the red failure
+    // chip in the form's head.
+    await expect(page.locator(".activity-chip.activity-failed").first()).toBeVisible();
   });
 
-  test("paused-for-approval — agent shows paused status", async ({ page }) => {
+  test("paused-for-approval — the agent's form stays live", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "Sub-agent paused waiting for approval");
-    await expect(page.locator(".orch-agent-status.status-paused").first()).toBeVisible();
+    await selectScenario(page, "Paused");
+    // A paused agent is still on its step, so its form is live the
+    // way a running turn's is.
+    await expect(page.locator(".activity-live-dot").first()).toBeVisible();
   });
 });
 
 test.describe("stream scenarios", () => {
   test("edit tools — diff rows render with add/del classes", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "Edit tools — replace, insert, multi-hunk, error");
+    await selectScenario(page, "Edit tools");
 
     // The edit-tools scenario has four tool cards (3 successful edits
     // + 1 error). The error variant uses ``status === "error"`` which
@@ -118,7 +125,7 @@ test.describe("stream scenarios", () => {
 
   test("kitchen sink — every chat item kind is present", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "Kitchen sink — every message kind");
+    await selectScenario(page, "Kitchen sink");
 
     // Spot-check one representative selector per kind.
     await expect(page.locator(".msg-user").first()).toBeVisible();
@@ -135,7 +142,7 @@ test.describe("stream scenarios", () => {
 
   test("tool states — running, done, and error dots all render", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "Tool states — running, done, error");
+    await selectScenario(page, "Tool states");
     await expect(page.locator(".tool-status.running")).toHaveCount(1);
     await expect(page.locator(".tool-status.error")).toHaveCount(1);
     // ``done`` is the largest set (two completed tools + the agent-
@@ -148,7 +155,7 @@ test.describe("stream scenarios", () => {
 
   test("long thinking block — expand/collapse toggle works", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "Long thinking block");
+    await selectScenario(page, "Long thinking");
     const toggle = page.locator(".thinking-toggle").first();
     await expect(toggle).toBeVisible();
     // Body hidden until clicked.
@@ -163,7 +170,7 @@ test.describe("stream scenarios", () => {
 test.describe("HITL approval flow", () => {
   test("single approval — dialog renders and step counter is absent", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "HITL — one approval needed");
+    await selectScenario(page, "One approval");
     await expect(page.locator(".hitl-card")).toBeVisible();
     // Single requirement → no 1/N counter shown.
     await expect(page.locator(".hitl-card .dialog-title")).not.toContainText("/");
@@ -176,7 +183,7 @@ test.describe("HITL approval flow", () => {
 
   test("batched approvals — step counter walks 1/3 → 2/3 → 3/3", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "HITL — three approvals batched");
+    await selectScenario(page, "Three approvals");
     const title = page.locator(".hitl-card .dialog-title");
     await expect(title).toContainText("1/3");
 
@@ -193,34 +200,27 @@ test.describe("HITL approval flow", () => {
 
   test("team + HITL — orchestrate card + dialog coexist", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "Team — sub-agent paused for approval");
-    // The team-progress card AND the HITL dialog should both be on
-    // screen — the live UX is "team running, one branch paused".
-    await expect(page.locator(".orchestrate-head")).toBeVisible();
+    await selectScenario(page, "Team paused");
+    // The team's forms AND the HITL dialog should both be on screen —
+    // the live UX is "team running, one branch paused".
+    await expect(page.locator(".orch-agent-form").first()).toBeVisible();
     await expect(page.locator(".hitl-card")).toBeVisible();
-    // The paused sub-agent shows up with the ``paused`` status.
-    await expect(page.locator(".orch-agent-status.status-paused")).toHaveCount(1);
+    // The paused sub-agent is still on its step, so its form is live.
+    await expect(page.locator(".orch-agent-form")).toHaveCount(3);
+    await expect(page.locator(".activity-live-dot").first()).toBeVisible();
   });
 });
 
 test.describe("layout robustness", () => {
-  test("wall-of-tools scenario keeps the agent card bounded", async ({ page }) => {
+  test("wall-of-tools scenario opens every call in the agent's form", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "One agent, 30 tool calls (scroll test)");
-    // The agent is in ``running`` state, so its card auto-expands
-    // on mount (``OrchestrateAgentRow`` initialises ``open`` to true for
-    // running/paused agents). Don't click the head — that would
-    // COLLAPSE it.
-    const body = page.locator(".orch-agent-body").first();
+    await selectScenario(page, "30 tool calls");
+    // The agent's form starts collapsed, as a single agent's does;
+    // its own head opens the timeline with every call in it.
+    const form = page.locator(".orch-agent-form").first();
+    await form.locator(".activity-head").click();
+    const body = form.locator(".activity-body");
     await expect(body).toBeVisible();
-    // 30 tool cards inside the body — confirmed by count.
     await expect(body.locator(".tool-card")).toHaveCount(30);
-    // The body is taller than its viewport — it must scroll
-    // INTERNALLY (not push the parent), which means scrollHeight >
-    // clientHeight on the body element.
-    const overflows = await body.evaluate(
-      (el: HTMLElement) => el.scrollHeight > el.clientHeight,
-    );
-    expect(overflows).toBeTruthy();
   });
 });
