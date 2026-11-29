@@ -27,16 +27,16 @@ async function gotoDemo(page: Page) {
   await page.goto("/?demo=team");
   // Wait for the nav to mount — every scenario button shows up
   // at the same moment React renders.
-  await expect(page.getByRole("heading", { name: /igni UI sandbox/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Team progress/i })).toBeVisible();
 }
 
-async function selectScenario(page: Page, title: string) {
-  await page.getByRole("button", { name: title }).click();
+async function selectScenario(page: Page, tab: string) {
+  await page.getByRole("button", { name: tab }).click();
   // The description paragraph updates on click — wait for the new
-  // scenario's name to appear in the active button class so we don't
-  // race the stage re-render.
+  // scenario's tab to become the active one so we don't race the
+  // stage re-render.
   await expect(
-    page.locator(".demo-nav-btn.active").filter({ hasText: title }),
+    page.locator(".demo-tabs .page-tab.active").filter({ hasText: tab }),
   ).toBeVisible();
 }
 
@@ -44,17 +44,17 @@ test.describe("demo page boot", () => {
   test("mounts header, nav, and stage", async ({ page }) => {
     await gotoDemo(page);
     await expect(page.locator(".demo-shell")).toBeVisible();
-    await expect(page.locator(".demo-nav")).toBeVisible();
+    await expect(page.locator(".demo-tabs")).toBeVisible();
     await expect(page.locator(".demo-stage")).toBeVisible();
     // The default scenario (first one in the array) should be active
     // and its description text should be in the .demo-desc paragraph.
-    const activeBtn = page.locator(".demo-nav-btn.active");
+    const activeBtn = page.locator(".demo-tabs .page-tab.active");
     await expect(activeBtn).toHaveCount(1);
   });
 
   test("every scenario button renders without error", async ({ page }) => {
     await gotoDemo(page);
-    const buttons = page.locator(".demo-nav-btn");
+    const buttons = page.locator(".demo-tabs .page-tab");
     const count = await buttons.count();
     expect(count).toBeGreaterThanOrEqual(10);
     // Click through each scenario in order. The stage column should
@@ -70,7 +70,7 @@ test.describe("demo page boot", () => {
 test.describe("orchestrate scenarios", () => {
   test("broadcast — three specialists, mid-flight", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "Broadcast — three specialists, mid-flight");
+    await selectScenario(page, "Three specialists");
     // The orchestrate card renders one row per started agent.
     await expect(page.locator(".orch-agent-name")).toHaveCount(3);
     await expect(page.locator(".orch-agent-name").nth(0)).toHaveText(/security/);
@@ -80,7 +80,7 @@ test.describe("orchestrate scenarios", () => {
 
   test("one specialist errored — error styling propagates", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "Broadcast — one specialist errored");
+    await selectScenario(page, "One errored");
     // The agent's status feeds a ``status-<status>`` class on both
     // the dot and the label (see ``OrchestrateAgentRow``). We don't
     // pin to a count because the scenario evolves over time; just
@@ -90,7 +90,7 @@ test.describe("orchestrate scenarios", () => {
 
   test("paused-for-approval — agent shows paused status", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "Sub-agent paused waiting for approval");
+    await selectScenario(page, "Paused");
     await expect(page.locator(".orch-agent-status.status-paused").first()).toBeVisible();
   });
 });
@@ -98,7 +98,7 @@ test.describe("orchestrate scenarios", () => {
 test.describe("stream scenarios", () => {
   test("edit tools — diff rows render with add/del classes", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "Edit tools — replace, insert, multi-hunk, error");
+    await selectScenario(page, "Edit tools");
 
     // The edit-tools scenario has four tool cards (3 successful edits
     // + 1 error). The error variant uses ``status === "error"`` which
@@ -118,7 +118,7 @@ test.describe("stream scenarios", () => {
 
   test("kitchen sink — every chat item kind is present", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "Kitchen sink — every message kind");
+    await selectScenario(page, "Kitchen sink");
 
     // Spot-check one representative selector per kind.
     await expect(page.locator(".msg-user").first()).toBeVisible();
@@ -135,7 +135,7 @@ test.describe("stream scenarios", () => {
 
   test("tool states — running, done, and error dots all render", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "Tool states — running, done, error");
+    await selectScenario(page, "Tool states");
     await expect(page.locator(".tool-status.running")).toHaveCount(1);
     await expect(page.locator(".tool-status.error")).toHaveCount(1);
     // ``done`` is the largest set (two completed tools + the agent-
@@ -148,7 +148,7 @@ test.describe("stream scenarios", () => {
 
   test("long thinking block — expand/collapse toggle works", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "Long thinking block");
+    await selectScenario(page, "Long thinking");
     const toggle = page.locator(".thinking-toggle").first();
     await expect(toggle).toBeVisible();
     // Body hidden until clicked.
@@ -163,7 +163,7 @@ test.describe("stream scenarios", () => {
 test.describe("HITL approval flow", () => {
   test("single approval — dialog renders and step counter is absent", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "HITL — one approval needed");
+    await selectScenario(page, "One approval");
     await expect(page.locator(".hitl-card")).toBeVisible();
     // Single requirement → no 1/N counter shown.
     await expect(page.locator(".hitl-card .dialog-title")).not.toContainText("/");
@@ -176,7 +176,7 @@ test.describe("HITL approval flow", () => {
 
   test("batched approvals — step counter walks 1/3 → 2/3 → 3/3", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "HITL — three approvals batched");
+    await selectScenario(page, "Three approvals");
     const title = page.locator(".hitl-card .dialog-title");
     await expect(title).toContainText("1/3");
 
@@ -193,7 +193,7 @@ test.describe("HITL approval flow", () => {
 
   test("team + HITL — orchestrate card + dialog coexist", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "Team — sub-agent paused for approval");
+    await selectScenario(page, "Team paused");
     // The team-progress card AND the HITL dialog should both be on
     // screen — the live UX is "team running, one branch paused".
     await expect(page.locator(".orchestrate-head")).toBeVisible();
@@ -206,11 +206,10 @@ test.describe("HITL approval flow", () => {
 test.describe("layout robustness", () => {
   test("wall-of-tools scenario keeps the agent card bounded", async ({ page }) => {
     await gotoDemo(page);
-    await selectScenario(page, "One agent, 30 tool calls (scroll test)");
-    // The agent is in ``running`` state, so its card auto-expands
-    // on mount (``OrchestrateAgentRow`` initialises ``open`` to true for
-    // running/paused agents). Don't click the head — that would
-    // COLLAPSE it.
+    await selectScenario(page, "30 tool calls");
+    // The panel is a row of cards; the agent's tool calls open under
+    // it when its card is picked.
+    await page.locator(".orch-agent.card .orch-card-open").first().click();
     const body = page.locator(".orch-agent-body").first();
     await expect(body).toBeVisible();
     // 30 tool cards inside the body — confirmed by count.

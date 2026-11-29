@@ -22,11 +22,11 @@ export interface RetryDraft {
   submit: (onRetry: (agentName: string, newTask: string) => void) => void;
 }
 
-export function useRetryDraft(agent: OrchestrateAgent): RetryDraft {
+export function useRetryDraft(agent: OrchestrateAgent | null): RetryDraft {
   const [retryOpen, setRetryOpen] = useState(false);
   /** ``null``: nothing typed yet, so the draft is ``agent.task``. */
   const [retryDraft, setRetryDraft] = useState<string | null>(null);
-  const draft = retryDraft ?? agent.task;
+  const draft = retryDraft ?? agent?.task ?? "";
 
   return {
     open: retryOpen,
@@ -39,7 +39,7 @@ export function useRetryDraft(agent: OrchestrateAgent): RetryDraft {
     },
     submit: (onRetry) => {
       const task = draft.trim();
-      if (!task) return;
+      if (!task || !agent) return;
       onRetry(agent.name, task);
       setRetryOpen(false);
     },
