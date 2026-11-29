@@ -33,6 +33,7 @@ import {
   type StepGlyph,
 } from "../../chat/activitySteps";
 import type { ChatItem } from "../../chat/chatItem";
+import { formatElapsed } from "../../lib/duration";
 import { useFileViewer } from "../pages/files/viewerContext";
 import {
   AgentIcon,
@@ -66,21 +67,13 @@ const OUTPUT_LINES = 2;
 /** How long a step picked from its marker stays highlighted. */
 const FLASH_MS = 1600;
 
-/** ``ms`` as a short duration: ``12s``, ``2m 5s``. */
-export function formatElapsed(ms: number): string {
-  const s = Math.max(0, Math.round(ms / 1000));
-  if (s < 60) return `${s}s`;
-  const m = Math.floor(s / 60);
-  return s % 60 ? `${m}m ${s % 60}s` : `${m}m`;
-}
-
 /** A step's time: as ``formatElapsed``, with ``<1s`` for a quick one. */
 export function formatStepTime(ms: number): string {
   return ms < 1000 ? "<1s" : formatElapsed(ms);
 }
 
 /** Ticks once a second while ``active``, for the elapsed clock. */
-function useTicking(active: boolean): number {
+export function useTicking(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!active) return;
