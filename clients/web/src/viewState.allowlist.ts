@@ -302,7 +302,7 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     pending: ["busy", "error"],
   },
   "components/WorkflowRun.tsx": {
-    disclosure: ["collapsed"],
+    disclosure: ["resultOpen"],
   },
   "components/pages/HelpPage.tsx": {
     field: ["query"],
