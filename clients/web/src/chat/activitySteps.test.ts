@@ -214,3 +214,18 @@ describe("ActivityDisclosure.stepClocks", () => {
     expect(store.clock("g", false, 60)).toBeNull();
   });
 });
+
+describe("a titled thought: a sub-agent's task", () => {
+  const task: ChatItem = { kind: "thinking", id: 1, text: "Find the keys.", title: "Task" };
+  const thought: ChatItem = { kind: "thinking", id: 2, text: "Scanning." };
+
+  it("is called by its title", () => {
+    expect(activitySteps([task], false)[0].label).toBe("Task");
+    expect(activitySteps([task], true)[0].label).toBe("Task");
+  });
+
+  it("is not the latest thought", () => {
+    expect(latestThought(activitySteps([task], false))).toBeNull();
+    expect(latestThought(activitySteps([thought, task], false))?.text).toBe("Scanning.");
+  });
+});

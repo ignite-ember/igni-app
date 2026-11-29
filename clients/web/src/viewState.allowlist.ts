@@ -168,16 +168,6 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   "components/chatItems/UserCodePill.tsx": {
     disclosure: ["open"],
   },
-  "components/chatItems/OrchestrateLog.tsx": {
-    disclosure: ["open"],
-  },
-  "components/chatItems/OrchestrateAgentRow.tsx": {
-    disclosure: ["open"],
-  },
-  "components/chatItems/useRetryDraft.ts": {
-    menu: ["retryOpen"],
-    field: ["retryDraft"],
-  },
   "components/chatItems/ActivityGroupView.tsx": {
     animation: ["now", "flash"],
     hover: ["tip"],
