@@ -36,6 +36,10 @@ if (!("ResizeObserver" in globalThis)) {
   Object.defineProperty(globalThis, "ResizeObserver", { configurable: true, value: NoResizeObserver });
 }
 
+/** The whole page is ~200 items: a slow CI runner takes several seconds
+ *  to mount it, past vitest's 5 s default. */
+const RENDER_TIMEOUT_MS = 60_000;
+
 describe("the component gallery", () => {
   afterEach(() => {
     cleanup();
@@ -59,7 +63,7 @@ describe("the component gallery", () => {
     const failed = [...container.querySelectorAll(".gallery-render-error")].map((e) => e.textContent);
     expect(failed).toEqual([]);
     expect(warn.mock.calls.filter((c) => String(c[0]).startsWith("[gallery]"))).toEqual([]);
-  });
+  }, RENDER_TIMEOUT_MS);
 
   it("captions every item with its file", async () => {
     let container!: HTMLElement;
@@ -71,5 +75,5 @@ describe("the component gallery", () => {
     for (const item of items) {
       expect(item.querySelector(".gallery-caption-path")?.textContent, item.getAttribute("data-gallery-item") ?? "").toBeTruthy();
     }
-  });
+  }, RENDER_TIMEOUT_MS);
 });
