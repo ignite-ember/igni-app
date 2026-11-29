@@ -45,10 +45,23 @@ const DEMO_HANDLERS: ChatItemHandlers = {
   },
 };
 
+/** A run of the tape: the scenario and the player that plays it. */
+interface Run {
+  scenario: SubagentScenario;
+  player: ScenarioPlayer;
+}
+
+/** A run of its own: its own card, so the panel's clocks and its
+ *  steps start over with it. */
+function newRun(number: number): Run {
+  const scenario = new SubagentScenario(new ChatItemIds(), `demo-team-${number}`);
+  return { scenario, player: new ScenarioPlayer(scenario.beats) };
+}
+
 export function LiveTeamRun() {
-  const [scenario] = useState(() => new SubagentScenario(new ChatItemIds()));
-  const [player] = useState(() => new ScenarioPlayer(scenario.beats));
-  const [items, setItems] = useState<ChatItem[]>(scenario.seed);
+  const [number, setNumber] = useState(0);
+  const [run, setRun] = useState(() => newRun(0));
+  const [items, setItems] = useState<ChatItem[]>(run.scenario.seed);
   const [running, setRunning] = useState(true);
   const [speed, setSpeed] = useState<number>(SCENARIO_SPEEDS[0]);
   const [note, setNote] = useState("the model decides to run a team");
@@ -57,18 +70,18 @@ export function LiveTeamRun() {
   const store = useMemo(() => new ActivityDisclosure(null), []);
 
   useEffect(() => {
-    const offBeat = player.onBeat((beat) => {
-      setItems((items) => scenario.fold(items, beat));
+    const offBeat = run.player.onBeat((beat) => {
+      setItems((items) => run.scenario.fold(items, beat));
       if (beat.note) setNote(beat.note);
     });
-    const offState = player.onState(setRunning);
-    player.play();
+    const offState = run.player.onState(setRunning);
+    run.player.play();
     return () => {
       offBeat();
       offState();
-      player.pause();
+      run.player.pause();
     };
-  }, [player, scenario]);
+  }, [run]);
 
   const rows = useMemo(() => TranscriptRows.of(items), [items]);
   const clocks = useMemo(() => {
@@ -83,16 +96,18 @@ export function LiveTeamRun() {
   }, [rows, running, store]);
 
   const toggle = (): void => {
-    if (player.isRunning) player.pause();
-    else player.play();
+    if (run.player.isRunning) run.player.pause();
+    else run.player.play();
   };
   const changeSpeed = (next: number): void => {
-    player.setSpeed(next);
+    run.player.setSpeed(next);
     setSpeed(next);
   };
   const restart = (): void => {
-    setItems(scenario.seed);
-    player.restart();
+    const next = newRun(number + 1);
+    setNumber(number + 1);
+    setRun(next);
+    setItems(next.scenario.seed);
   };
 
   return (

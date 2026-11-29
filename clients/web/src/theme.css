@@ -3079,6 +3079,34 @@ button {
   text-overflow: ellipsis;
 }
 
+/* The name of a group that is one sub-agent's turn inside a team
+   card: who the form under it belongs to. */
+.activity-group-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--fg);
+  flex-shrink: 0;
+}
+
+/* A group with an action of its own: the head's toggle, then the
+   action beside it. */
+.activity-head-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.activity-head-row .activity-head {
+  flex: 1;
+  min-width: 0;
+}
+
+.activity-head-row .activity-action {
+  margin: var(--space-4) var(--space-6) var(--space-2) 0;
+  flex-shrink: 0;
+}
+
 .activity-status {
   display: flex;
   align-items: center;
@@ -3713,11 +3741,10 @@ button.activity-file-chip:focus-visible {
    tree-art ("├─ [agent]", "│ ✎ word") was rendered as one div per
    line and read like a corrupted ASCII art puzzle.
 
-   The card's body is a row of agent cards side by side: one per
-   sub-agent, each saying who it is, how it is doing, what it is
-   doing right now, and how far it has got. The row scrolls sideways
-   when there are more agents than fit. The agent whose tool calls
-   are wanted is picked out of the row; its calls open below. */
+   The card's body is a list of the conversation's own activity
+   groups — one form per sub-agent, the same form the chat shows for
+   the main agent's turn. Each carries that agent's thoughts, its
+   calls, its steps and its own numbers. */
 .orchestrate-log {
   align-self: stretch;
   border: 1px solid var(--border-soft);
@@ -3800,299 +3827,28 @@ button.activity-file-chip:focus-visible {
   color: var(--fg-faint);
 }
 
-/* The row of agent cards. It scrolls sideways when there are more
-   agents than fit, and each card takes the row's start when it does. */
+/* The list of sub-agents' forms, one under the other. */
 .orchestrate-panel {
-  display: flex;
-  align-items: start;
-  gap: var(--space-4);
-  padding: var(--space-6);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  background: var(--bg-surface);
-  border-top: 1px solid var(--border-soft);
-}
-
-/* A scrollbar that reads as part of the surface rather than a
-   browser leak. Webkit only — Firefox uses the platform default,
-   which is fine. */
-.orchestrate-panel::-webkit-scrollbar {
-  height: 8px;
-}
-.orchestrate-panel::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--fg-faint) 35%, transparent);
-  border-radius: 4px;
-}
-.orchestrate-panel::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--fg-faint) 55%, transparent);
-}
-
-/* One agent's card: a soft surface, a hairline border, and a hairline
-   of the agent's own status colour along the top. */
-.orch-agent.card {
-  flex: 0 0 240px;
-  width: 240px;
-  scroll-snap-align: start;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-6);
-  background: var(--bg-raised);
-  border: 1px solid var(--border-soft);
-  border-top: 2px solid transparent;
-  border-radius: var(--radius);
-  min-width: 0;
-}
-
-.orch-agent.card.status-running {
-  border-top-color: var(--accent-blue-text);
-}
-.orch-agent.card.status-done {
-  border-top-color: color-mix(in srgb, var(--accent-green-text) 40%, transparent);
-}
-.orch-agent.card.status-error {
-  border-top-color: var(--accent-red-text);
-}
-.orch-agent.card.status-paused {
-  border-top-color: var(--accent-orange-text, #f5a088);
-}
-
-/* The card that is picked out: its calls are open below. */
-.orch-agent.card.selected {
-  border-color: color-mix(in srgb, var(--accent-blue) 40%, var(--border-soft));
-}
-
-/* The card's head: who it is, and how it is doing. */
-.orch-agent-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.orch-card-open {
-  appearance: none;
-  background: transparent;
-  border: none;
-  padding: 0;
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  flex: 1;
-  min-width: 0;
-  color: var(--fg);
-  cursor: pointer;
-  text-align: left;
-  border-radius: var(--radius-sm);
-}
-
-.orch-card-open:hover .orch-agent-name {
-  color: var(--accent-blue-text);
-}
-
-.orch-card-open:focus-visible {
-  outline: 2px solid var(--accent-blue);
-  outline-offset: 2px;
-}
-
-.orch-card-glyph {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-  color: var(--fg-faint);
-}
-.orch-card-glyph.status-running {
-  color: var(--accent-blue-text);
-}
-.orch-card-glyph.status-done {
-  color: var(--accent-green-text);
-}
-.orch-card-glyph.status-error {
-  color: var(--accent-red-text);
-}
-.orch-card-glyph.status-paused {
-  color: var(--accent-orange-text, #f5a088);
-}
-
-/* The mark of a running agent: the same turning ring the card's
-   header uses, at the card's own size. */
-.orch-agent-mark {
-  display: inline-block;
-  width: 11px;
-  height: 11px;
-  border-radius: var(--radius-circle);
-  border: 1.5px solid color-mix(in srgb, var(--accent-blue) 35%, transparent);
-  border-top-color: var(--accent-blue-text);
-  animation: igni-spin 0.9s linear infinite;
-  flex-shrink: 0;
-}
-
-.orch-agent-name {
-  font-weight: 600;
-  font-family: var(--font-mono);
-  font-size: var(--text-md);
-  color: var(--fg);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-
-.orch-agent-status {
-  font-size: var(--text-2xs);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-weight: 600;
-  flex-shrink: 0;
-}
-.orch-agent-status.status-running {
-  color: var(--accent-blue-text);
-}
-.orch-agent-status.status-done {
-  color: var(--accent-green-text);
-}
-.orch-agent-status.status-error {
-  color: var(--accent-red-text);
-}
-.orch-agent-status.status-paused {
-  color: var(--accent-orange-text, #f5a088);
-}
-
-/* What the agent is doing right now: the tool it is running. */
-.orch-card-now {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-  min-width: 0;
-  font-size: var(--text-sm);
-}
-
-.orch-card-tool {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--fg);
-  flex-shrink: 0;
-}
-
-/* The tool the agent finished with, rather than the one it is on. */
-.orch-card-tool.settled {
-  color: var(--fg-muted);
-}
-
-.orch-card-args {
-  color: var(--fg-faint);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-
-.orch-card-idle {
-  color: var(--fg-faint);
-  font-style: italic;
-  font-size: var(--text-sm);
-}
-
-/* The newest line of the agent's preview: what it last said. */
-.orch-card-preview {
-  margin: 0;
-  color: var(--fg-muted);
-  font-size: var(--text-sm);
-  line-height: 1.45;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* The card's foot: how far it has got, and what it cost. */
-.orch-card-foot {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  margin-top: auto;
-  padding-top: var(--space-4);
-  border-top: 1px solid color-mix(in srgb, var(--fg-faint) 16%, transparent);
-  min-width: 0;
-}
-
-/* One mark per tool call: done, running, or failed. */
-.orch-card-marks {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  flex-shrink: 0;
-}
-
-.orch-card-mark {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-circle);
-  background: color-mix(in srgb, var(--fg-faint) 40%, transparent);
-}
-.orch-card-mark.state-done {
-  background: var(--accent-green-text);
-}
-.orch-card-mark.state-error {
-  background: var(--accent-red-text);
-}
-.orch-card-mark.state-running {
-  background: var(--accent-blue-text);
-  animation: igni-pulse 1.4s ease-in-out infinite;
-}
-
-.orch-card-more {
-  font-size: var(--text-2xs);
-  color: var(--fg-faint);
-  flex-shrink: 0;
-}
-
-.orch-card-tokens {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  color: var(--fg-faint);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* The picked-out agent's tool calls, under the row. */
-.orchestrate-detail {
-  border-top: 1px solid var(--border-soft);
   background: var(--bg-surface);
+  border-top: 1px solid var(--border-soft);
 }
 
-.orchestrate-detail-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--space-7) 0;
+/* One sub-agent's form. The form is the conversation's own activity
+   group; this only holds it and bounds it. */
+.orch-agent-form {
+  min-width: 0;
 }
 
-.orchestrate-detail-name {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.orchestrate-detail-meta {
-  font-size: var(--text-xs);
-  color: var(--fg-faint);
-}
-
-.orchestrate-detail-empty {
-  padding: var(--space-5) var(--space-7) var(--space-7);
-  color: var(--fg-faint);
-  font-style: italic;
-  font-size: var(--text-sm);
+/* Inside a team card one agent can hold dozens of calls: its timeline
+   scrolls inside the form rather than growing the card. */
+.orch-agent-form .activity-body {
+  max-height: 320px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 /* Team-progress header totals block. Sits in the .orchestrate-meta
@@ -4120,9 +3876,8 @@ button.activity-file-chip:focus-visible {
    Both are the shared Button (Stop its danger variant, Retry its
    secondary one); these classes only space them from the header.
    ``.orch-stop-team`` sits in the team-progress header and stops the
-   whole run; ``.orch-stop-agent`` sits on each running agent card
-   and cancels only that sub-agent (siblings continue). Retry appears
-   only when the agent ended in error or was stopped. */
+   whole run. A sub-agent's own Stop and Retry sit beside its form's
+   head, in the slot the activity group leaves for an action. */
 .orch-stop-btn {
   margin-left: var(--space-4);
 }
@@ -4131,9 +3886,9 @@ button.activity-file-chip:focus-visible {
   margin-left: var(--space-3);
 }
 
-/* Inline retry editor — opens under the picked-out agent when the
-   user clicks Retry. Pre-filled with the agent's original task; user
-   can edit and submit. On submit the parent agent receives a follow-up
+/* Inline retry editor — opens under the agent's form when the user
+   clicks Retry. Pre-filled with the agent's original task; user can
+   edit and submit. On submit the parent agent receives a follow-up
    user message asking it to respawn this specialist. */
 .orch-agent-retry {
   padding: var(--space-5) var(--space-7) var(--space-6);
@@ -4227,58 +3982,11 @@ button.activity-file-chip:focus-visible {
   transform: rotate(90deg);
 }
 
-/* The agent's tool calls, under the row. */
-.orch-agent-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-5) var(--space-7) var(--space-6);
-  /* Cap the tool list so an agent with 20+ tool calls doesn't blow up
-     the team card. Internal scroll keeps the picked-out agent's name
-     visible, while the tool list itself scrolls within. */
-  max-height: 320px;
-  overflow-y: auto;
-  /* Soft hint that there's more below — only visible when content
-     actually overflows. */
-  scrollbar-gutter: stable;
-}
-
-/* Custom scrollbar so the scrollable region feels intentional
-   rather than like a browser leak. Webkit only — Firefox uses
-   the platform default which is fine. */
-.orch-agent-body::-webkit-scrollbar {
-  width: 8px;
-}
-.orch-agent-body::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--fg-faint) 35%, transparent);
-  border-radius: 4px;
-}
-.orch-agent-body::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--fg-faint) 55%, transparent);
-}
-
-/* Tool cards inside the agent body — same component as top-level
-   tool calls, just slightly tightened so they don't overshadow the
-   agent card. */
-.orch-agent-body .tool-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  flex-shrink: 0;
-}
-
-/* The team panel's motion: the header's spinner, the running mark on
-   a card, and the pulse on a card's running tool call. With reduced
-   motion asked for, the spinners crawl and the pulses hold still —
-   the panel still says what is running. */
+/* The team card's own motion: the spinner in its header. With reduced
+   motion asked for it crawls, the way the app's other spinners do. */
 @media (prefers-reduced-motion: reduce) {
-  .orchestrate-spinner,
-  .orch-agent-mark {
+  .orchestrate-spinner {
     animation-duration: 2.4s;
-  }
-
-  .orch-card-mark.state-running {
-    animation: none;
   }
 }
 

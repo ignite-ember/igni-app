@@ -20,6 +20,7 @@ import {
 
 import { activityDisclosure, useActivityOpen, type ActivityDisclosure } from "../../chat/activityDisclosure";
 import { countActivity, summaryText, type ActivityCounts, type ActivityGroup } from "../../chat/activityGroups";
+import type { TokenTotals } from "../../chat/orchestrateSummary";
 import {
   activitySteps,
   baseName,
@@ -51,6 +52,7 @@ import {
 import { ChatItemView } from "./ChatItemView";
 import type { ChatItemHandlers } from "./handlers";
 import { LiveWindow } from "./LiveWindow";
+import { formatTokenCount } from "../statsLine";
 
 /** A marker's width in the strip, and the gap between two; px, as in theme.css. */
 export const MARKER_SLOT = 22;
@@ -493,6 +495,14 @@ interface ActivityGroupProps {
   running: boolean;
   /** Open whatever the person chose: a search result sits inside. */
   forceOpen?: boolean;
+  /** Who the group is: a sub-agent's name, when the group is one
+   *  specialist's turn inside a team card. */
+  label?: string;
+  /** What the turn cost, when the caller knows it. */
+  tokens?: TokenTotals;
+  /** An action of the group's own, beside the head's toggle: a
+   *  sub-agent's Stop or Retry, inside a team card. */
+  trailing?: ReactNode;
   /** When the group was first seen running, and stopped; epoch ms. */
   startedAt?: number | null;
   endedAt?: number | null;
@@ -504,6 +514,9 @@ function ActivityGroupViewImpl({
   group,
   running,
   forceOpen = false,
+  label,
+  tokens,
+  trailing,
   startedAt = null,
   endedAt = null,
   handlers,
@@ -552,33 +565,46 @@ function ActivityGroupViewImpl({
     setFlash({ index, at: Date.now() });
   };
 
+  const head = (
+    <button
+      type="button"
+      className="activity-head"
+      aria-expanded={expanded}
+      aria-controls={bodyId}
+      onClick={() => setOpen(!expanded)}
+    >
+      <span className="activity-label">
+        {label && <span className="activity-group-label">{label}</span>}
+        {running ? (
+          <HeadlineLabel step={headline} duration={headline ? durationOf(headline) : null} />
+        ) : (
+          <FinishedLabel counts={counts} />
+        )}
+      </span>
+      <span className="activity-meta">
+        {stepCount}
+        {elapsed && ` · ${elapsed}`}
+        {tokens && ` · ↓${formatTokenCount(tokens.input)} · ↑${formatTokenCount(tokens.output)}`}
+      </span>
+      <span className="activity-chevron" aria-hidden="true">
+        <ChevronIcon size={10} down={expanded} />
+      </span>
+    </button>
+  );
+
   return (
     <div
       ref={rootRef}
       className={`activity-group${running ? " running" : ""}${failed ? " failed" : ""}${expanded ? " open" : ""}`}
     >
-      <button
-        type="button"
-        className="activity-head"
-        aria-expanded={expanded}
-        aria-controls={bodyId}
-        onClick={() => setOpen(!expanded)}
-      >
-        <span className="activity-label">
-          {running ? (
-            <HeadlineLabel step={headline} duration={headline ? durationOf(headline) : null} />
-          ) : (
-            <FinishedLabel counts={counts} />
-          )}
-        </span>
-        <span className="activity-meta">
-          {stepCount}
-          {elapsed && ` · ${elapsed}`}
-        </span>
-        <span className="activity-chevron" aria-hidden="true">
-          <ChevronIcon size={10} down={expanded} />
-        </span>
-      </button>
+      {trailing ? (
+        <div className="activity-head-row">
+          {head}
+          {trailing}
+        </div>
+      ) : (
+        head
+      )}
       <MarkerStrip steps={steps} durationOf={durationOf} onPick={pick} />
       {!expanded && (
         <ThoughtFeed
@@ -611,6 +637,10 @@ export const ActivityGroupView = memo(ActivityGroupViewImpl, (prev, next) =>
   sameItems(prev.group.items, next.group.items) &&
   prev.running === next.running &&
   prev.forceOpen === next.forceOpen &&
+  prev.label === next.label &&
+  prev.trailing === next.trailing &&
+  prev.tokens?.input === next.tokens?.input &&
+  prev.tokens?.output === next.tokens?.output &&
   prev.startedAt === next.startedAt &&
   prev.endedAt === next.endedAt &&
   prev.handlers === next.handlers &&

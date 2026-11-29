@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * The team panel: a row of agent cards, one per sub-agent, and the
- * tool calls of the one that is picked out.
+ * The team panel: the conversation's own form, once per sub-agent,
+ * stacked.
  */
 
 import { cleanup, fireEvent, render } from "@testing-library/react";
@@ -55,75 +55,99 @@ const RUNNING: OrchestrateEvent[] = [
   },
 ];
 
-const cards = (container: HTMLElement) =>
-  [...container.querySelectorAll<HTMLElement>(".orch-agent.card")];
+/** One sub-agent's form. */
+const forms = (container: HTMLElement) =>
+  [...container.querySelectorAll<HTMLElement>(".orch-agent-form")];
 
 describe("the team panel", () => {
-  it("draws one card per agent, side by side", () => {
+  it("draws the conversation's own form, once per agent, stacked", () => {
     const { container } = render(<ChatItemView item={teamOf(RUNNING)} />);
-    expect(cards(container)).toHaveLength(2);
+    expect(forms(container)).toHaveLength(2);
+    // One form under the other, in the order the agents started.
     const panel = container.querySelector(".orchestrate-panel");
-    expect(panel).not.toBeNull();
-    // A row, not a column.
-    expect(getComputedStyle(panel as Element).flexDirection).toBe("row");
+    expect([...(panel?.children ?? [])].map((child) => child.className)).toEqual([
+      "orch-agent-form status-running",
+      "orch-agent-form status-running",
+    ]);
+    // The form is the shared one, not a copy of it.
+    expect(container.querySelectorAll(".activity-group")).toHaveLength(2);
   });
 
-  it("shows a running agent's mark and the tool it is running", () => {
+  it("names the agent on its form", () => {
     const { container } = render(<ChatItemView item={teamOf(RUNNING)} />);
-    const running = cards(container)[0];
-    expect(running.querySelector(".orch-agent-mark")).not.toBeNull();
-    expect(running.querySelector(".orch-card-tool")?.textContent).toBe("rg");
-    expect(running.querySelector(".orch-agent-status")?.textContent).toBe("running");
-    // The sibling is running too, but has not called a tool yet.
-    const waiting = cards(container)[1];
-    expect(waiting.querySelector(".orch-agent-mark")).not.toBeNull();
-    expect(waiting.querySelector(".orch-card-idle")?.textContent).toBe("starting…");
+    const names = [...container.querySelectorAll(".activity-group-label")].map(
+      (label) => label.textContent,
+    );
+    expect(names).toEqual(["secrets", "deps"]);
   });
 
-  it("shows a calmer mark for a finished agent and a distinct one for a failed one", () => {
+  it("shows a running agent's live step, the way a single agent's does", () => {
+    const { container } = render(<ChatItemView item={teamOf(RUNNING)} />);
+    const running = forms(container)[0];
+    expect(running.querySelector(".activity-live-dot")).not.toBeNull();
+    expect(running.querySelector(".activity-tool-name")?.textContent).toBe("rg");
+  });
+
+  it("shows what a finished agent did, as chips", () => {
     const { container } = render(
       <ChatItemView
         item={teamOf([
           ...RUNNING,
           {
-            type: "agent_completed",
-            agent_path: "deps",
+            type: "tool_completed",
+            agent_path: "secrets",
+            tool: "rg",
+            tool_call_id: "s-1",
+            result: ".env:4: sk-…",
             is_error: false,
-            input_tokens: 10,
           },
+          { type: "agent_completed", agent_path: "secrets", is_error: false },
+        ])}
+      />,
+    );
+    const finished = forms(container)[0];
+    expect(finished.querySelector(".activity-live-dot")).toBeNull();
+    expect(finished.querySelector(".activity-chips")).not.toBeNull();
+  });
+
+  it("shows a failed agent's failure, in the vocabulary a single agent uses", () => {
+    const { container } = render(
+      <ChatItemView
+        item={teamOf([
+          ...RUNNING,
+          {
+            type: "tool_completed",
+            agent_path: "secrets",
+            tool: "rg",
+            tool_call_id: "s-1",
+            result: "Error: not unique",
+            is_error: true,
+          },
+          { type: "agent_completed", agent_path: "secrets", is_error: true },
+        ])}
+      />,
+    );
+    const failed = forms(container)[0];
+    expect(failed.querySelector(".activity-chip.activity-failed")).not.toBeNull();
+    expect(failed.querySelector(".activity-step.state-failed")).not.toBeNull();
+  });
+
+  it("says what the agent's turn cost", () => {
+    const { container } = render(
+      <ChatItemView
+        item={teamOf([
+          RUNNING[0],
           {
             type: "agent_completed",
             agent_path: "secrets",
-            is_error: true,
-            input_tokens: 10,
+            is_error: false,
+            input_tokens: 1200,
+            output_tokens: 310,
           },
         ])}
       />,
     );
-    const [secrets, deps] = cards(container);
-    expect(deps.querySelector(".orch-card-glyph")?.classList.contains("status-done")).toBe(true);
-    expect(secrets.querySelector(".orch-card-glyph")?.classList.contains("status-error")).toBe(true);
-    expect(secrets.querySelector(".orch-agent-status")?.textContent).toBe("error");
-  });
-
-  it("opens an agent's tool calls when its card is picked", () => {
-    const { container } = render(<ChatItemView item={teamOf(RUNNING)} />);
-    expect(container.querySelector(".orch-agent-body")).toBeNull();
-
-    fireEvent.click(cards(container)[0].querySelector(".orch-card-open") as HTMLElement);
-
-    const body = container.querySelector(".orch-agent-body");
-    expect(body).not.toBeNull();
-    expect(body?.querySelectorAll(".tool-card")).toHaveLength(1);
-    expect(container.querySelector(".orchestrate-detail-name")?.textContent).toBe("secrets");
-  });
-
-  it("puts the tool calls away when the card is picked again", () => {
-    const { container } = render(<ChatItemView item={teamOf(RUNNING)} />);
-    const open = cards(container)[0].querySelector(".orch-card-open") as HTMLElement;
-    fireEvent.click(open);
-    fireEvent.click(open);
-    expect(container.querySelector(".orch-agent-body")).toBeNull();
+    expect(forms(container)[0].querySelector(".activity-meta")?.textContent).toContain("↓1.2k");
   });
 
   it("stops one agent without touching its siblings", () => {
@@ -131,7 +155,17 @@ describe("the team panel", () => {
     const { container } = render(
       <ChatItemView item={teamOf(RUNNING)} handlers={{ team: { stopAgent } }} />,
     );
-    fireEvent.click(cards(container)[0].querySelector(".orch-stop-agent") as HTMLElement);
+    fireEvent.click(forms(container)[0].querySelector(".activity-action") as HTMLElement);
     expect(stopAgent).toHaveBeenCalledWith("run-secrets");
+  });
+
+  it("opens the form on arrival, and the person can close it", () => {
+    const { container } = render(<ChatItemView item={teamOf(RUNNING)} />);
+    const form = forms(container)[0];
+    const head = form.querySelector(".activity-head") as HTMLElement;
+    expect(head.getAttribute("aria-expanded")).toBe("true");
+
+    fireEvent.click(head);
+    expect(head.getAttribute("aria-expanded")).toBe("false");
   });
 });

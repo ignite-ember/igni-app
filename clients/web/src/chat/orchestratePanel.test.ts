@@ -1,5 +1,5 @@
 /**
- * The team panel's model: what each agent's card says.
+ * The team panel's model: the form each sub-agent's card draws.
  */
 
 import { describe, expect, it } from "vitest";
@@ -7,10 +7,10 @@ import { describe, expect, it } from "vitest";
 import type { OrchestrateItem } from "./chatItem";
 import { ChatItemIds } from "./chatItemIds";
 import { OrchestrateAgentTree } from "./orchestrateAgentTree";
-import { CARD_MARKS, TeamPanel } from "./orchestratePanel";
+import { TeamPanel } from "./orchestratePanel";
 import type { OrchestrateEvent } from "../protocol/orchestrateEvents";
 
-/** The card of a team run, built from the events a live run sends. */
+/** The panel of a team run, built from the events a live run sends. */
 function panelOf(events: OrchestrateEvent[]): TeamPanel {
   const tree = events.reduce(
     (t, ev) => t.apply(ev),
@@ -62,68 +62,38 @@ const EVENTS: OrchestrateEvent[] = [
   {
     type: "content_preview",
     agent_path: "secrets",
-    text: "Found a live key.",
+    text: "Scanning the repo.",
   },
 ];
 
 describe("the team panel", () => {
-  it("holds one card per agent, in the order they were spawned", () => {
+  it("holds one form per agent, in the order they were spawned", () => {
     const panel = panelOf(EVENTS);
     expect(panel.cards.map((card) => card.name)).toEqual(["secrets", "deps"]);
   });
 
-  it("names the tool the agent is running right now", () => {
-    const panel = panelOf([
-      ...EVENTS,
-      {
-        type: "tool_started",
-        agent_path: "secrets",
-        tool: "read_file",
-        tool_call_id: "s-2",
-        args: "{path: '.env'}",
-      },
+  it("gives each agent the marker, its words and its calls", () => {
+    const group = panelOf(EVENTS).cardAt("secrets")?.group;
+    expect(group?.items.map((item) => item.kind)).toEqual([
+      "agent",
+      "thinking",
+      "tool",
     ]);
-    const card = panel.cardAt("secrets");
-    expect(card?.currentTool?.tool).toBe("read_file");
-    expect(card?.lastTool?.tool).toBe("read_file");
+    expect(group?.items[0].kind === "agent" && group.items[0].text).toBe("→ secrets");
+    expect(group?.items[1].kind === "thinking" && group.items[1].text).toBe("Scanning the repo.");
+    expect(group?.items[2].kind === "tool" && group.items[2].name).toBe("rg");
   });
 
-  it("keeps the last tool of an agent that has stopped", () => {
-    const card = panelOf(EVENTS).cardAt("secrets");
-    expect(card?.currentTool).toBeNull();
-    expect(card?.lastTool?.tool).toBe("rg");
+  it("gives every agent a group of its own", () => {
+    const panel = panelOf(EVENTS);
+    const keys = panel.cards.map((card) => card.group.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys[0]).toContain("secrets");
   });
 
-  it("shows the newest line of the agent's preview", () => {
-    const card = panelOf(EVENTS).cardAt("secrets");
-    expect(card?.preview).toBe("Found a live key.");
-  });
-
-  it("counts one mark per tool call, and keeps the rest out of sight", () => {
-    const events = EVENTS.slice(0, 4);
-    for (let i = 0; i < CARD_MARKS + 3; i++) {
-      events.push({
-        type: "tool_started",
-        agent_path: "secrets",
-        tool: `tool-${i}`,
-        tool_call_id: `t-${i}`,
-        args: "{}",
-      });
-    }
-    const card = panelOf(events).cardAt("secrets");
-    expect(card?.marks).toHaveLength(CARD_MARKS + 4);
-    expect(card?.visibleMarks).toHaveLength(CARD_MARKS);
-    expect(card?.hiddenMarks).toBe(4);
-  });
-
-  it("marks a failed tool call as failed", () => {
-    const card = panelOf([
-      {
-        type: "agent_started",
-        agent_path: "secrets",
-        agent: "secrets",
-        parent: null,
-      },
+  it("keeps the tool call's own state, so a failed call reads as failed", () => {
+    const group = panelOf([
+      EVENTS[0],
       {
         type: "tool_started",
         agent_path: "secrets",
@@ -139,11 +109,52 @@ describe("the team panel", () => {
         result: "Error: not unique",
         is_error: true,
       },
-    ]).cardAt("secrets");
-    expect(card?.marks.map((mark) => mark.state)).toEqual(["error"]);
+    ]).cardAt("secrets")?.group;
+    const tool = group?.items.find((item) => item.kind === "tool");
+    expect(tool?.kind === "tool" && tool.status).toBe("error");
+    expect(tool?.kind === "tool" && tool.isError).toBe(true);
   });
 
-  it("has no card for an agent that never started", () => {
+  it("is live while the agent works, and still when it waits", () => {
+    const panel = panelOf(EVENTS);
+    expect(panel.cardAt("secrets")?.running).toBe(true);
+    expect(panel.cardAt("secrets")?.group.tail).toBe(true);
+
+    const paused = panelOf([
+      EVENTS[0],
+      { type: "agent_paused", agent_path: "secrets" },
+    ]);
+    expect(paused.cardAt("secrets")?.running).toBe(true);
+  });
+
+  it("is still once the agent is done or has failed", () => {
+    const panel = panelOf([
+      EVENTS[0],
+      { type: "agent_completed", agent_path: "secrets", is_error: false },
+    ]);
+    expect(panel.cardAt("secrets")?.running).toBe(false);
+    expect(panel.cardAt("secrets")?.group.tail).toBe(false);
+  });
+
+  it("says what the agent's turn cost", () => {
+    const panel = panelOf([
+      EVENTS[0],
+      {
+        type: "agent_completed",
+        agent_path: "secrets",
+        is_error: false,
+        input_tokens: 1200,
+        output_tokens: 310,
+      },
+    ]);
+    expect(panel.cardAt("secrets")?.tokens).toEqual({
+      input: 1200,
+      output: 310,
+      reasoning: 0,
+    });
+  });
+
+  it("has no form for an agent that never started", () => {
     expect(panelOf(EVENTS).cardAt("nobody")).toBeNull();
   });
 });

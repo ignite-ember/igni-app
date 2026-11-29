@@ -169,7 +169,7 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     disclosure: ["open"],
   },
   "components/chatItems/OrchestrateLog.tsx": {
-    disclosure: ["open", "selected"],
+    disclosure: ["open"],
   },
   "components/chatItems/useRetryDraft.ts": {
     menu: ["retryOpen"],

@@ -21,9 +21,6 @@ import { ChatTranscript } from "../../chat/chatTranscript";
 import type { OrchestrateEvent } from "../../protocol/orchestrateEvents";
 import type { ScenarioBeat } from "../subagentPlayer";
 
-/** The card the run's events belong to. */
-export const CARD_ID = "demo-team";
-
 /** The run the main turn's tool calls belong to. */
 const RUN_ID = "demo-run";
 
@@ -37,7 +34,12 @@ export class SubagentScenario {
 
   private readonly factory: ChatItemFactory;
 
-  constructor(private readonly ids: ChatItemIds) {
+  constructor(
+    private readonly ids: ChatItemIds,
+    /** The card the run's events belong to; a run of its own gets a
+     *  card of its own, so what it drew is not what the last one did. */
+    private readonly cardId: string,
+  ) {
     this.factory = new ChatItemFactory(ids);
     this.seed = [this.user("do a full security pass on this repo — secrets, perms, dependency risk. parallel where you can.")];
     this.beats = this.tape();
@@ -48,7 +50,7 @@ export class SubagentScenario {
     if (beat.kind === "item") return [...items, beat.item];
     if (beat.kind === "tool_done") return this.finishTool(items, beat);
     const transcript = new ChatTranscript(items, this.factory);
-    return transcript.applyOrchestrateEvent({ cardId: CARD_ID, event: beat.event }).items;
+    return transcript.applyOrchestrateEvent({ cardId: this.cardId, event: beat.event }).items;
   }
 
   /** The running tool call finishes: the chat replaces the item it

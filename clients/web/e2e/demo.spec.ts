@@ -71,27 +71,29 @@ test.describe("orchestrate scenarios", () => {
   test("broadcast — three specialists, mid-flight", async ({ page }) => {
     await gotoDemo(page);
     await selectScenario(page, "Three specialists");
-    // The orchestrate card renders one row per started agent.
-    await expect(page.locator(".orch-agent-name")).toHaveCount(3);
-    await expect(page.locator(".orch-agent-name").nth(0)).toHaveText(/security/);
-    await expect(page.locator(".orch-agent-name").nth(1)).toHaveText(/qa/);
-    await expect(page.locator(".orch-agent-name").nth(2)).toHaveText(/reviewer/);
+    // The orchestrate card renders one form per started agent, each
+    // the conversation's own activity group.
+    await expect(page.locator(".orch-agent-form")).toHaveCount(3);
+    await expect(page.locator(".activity-group-label").nth(0)).toHaveText(/security/);
+    await expect(page.locator(".activity-group-label").nth(1)).toHaveText(/qa/);
+    await expect(page.locator(".activity-group-label").nth(2)).toHaveText(/reviewer/);
   });
 
   test("one specialist errored — error styling propagates", async ({ page }) => {
     await gotoDemo(page);
     await selectScenario(page, "One errored");
-    // The agent's status feeds a ``status-<status>`` class on both
-    // the dot and the label (see ``OrchestrateAgentRow``). We don't
-    // pin to a count because the scenario evolves over time; just
-    // confirm the surface exists.
-    await expect(page.locator(".orch-agent-status.status-error").first()).toBeVisible();
+    // The failure reads the way a single agent's does: a failed step
+    // and the red failure chip in the form's head.
+    await expect(page.locator(".activity-chip.activity-failed").first()).toBeVisible();
+    await expect(page.locator(".activity-step.state-failed").first()).toBeVisible();
   });
 
-  test("paused-for-approval — agent shows paused status", async ({ page }) => {
+  test("paused-for-approval — the agent's form stays live", async ({ page }) => {
     await gotoDemo(page);
     await selectScenario(page, "Paused");
-    await expect(page.locator(".orch-agent-status.status-paused").first()).toBeVisible();
+    // A paused agent is still on its step, so its form is live the
+    // way a running turn's is.
+    await expect(page.locator(".activity-live-dot").first()).toBeVisible();
   });
 });
 
@@ -198,8 +200,9 @@ test.describe("HITL approval flow", () => {
     // screen — the live UX is "team running, one branch paused".
     await expect(page.locator(".orchestrate-head")).toBeVisible();
     await expect(page.locator(".hitl-card")).toBeVisible();
-    // The paused sub-agent shows up with the ``paused`` status.
-    await expect(page.locator(".orch-agent-status.status-paused")).toHaveCount(1);
+    // The paused sub-agent is still on its step, so its form is live.
+    await expect(page.locator(".orch-agent-form")).toHaveCount(3);
+    await expect(page.locator(".activity-live-dot").first()).toBeVisible();
   });
 });
 
@@ -207,10 +210,9 @@ test.describe("layout robustness", () => {
   test("wall-of-tools scenario keeps the agent card bounded", async ({ page }) => {
     await gotoDemo(page);
     await selectScenario(page, "30 tool calls");
-    // The panel is a row of cards; the agent's tool calls open under
-    // it when its card is picked.
-    await page.locator(".orch-agent.card .orch-card-open").first().click();
-    const body = page.locator(".orch-agent-body").first();
+    // The agent's form opens with its agent, and its tool calls
+    // scroll inside it rather than growing the card.
+    const body = page.locator(".orch-agent-form .activity-body").first();
     await expect(body).toBeVisible();
     // 30 tool cards inside the body — confirmed by count.
     await expect(body.locator(".tool-card")).toHaveCount(30);

@@ -1,31 +1,30 @@
 /**
- * The team panel the chat draws while a team runs: one compact card
- * per agent, side by side.
+ * The team panel the chat draws while a team runs: one form per
+ * sub-agent, stacked.
  *
  * The tree owns the events; this reads the tree and hands the view a
- * model to draw — who each agent is, how it is doing, what it is doing
- * right now, and how far it has got. Nothing here renders.
+ * model to draw. Each sub-agent's form is the group the chat draws
+ * for one agent's turn — the same shape the conversation shows for the
+ * main agent — so a team reads as a list of the same thing.
  */
 
+import type { ActivityGroup } from "./activityGroups";
+import type { ChatItem } from "./chatItem";
 import type { OrchestrateItem } from "./chatItem";
-import type { OrchestrateAgent, OrchestrateToolCall } from "./orchestrateAgentTree";
-import { AgentSummary, TeamSummary } from "./orchestrateSummary";
+import type { OrchestrateAgent } from "./orchestrateAgentTree";
+import { AgentSummary, TeamSummary, type TokenTotals } from "./orchestrateSummary";
 
-/** How one of an agent's tool calls ended, for the card's marks. */
-export type ToolMarkState = "running" | "done" | "error";
+/** The ids of a group's items that are not tool calls. The tool ids
+ *  come from the tree's allocator and are all positive. */
+const MARKER_ID = -1;
+const THOUGHT_ID = -2;
 
-/** One tool call, as the card's progress shows it. */
-export interface ToolMark {
-  state: ToolMarkState;
-  tool: string;
-}
-
-/** How many marks a card shows before it counts the rest. */
-export const CARD_MARKS = 8;
-
-/** One agent's card in the team panel. */
+/** One sub-agent's form in the team panel. */
 export class AgentCard {
-  constructor(readonly agent: OrchestrateAgent) {}
+  constructor(
+    readonly agent: OrchestrateAgent,
+    private readonly cardId: string,
+  ) {}
 
   get name(): string {
     return this.agent.name;
@@ -35,61 +34,64 @@ export class AgentCard {
     return this.agent.status;
   }
 
-  get summary(): AgentSummary {
-    return AgentSummary.of(this.agent);
+  /** The agent is still working: its form is live, the way the
+   *  conversation's own turn is live while it runs. */
+  get running(): boolean {
+    return this.agent.status === "running" || this.agent.status === "paused";
   }
 
-  /** The tool call in flight: what the agent is doing right now. */
-  get currentTool(): OrchestrateToolCall | null {
-    return this.agent.tools.find((tool) => tool.status === "running") ?? null;
+  /** What the agent's turn cost. */
+  get tokens(): TokenTotals {
+    return AgentSummary.of(this.agent).tokens;
   }
 
-  /** The last tool call the agent made, running or not: what it did
-   *  last, once it has stopped. */
-  get lastTool(): OrchestrateToolCall | null {
-    return this.agent.tools[this.agent.tools.length - 1] ?? null;
-  }
-
-  /** The newest line of the agent's preview: what it last said. */
-  get preview(): string {
-    const lines = this.agent.previewLines;
-    return lines[lines.length - 1] ?? "";
-  }
-
-  /** The agent's tool calls, in the order they were made. */
-  get tools(): readonly OrchestrateToolCall[] {
-    return this.agent.tools;
-  }
-
-  /** The card's progress marks: one per tool call, newest last. */
-  get marks(): readonly ToolMark[] {
-    return this.agent.tools.map((tool) => ({
-      state: tool.status === "running" ? "running" : tool.status === "error" ? "error" : "done",
-      tool: tool.tool,
-    }));
-  }
-
-  /** The marks the card shows: the newest few. */
-  get visibleMarks(): readonly ToolMark[] {
-    return this.marks.slice(-CARD_MARKS);
-  }
-
-  /** How many marks the card does not show. */
-  get hiddenMarks(): number {
-    return this.marks.length - this.visibleMarks.length;
+  /** The group the conversation draws for this agent's turn: the
+   *  sub-agent marker, what it said, and the calls it made. */
+  get group(): ActivityGroup {
+    const items: ChatItem[] = [
+      { kind: "agent", id: MARKER_ID, text: `→ ${this.agent.name}` },
+      ...this.agent.previewLines.map(
+        (line, index): ChatItem => ({
+          kind: "thinking",
+          id: THOUGHT_ID - index,
+          text: line,
+        }),
+      ),
+      ...this.agent.tools.map(
+        (tool): ChatItem => ({
+          kind: "tool",
+          id: tool.id,
+          runId: this.agent.runId,
+          name: tool.tool,
+          args: tool.args,
+          status: tool.status,
+          result: tool.result,
+          isError: tool.status === "error",
+          diffRows: null,
+        }),
+      ),
+    ];
+    return {
+      key: `orchestrate:${this.cardId}:${this.agent.path}`,
+      items,
+      start: 0,
+      tail: this.running,
+    };
   }
 }
 
-/** The panel: the agents' cards, in the order they were spawned. */
+/** The panel: the agents' forms, in the order they were spawned. */
 export class TeamPanel {
   private constructor(readonly cards: readonly AgentCard[]) {}
 
   /** The panel of the card in the transcript. */
   static of(item: OrchestrateItem): TeamPanel {
-    return new TeamPanel(TeamSummary.of(item).agents.map((agent) => new AgentCard(agent)));
+    return new TeamPanel(
+      TeamSummary.of(item).agents.map((agent) => new AgentCard(agent, item.cardId)),
+    );
   }
 
-  /** The card of the agent at ``path``, if it is in the panel. */
+  /** The form of the agent at ``path``, if it is in the panel. */
   cardAt(path: string): AgentCard | null {
     return this.cards.find((card) => card.agent.path === path) ?? null;
   }
