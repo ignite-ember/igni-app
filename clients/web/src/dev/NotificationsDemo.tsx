@@ -11,7 +11,7 @@
  * tones side by side instead.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { HttpRetryAttemptEvent, HttpRetrySucceededEvent } from "../chat/httpRetryEvents";
 import type { ModelToast } from "../clientState";
@@ -236,14 +236,14 @@ export const RETRY_STATES: RetryStateFixture[] = [
   {
     key: "retrying",
     label: "Retrying, counting down",
-    status: (now) => RetryStatus.retrying(retryAttempt(2, 4000), now),
+    status: (now) => RetryStatus.retrying(retryAttempt(2, 30000), now),
     actions: false,
   },
   {
     key: "try-now",
     label: "Retrying, with Try now and Stop",
     status: (now) =>
-      RetryStatus.retrying(retryAttempt(3, 8000, { url: "https://api.github.com/repos", maxAttempts: 5 }), now),
+      RetryStatus.retrying(retryAttempt(3, 60000, { url: "https://api.github.com/repos", maxAttempts: 5 }), now),
     actions: true,
   },
   {
@@ -289,12 +289,10 @@ export const INERT_BACKEND_ACTIONS: BackendActions = {
 
 /** Each retry state and banner tone, laid out side by side. */
 export function RetryAndBannerStates() {
-  const [now, setNow] = useState(() => Date.now());
-  // The countdowns run: each status starts again once its backoff is out.
-  useEffect(() => {
-    const restart = window.setInterval(() => setNow(Date.now()), 9000);
-    return () => window.clearInterval(restart);
-  }, []);
+  // When the page opened: the countdowns run down from here, as a live
+  // one does, so the page shows a real countdown rather than a still.
+  const openedAt = useRef(Date.now()).current;
+  const now = openedAt;
   return (
     <main className="retry-states-demo" style={{ display: "grid", gap: 32, padding: 32, maxWidth: 820 }}>
       <h1 style={{ margin: 0, fontSize: "var(--text-xl)" }}>Retry status and backend banner</h1>
@@ -315,7 +313,7 @@ export function RetryAndBannerStates() {
               ) : (
                 <RetryStatusCard
                   status={status}
-                  onTryNow={fixture.actions ? () => setNow(Date.now()) : undefined}
+                  onTryNow={fixture.actions ? () => {} : undefined}
                   onStop={fixture.actions ? () => {} : undefined}
                 />
               )}
@@ -444,6 +442,9 @@ function NotificationsStack() {
           <button className="chip" onClick={() => setAnswered((was) => !was)}>
             {answered ? "Restore the approval" : "Answer the approval"}
           </button>
+          <a className="chip" href="?demo=notifications&part=retry">
+            Retry states
+          </a>
         </header>
         <div className="conversation" style={{ flex: 1 }} />
         <div style={{ padding: "0 16px 16px" }}>
