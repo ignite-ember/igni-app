@@ -571,6 +571,15 @@ button {
   border-radius: var(--radius-sm);
 }
 
+/* The signed-out foot is the same row as the signed-in one: the action
+   that signs in fills the strip, so the foot keeps one shape whether
+   somebody is signed in or not. */
+.sidebar-footer .button {
+  width: 100%;
+  min-height: 40px;
+  border-radius: var(--radius-sm);
+}
+
 /* Name over address, the column between the monogram and the chevron;
    it takes the room and the chevron is carried to the far end. */
 .chip-identity {

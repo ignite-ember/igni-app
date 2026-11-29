@@ -9,6 +9,7 @@ import { CloudPlan } from "../protocol/rpcResults";
 import { AccountChip } from "./AccountChip";
 import type { GroupBadge } from "./GroupIndicator";
 import { FlameIcon } from "./Icons";
+import { Button } from "./page/Button";
 import { BackendVersionChip } from "./StatusBits";
 import { ThemeToggle } from "./ThemeToggle";
 import { CatSwitch } from "./CatSwitch";
@@ -150,15 +151,18 @@ export function AccountMenu({
               <CatSwitch />
             </div>
             <div className="account-menu-sep" />
-            <div
-              className="popup-item"
+            {/* Signing out is an action, so it is the button kit's button;
+                the rows above it state facts and carry switches. */}
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => {
                 setAccountMenu(false);
                 onLogOut();
               }}
             >
-              <span className="cmd">Log out</span>
-            </div>
+              Log out
+            </Button>
           </div>
         </>
       )}
