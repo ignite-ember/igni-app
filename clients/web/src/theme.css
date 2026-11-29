@@ -8498,6 +8498,18 @@ button.activity-file-chip:focus-visible {
   white-space: normal;
 }
 
+/* The panel hangs a few pixels below the chip. Without a bridge over
+   that gap the pointer crosses a strip of nothing, the chip counts it
+   as leaving, and the panel closes before the pointer reaches it. */
+.mention-chip-panel::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 0;
+  right: 0;
+  height: 6px;
+}
+
 .mention-chip-path {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
