@@ -35,7 +35,7 @@ import { ExtensionPage, type ExtensionSummary } from "../extensions/ExtensionPag
 import { useExtensions } from "../extensions/useExtensions";
 
 /** What the VM's igni lists: its origin is an address inside the VM. */
-const VM_EXTENSION: ExtensionSummary = {
+export const VM_EXTENSION: ExtensionSummary = {
   id: "acme.reviewer",
   name: "Reviewer",
   version: "1.0.0",

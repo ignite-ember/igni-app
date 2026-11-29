@@ -9,14 +9,22 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
 
 import { ThemeToggle } from "../components/ThemeToggle";
+import { ChromeSection } from "./gallery/ChromeSection";
 import { ConversationSection } from "./gallery/ConversationSection";
 import { FoundationsSection } from "./gallery/FoundationsSection";
+import { OverlaysSection } from "./gallery/OverlaysSection";
+import { PagesSection } from "./gallery/PagesSection";
+import { StatesSection } from "./gallery/StatesSection";
 import "./gallery/gallery.css";
 
 /** The sections, in page order. */
 export const GALLERY_SECTIONS: { id: string; title: string; Section: ComponentType }[] = [
   { id: "foundations", title: "Foundations", Section: FoundationsSection },
+  { id: "chrome", title: "Chrome", Section: ChromeSection },
   { id: "conversation", title: "Conversation", Section: ConversationSection },
+  { id: "overlays", title: "Overlays", Section: OverlaysSection },
+  { id: "pages", title: "Pages", Section: PagesSection },
+  { id: "states", title: "States", Section: StatesSection },
 ];
 
 const THEME_KEY = "ember:theme";

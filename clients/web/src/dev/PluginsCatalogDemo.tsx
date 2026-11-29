@@ -22,7 +22,8 @@ import { MarketplaceTab } from "../components/panels/plugins/MarketplaceTab";
 import { CatalogControls } from "../components/panels/plugins/PluginsChrome";
 import { TopBlur } from "../components/page/TopBlur";
 
-export const CATALOG = MarketplaceCatalog.parse([
+/** The catalog as `get_marketplaces` sends it. */
+export const CATALOG_WIRE = [
   {
     name: "claude-plugins-official",
     url: "github.com/anthropics/claude-plugins-official",
@@ -142,9 +143,12 @@ export const CATALOG = MarketplaceCatalog.parse([
       },
     ],
   },
-]);
+];
 
-export const INSTALLED = InstalledPlugins.parse([
+export const CATALOG = MarketplaceCatalog.parse(CATALOG_WIRE);
+
+/** The installed plugins as `get_plugin_details` sends them. */
+export const INSTALLED_WIRE = [
   {
     name: "commit-helper",
     description: "Draft conventional commit messages from the staged diff.",
@@ -171,7 +175,9 @@ export const INSTALLED = InstalledPlugins.parse([
     source_root: "github.com/acme/legacy-linter",
     has_tools: true,
   },
-]);
+];
+
+export const INSTALLED = InstalledPlugins.parse(INSTALLED_WIRE);
 
 const TRAIL = [{ kind: "plugins", label: "Plugins" }];
 

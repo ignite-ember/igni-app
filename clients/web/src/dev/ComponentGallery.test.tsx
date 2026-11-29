@@ -26,6 +26,16 @@ if (!window.matchMedia) {
   });
 }
 
+/** Nor `ResizeObserver`, which the sidebar and the conversation list use. */
+if (!("ResizeObserver" in globalThis)) {
+  class NoResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  Object.defineProperty(globalThis, "ResizeObserver", { configurable: true, value: NoResizeObserver });
+}
+
 describe("the component gallery", () => {
   afterEach(() => {
     cleanup();

@@ -35,7 +35,7 @@ function picture(label: string, from: string, to: string): string {
   return btoa(svg);
 }
 
-const PICTURES: Record<string, string> = {
+export const PICTURES: Record<string, string> = {
   "shot-dawn.png": picture("dawn", "#f0a05a", "#8c3f6b"),
   "shot-harbour.png": picture("harbour", "#5b8cc9", "#1d3557"),
   "shot-roof.png": picture("roof", "#8fb996", "#33603c"),
