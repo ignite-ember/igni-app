@@ -1,5 +1,6 @@
 /** An agent as `get_agent_details` sends it, where it came from, and
- *  how the list is searched, narrowed and ordered. */
+ *  how the agents of a group are ordered. The grouping itself is in
+ *  `agentGroups.ts`. */
 
 export interface AgentRow {
   name?: string;
@@ -26,9 +27,6 @@ export const SOURCE_LABELS: Record<AgentSource, string> = {
   plugin: "Plugin",
   session: "Unsaved",
 };
-
-/** The order the sources sort in and the filter lists them. */
-const SOURCE_ORDER: AgentSource[] = ["session", "project", "personal", "user", "plugin", "builtin"];
 
 /** A path under someone's home directory rather than a project. */
 const HOME_AGENTS = /^(?:~|\/Users\/[^/]+|\/home\/[^/]+|\/root|[A-Za-z]:[\\/]Users[\\/][^\\/]+)[\\/]\.(?:igni|claude)[\\/]agents[\\/]/;
@@ -57,50 +55,13 @@ export function agentShortName(a: AgentRow): string {
   return name.slice(name.indexOf(":") + 1);
 }
 
-/** The filter value that keeps every source. */
-export const ALL_SOURCES = "all";
-
-export type AgentSort = "name" | "source";
+/** How the agents inside a group are ordered. */
+export type AgentSort = "name" | "model";
 
 export const SORT_OPTIONS: { key: AgentSort; label: string }[] = [
   { key: "name", label: "Name" },
-  { key: "source", label: "Source" },
+  { key: "model", label: "Model" },
 ];
-
-/** "All" plus each source the list actually has, in source order. */
-export function sourceFilterOptions(agents: AgentRow[]): { key: string; label: string }[] {
-  const present = new Set(agents.map(agentSource));
-  return [
-    { key: ALL_SOURCES, label: "All sources" },
-    ...SOURCE_ORDER.filter((s) => present.has(s)).map((s) => ({ key: s, label: SOURCE_LABELS[s] })),
-  ];
-}
-
-/** The agents matching the search, kept to one source, in the chosen order. */
-export function visibleAgents(
-  agents: AgentRow[],
-  query: string,
-  source: string,
-  sort: AgentSort,
-): AgentRow[] {
-  const q = query.trim().toLowerCase();
-  const byName = (a: AgentRow, b: AgentRow) => (a.name ?? "").localeCompare(b.name ?? "");
-  return agents
-    .filter((a) => source === ALL_SOURCES || agentSource(a) === source)
-    .filter(
-      (a) =>
-        !q ||
-        (a.name ?? "").toLowerCase().includes(q) ||
-        (a.description ?? "").toLowerCase().includes(q),
-    )
-    .sort(
-      sort === "source"
-        ? (a, b) =>
-            SOURCE_ORDER.indexOf(agentSource(a)) - SOURCE_ORDER.indexOf(agentSource(b)) ||
-            byName(a, b)
-        : byName,
-    );
-}
 
 /** "12 tools", or "All tools" when the agent is not restricted. */
 export function toolsSummary(a: AgentRow): string {
