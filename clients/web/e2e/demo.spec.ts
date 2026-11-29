@@ -31,7 +31,7 @@ async function gotoDemo(page: Page) {
 }
 
 async function selectScenario(page: Page, tab: string) {
-  await page.getByRole("button", { name: tab }).click();
+  await page.getByRole("button", { name: tab, exact: true }).click();
   // The description paragraph updates on click — wait for the new
   // scenario's tab to become the active one so we don't race the
   // stage re-render.
@@ -72,14 +72,16 @@ test.describe("orchestrate scenarios", () => {
     await gotoDemo(page);
     await selectScenario(page, "Three specialists");
     // One form per started agent, each the conversation's own activity
-    // group, collapsed as a single agent's is; the name is in its spawn step.
+    // group, collapsed as a single agent's is. The agent's name is the first
+    // chip of the row, and its brief is the first step, "Task".
     const forms = page.locator(".orch-agent-form");
     await expect(forms).toHaveCount(3);
     await expect(forms.locator(".activity-head[aria-expanded='false']")).toHaveCount(3);
     for (const [i, name] of ["security", "qa", "reviewer"].entries()) {
+      await expect(forms.nth(i).locator(".activity-agent-chip")).toHaveText(name);
       await expect(
         forms.nth(i).locator('.step-marker-btn[data-step-index="0"]'),
-      ).toHaveAttribute("aria-label", new RegExp(`→ ${name}`));
+      ).toHaveAttribute("aria-label", "Task");
     }
   });
 
