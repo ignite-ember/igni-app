@@ -1,5 +1,6 @@
-/** The live card of a team run: a row of agent cards side by side, under
- *  a header with the team's totals and a Stop button. */
+/** The live card of a team run: the conversation's own form, once per
+ *  sub-agent, stacked under a header with the team's totals and a Stop
+ *  button. */
 
 import { memo, useState } from "react";
 
@@ -85,23 +86,16 @@ export const OrchestrateLog = memo(function OrchestrateLog({
           </Button>
         )}
       </div>
-      {open && (
-        <>
-          {team.agentCount === 0 ? (
-            <div className="orchestrate-empty">Waiting for the team to spin up…</div>
-          ) : (
-            <div className="orchestrate-panel" role="list" aria-label="Sub-agents">
-              {panel.cards.map((card) => (
-                <OrchestrateAgentForm
-                  key={card.agent.path}
-                  card={card}
-                  handlers={handlers}
-                />
-              ))}
-            </div>
-          )}
-        </>
-      )}
+      {open &&
+        (team.agentCount === 0 ? (
+          <div className="orchestrate-empty">Waiting for the team to spin up…</div>
+        ) : (
+          <div className="orchestrate-panel" role="list" aria-label="Sub-agents">
+            {panel.cards.map((card) => (
+              <OrchestrateAgentForm key={card.agent.path} card={card} handlers={handlers} />
+            ))}
+          </div>
+        ))}
     </div>
   );
 });
