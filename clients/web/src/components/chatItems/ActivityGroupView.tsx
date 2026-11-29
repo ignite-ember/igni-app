@@ -298,6 +298,16 @@ function FinishedLabel({ counts }: { counts: ActivityCounts }) {
   );
 }
 
+/** The sub-agent a group belongs to, as the first chip of its row. */
+function AgentChip({ name }: { name: string }) {
+  return (
+    <span className="activity-chip chip-agent glyph-agent activity-agent-chip">
+      {GLYPH_ICONS.agent(11)}
+      <span className="activity-chip-count">{name}</span>
+    </span>
+  );
+}
+
 /** The row's step: how it went, its kind's icon, what it is, and its
  *  time, or its exit code when it failed. */
 function HeadlineLabel({ step, duration }: { step: ActivityStep | null; duration: string | null }) {
@@ -308,7 +318,10 @@ function HeadlineLabel({ step, duration }: { step: ActivityStep | null; duration
     </span>
   );
   if (step.item.kind !== "tool") {
-    const text = step.item.kind === "thinking" ? (step.state === "live" ? "Thinking…" : "Thought") : step.label;
+    const text =
+      step.item.kind === "thinking"
+        ? (step.item.title ?? (step.state === "live" ? "Thinking…" : "Thought"))
+        : step.label;
     return (
       <>
         {kind}
@@ -427,17 +440,26 @@ function EditedFiles({ paths }: { paths: readonly string[] }) {
 }
 
 /** A thought in the timeline: its last lines until opened, all of it then. */
-const ThinkingStep = memo(function ThinkingStep({ text, live }: { text: string; live: boolean }) {
+const ThinkingStep = memo(function ThinkingStep({
+  text,
+  live,
+  title,
+}: {
+  text: string;
+  live: boolean;
+  /** Called this instead of "Thought": a sub-agent's "Task". */
+  title?: string;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <div className="activity-thought">
       <button type="button" className="thinking-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <ChevronIcon size={9} down={open} /> {live ? "Thinking…" : "Thought"}
+        <ChevronIcon size={9} down={open} /> {title ?? (live ? "Thinking…" : "Thought")}
       </button>
       {open ? (
         <div className="msg-thinking">{text}</div>
       ) : (
-        <LiveWindow text={text} lines={THOUGHT_LINES} className="activity-thought-preview" />
+        <LiveWindow text={text} lines={title ? 1 : THOUGHT_LINES} className="activity-thought-preview" />
       )}
     </div>
   );
@@ -471,7 +493,7 @@ function Timeline({
             </span>
             <div className="activity-step-body">
               {step.item.kind === "thinking" ? (
-                <ThinkingStep text={step.item.text} live={step.state === "live"} />
+                <ThinkingStep text={step.item.text} live={step.state === "live"} title={step.item.title} />
               ) : (
                 <ChatItemView item={step.item} handlers={handlers} />
               )}
@@ -565,6 +587,7 @@ function ActivityGroupViewImpl({
         onClick={() => setOpen(!expanded)}
       >
         <span className="activity-label">
+          {group.agent && <AgentChip name={group.agent} />}
           {running ? (
             <HeadlineLabel step={headline} duration={headline ? durationOf(headline) : null} />
           ) : (

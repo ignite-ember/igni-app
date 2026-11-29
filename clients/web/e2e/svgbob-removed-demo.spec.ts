@@ -18,9 +18,7 @@ test("ASCII art in a fenced block renders as plain code, not SVG", async ({
 
   // Switch to the markdown-rendering scenario — that's the demo
   // tab that used to contain the svgbob example blocks.
-  await page
-    .getByRole("button", { name: /Markdown rendering — every block type/ })
-    .click();
+  await page.getByRole("button", { name: /^Markdown$/ }).click();
   await page.waitForTimeout(400);
 
   expect(await page.locator(".svgbob-diagram").count()).toBe(0);

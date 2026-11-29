@@ -113,14 +113,14 @@ export const APP_SCREENS: readonly AppScreen[] = [
   {
     name: '01-conversation',
     demo: 'team',
-    scenario: /Team — inside a real conversation/i,
-    ready: { selector: '.orchestrate-head' },
+    scenario: /Team in chat/i,
+    ready: { selector: '.orch-agent-form' },
   },
   { name: '02-kitchen-sink', demo: 'team', scenario: /Kitchen sink/i },
   {
     name: '03-markdown',
     demo: 'team',
-    scenario: /Markdown rendering/i,
+    scenario: /^Markdown$/,
     // mermaid is a dynamic import of ~700KB rendering ten diagrams.
     // Waiting for all ten, not for 2.5 seconds: this is the screen
     // that flaked, and D7 established the count.
@@ -140,30 +140,30 @@ export const APP_SCREENS: readonly AppScreen[] = [
     scenario: /Tool states/i,
     expandToolCards: true,
   },
-  { name: '06-long-thinking', demo: 'team', scenario: /Long thinking block/i },
+  { name: '06-long-thinking', demo: 'team', scenario: /^Long thinking$/ },
   { name: '07-wall-of-tools', demo: 'team', scenario: /30 tool calls/i },
 
   // Orchestration.
   {
     name: '08-broadcast',
     demo: 'team',
-    scenario: /Broadcast — three specialists/i,
+    scenario: /^Three specialists$/,
   },
   {
     name: '09-broadcast-error',
     demo: 'team',
-    scenario: /one specialist errored/i,
+    scenario: /^One errored$/,
   },
   { name: '10-single-agent', demo: 'team', scenario: /Single agent/i },
   {
     name: '11-paused-for-approval',
     demo: 'team',
-    scenario: /Sub-agent paused waiting/i,
+    scenario: /^Paused$/,
   },
 
   // Human-in-the-loop.
-  { name: '12-hitl-single', demo: 'team', scenario: /HITL — one approval/i },
-  { name: '13-hitl-batched', demo: 'team', scenario: /three approvals batched/i },
+  { name: '12-hitl-single', demo: 'team', scenario: /^One approval$/ },
+  { name: '13-hitl-batched', demo: 'team', scenario: /^Three approvals$/ },
 
   // Everything with its own sandbox.
   { name: '14-plan-mode', demo: 'plan' },

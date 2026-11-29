@@ -31,6 +31,8 @@ export interface ActivityGroup {
   start: number;
   /** Nothing but queued messages after it: the turn can still add to it. */
   tail: boolean;
+  /** The sub-agent whose turn this is, inside a team run. */
+  agent?: string;
 }
 
 /** An activity group, shown as one container. */
@@ -198,7 +200,9 @@ export function countActivity(items: readonly ChatItem[]): ActivityCounts {
     runningTools: 0,
   };
   for (const it of items) {
-    if (it.kind === "thinking") counts.thoughts++;
+    if (it.kind === "thinking") {
+      if (!it.title) counts.thoughts++;
+    }
     else if (it.kind === "agent") counts.agent++;
     else if (it.kind === "tool") {
       const kind = stepKindOf(it.name);

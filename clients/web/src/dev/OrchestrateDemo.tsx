@@ -2,14 +2,17 @@
  * UI sandbox for the whole chat surface.
  *
  * Reachable at ``?demo=team`` (see main.tsx). Renders the same
- * components the live chat would, but driven by hardcoded mock data
+ * components the live chat would, but driven by scripted events
  * instead of a running BE. Lets us iterate on the visual without
  * rebuilding the desktop app or running through a real
  * ``broadcast`` for every tweak.
  *
- * Two scenario kinds:
+ * Three scenario kinds:
+ *   - ``live`` — the team card played back on a clock: the events
+ *     arrive over time, so the card fills in the way it does live
+ *     (see ``LiveTeamRun.tsx``).
  *   - ``orchestrate`` — one team-progress card built from a
- *     stream of OrchestrateEvents (the original use case).
+ *     stream of OrchestrateEvents, all of them already in.
  *   - ``stream`` — a flat list of ChatItems rendered top-to-bottom
  *     the way the live chat renders the conversation. Use this for
  *     showcasing tool cards, edit diffs, thinking blocks, shell
@@ -17,8 +20,9 @@
  *
  * Editing this file: add new scenarios to ``SCENARIOS``. Each one
  * names a kind and either provides events (orchestrate) or items
- * (stream). Order: orchestrate scenarios first so the link stays
- * visually focused on the original purpose; stream scenarios after.
+ * (stream). Order: the live run and the orchestrate scenarios first,
+ * so the link stays visually focused on the original purpose; stream
+ * scenarios after.
  */
 
 import { useMemo, useState } from "react";
@@ -30,10 +34,13 @@ import { ChatItemView } from "../components/chatItems/ChatItemView";
 import type { ChatItemHandlers } from "../components/chatItems/handlers";
 import { HitlDialog } from "../components/HitlDialog";
 import type { DiffRow, HITLRequest } from "../protocol/messages";
+import { LiveTeamRun } from "./LiveTeamRun";
 
 type OrchestrateScenario = {
   id: string;
   title: string;
+  /** The short name the tab strip shows. */
+  tab: string;
   description: string;
   kind: "orchestrate";
   events: OrchestrateEvent[];
@@ -42,6 +49,7 @@ type OrchestrateScenario = {
 type StreamScenario = {
   id: string;
   title: string;
+  tab: string;
   description: string;
   kind: "stream";
   items: ChatItem[];
@@ -51,7 +59,16 @@ type StreamScenario = {
   hitl?: HITLRequest[];
 };
 
-type Scenario = OrchestrateScenario | StreamScenario;
+/** The live run: the team card played back on a clock. */
+type LiveScenario = {
+  id: string;
+  title: string;
+  tab: string;
+  description: string;
+  kind: "live";
+};
+
+type Scenario = OrchestrateScenario | StreamScenario | LiveScenario;
 
 /** Build a flood of tool events for a single agent — used by the
  *  ``wall-of-tools`` scenario so we can verify the body-scroll
@@ -142,7 +159,16 @@ const newId = idFactory();
 
 const SCENARIOS: Scenario[] = [
   {
+    id: "live",
+    tab: "Live run",
+    title: "Live run — the team card, over time",
+    description:
+      "The whole run on a clock: the model decides to fan out four specialists, they work in parallel, one fails while the others go on, and the turn is merged at the end. Pause it, speed it up, or start it over.",
+    kind: "live",
+  },
+  {
     id: "broadcast-running",
+    tab: "Three specialists",
     title: "Broadcast — three specialists, mid-flight",
     description:
       "Common case: spawn_team(broadcast: security, qa, reviewer). Tools in flight, some done.",
@@ -271,6 +297,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "one-error",
+    tab: "One errored",
     title: "Broadcast — one specialist errored",
     description: "One sub-agent hit a tool error; others kept going.",
     kind: "orchestrate",
@@ -335,6 +362,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "single-agent",
+    tab: "Single agent",
     title: "Single agent — no team",
     description: "spawn_agent(security) — one specialist, no broadcast.",
     kind: "orchestrate",
@@ -378,6 +406,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "wall-of-tools",
+    tab: "30 tool calls",
     title: "One agent, 30 tool calls (scroll test)",
     description:
       "Exercises the per-agent body scroll. Each agent card should stay bounded; the tool list scrolls inside.",
@@ -415,6 +444,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "streaming-window",
+    tab: "Preview window",
     title: "Streaming preview window — 5 lines, full sentences",
     description:
       "Reproduces what a healthy run looks like once content_preview semantics are right: the BE emits the FULL window each tick, the FE replaces previewLines. Each tick here is a separate event so you can see the window roll.",
@@ -467,6 +497,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "paused-hitl",
+    tab: "Paused",
     title: "Sub-agent paused waiting for approval",
     description:
       "Specialist tried a destructive tool, gated for HITL approval.",
@@ -491,6 +522,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "edit-tools",
+    tab: "Edit tools",
     title: "Edit tools — replace, insert, multi-hunk, error",
     description:
       "Four variants of the edit tool card with realistic diff rows: a single-line replace, an insertion, a multi-line replacement, and an error (string-not-unique).",
@@ -611,6 +643,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "kitchen-sink",
+    tab: "Kitchen sink",
     title: "Kitchen sink — every message kind",
     description:
       "A flat conversation that exercises every ChatItem renderer: user, assistant, thinking, tool (read/grep/bash), shell, info, error, compact, loop, stats.",
@@ -751,6 +784,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "tool-states",
+    tab: "Tool states",
     title: "Tool states — running, done, error",
     description:
       "All three tool-card statuses side by side so you can verify status dot colour, chevron, and error/result body.",
@@ -813,6 +847,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "team-in-conversation",
+    tab: "Team in chat",
     title: "Team — inside a real conversation",
     description:
       "What a team spawn actually looks like in chat: user asks a wide question, assistant says 'I'll fan out', the orchestrate card lands as a chat item with three specialists running, then the assistant synthesizes. Same orchestrate engine as the orchestrate-only scenarios — just rendered alongside the rest of the chat.",
@@ -957,6 +992,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "hitl-single",
+    tab: "One approval",
     title: "HITL — one approval needed",
     description:
       "The main agent wants to run a destructive shell command. The BE paused the run and emitted a hitl_request; the composer slot renders HitlDialog asking the user to confirm. Try the Allow/Reject buttons — they call the same handler the live flow does (here they just alert).",
@@ -1009,6 +1045,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "hitl-batched",
+    tab: "Three approvals",
     title: "HITL — three approvals batched",
     description:
       "The agent queued three actions in one tool-pass: shell delete, file edit, and an MCP write. The dialog walks you through them one at a time and submits the whole batch when the last is decided. Watch the 1/3 → 2/3 → 3/3 counter in the header.",
@@ -1078,6 +1115,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "team-hitl",
+    tab: "Team paused",
     title: "Team — sub-agent paused for approval",
     description:
       "Three specialists in flight; the ``refactor`` sub-agent wants to edit a critical file and paused for approval. The team card shows that sub-agent in the ``paused`` state (status dot, no further work logged) and the HitlDialog appears below the conversation. Confirming would resume just that sub-agent; the other two keep running.",
@@ -1187,6 +1225,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "long-thinking",
+    tab: "Long thinking",
     title: "Long thinking block",
     description:
       "A multi-paragraph reasoning trace — useful for checking the collapsible thinking block and its expanded layout.",
@@ -1231,6 +1270,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "markdown-rendering",
+    tab: "Markdown",
     title: "Markdown rendering — every block type",
     description:
       "An assistant answer that exercises every renderable markdown surface: inline code, four fenced-block language variants (bash, console, shellsession, text), a long code block to verify the collapse + expand chevron, blockquotes, lists, tables, headings, links. Useful when tweaking the ``components/markdown/`` components (ChatMarkdown.tsx / CodeBlock.tsx) or the highlight.js token theme.",
@@ -1633,6 +1673,7 @@ function renderItems(scenario: Scenario): ChatItem[] {
   if (scenario.kind === "orchestrate") {
     return [buildOrchestrateItem(scenario.events)];
   }
+  if (scenario.kind === "live") return [];
   return scenario.items;
 }
 
@@ -1680,54 +1721,62 @@ export function OrchestrateDemo() {
 
   return (
     <div className="demo-shell">
-      <header className="demo-head">
-        <h1>igni UI sandbox</h1>
-        <p>
-          Mock ChatItems rendered through the real components. Pick a scenario
-          below; tweak <code>clients/web/src/dev/OrchestrateDemo.tsx</code> to
-          add more.
-        </p>
-        <nav className="demo-nav">
-          {SCENARIOS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              className={`demo-nav-btn${s.id === scenarioId ? " active" : ""}`}
-              onClick={() => setScenarioId(s.id)}
-            >
-              {s.title}
-            </button>
-          ))}
-        </nav>
-        <p className="demo-desc">{scenario.description}</p>
-      </header>
-      <main className="demo-stage">
-        {/* The level message content sits under. An assistant answer
-            can contain any markdown heading — the model writes them —
-            so without this, a `###` in an answer skips from the page's
-            h1 to an h3. Hidden, because the transcript does not need a
-            visible title. F138. */}
-        <h2 className="sr-only">Conversation</h2>
-        <div className="col">
-          {items.map((item) => (
-            <ChatItemView key={item.id} item={item} handlers={DEMO_HANDLERS} />
-          ))}
-          {hitl && (
-            <div className="composer-hitl">
-              <HitlDialog
-                key={hitlKey}
-                requirements={hitl}
-                onResolve={(decisions) =>
-                  alert(
-                    "(demo) Would send hitl_response_batch:\n\n" +
-                      JSON.stringify(decisions, null, 2),
-                  )
-                }
-              />
+      <div className="demo-frame">
+        <header className="demo-head">
+          <h1>Team progress</h1>
+          <p>
+            What the chat draws when the model runs sub-agents — the same
+            activity form a single agent gets, once per sub-agent, stacked — and
+            the rest of the chat surface around it. All real components, driven
+            by scripted events. The live run plays the events over time; the
+            other tabs show one state each.
+          </p>
+          <nav className="page-tabs demo-tabs" aria-label="Scenarios">
+            {SCENARIOS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className={`page-tab${s.id === scenarioId ? " active" : ""}`}
+                onClick={() => setScenarioId(s.id)}
+              >
+                {s.tab}
+              </button>
+            ))}
+          </nav>
+          <p className="demo-desc">{scenario.description}</p>
+        </header>
+        <main className="demo-stage">
+          {/* The level message content sits under. An assistant answer
+              can contain any markdown heading — the model writes them —
+              so without this, a `###` in an answer skips from the page's
+              h1 to an h3. Hidden, because the transcript does not need a
+              visible title. F138. */}
+          <h2 className="sr-only">Conversation</h2>
+          {scenario.kind === "live" ? (
+            <LiveTeamRun />
+          ) : (
+            <div className="col">
+              {items.map((item) => (
+                <ChatItemView key={item.id} item={item} handlers={DEMO_HANDLERS} />
+              ))}
+              {hitl && (
+                <div className="composer-hitl">
+                  <HitlDialog
+                    key={hitlKey}
+                    requirements={hitl}
+                    onResolve={(decisions) =>
+                      alert(
+                        "(demo) Would send hitl_response_batch:\n\n" +
+                          JSON.stringify(decisions, null, 2),
+                      )
+                    }
+                  />
+                </div>
+              )}
             </div>
           )}
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

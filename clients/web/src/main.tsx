@@ -27,7 +27,10 @@ import "./workflow.css";
 document.documentElement.dataset.host = host.kind;
 
 // Demo URLs:
-//   ?demo=team           — orchestrate / team-progress UI sandbox
+//   ?demo=team           — the team-progress card the chat draws
+//                          for a run of sub-agents, played back on
+//                          a clock, plus the rest of the chat
+//                          surface — see ``dev/OrchestrateDemo.tsx``.
 //   ?demo=plan           — plan-mode (row 50) UI sandbox
 //   ?demo=hitl           — HITL permission dialog variants
 //   ?demo=chat-scroll    — headless Virtuoso scroll sandbox the

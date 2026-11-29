@@ -224,3 +224,15 @@ describe("activity counts and summary", () => {
     expect(currentStep([])).toBeNull();
   });
 });
+
+describe("a titled thought in the counts", () => {
+  it("is not counted as a thought", () => {
+    const items: ChatItem[] = [
+      { kind: "thinking", id: 1, text: "Find the keys.", title: "Task" },
+      { kind: "thinking", id: 2, text: "Scanning." },
+    ];
+    const counts = countActivity(items);
+    expect(counts.thoughts).toBe(1);
+    expect(counts.steps).toBe(2);
+  });
+});
