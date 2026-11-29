@@ -19,13 +19,16 @@ export interface WorldOptions {
    *  name on the button. */
   routeLabels?: Record<string, string>;
   update?: UpdateInfo | null;
+  /** Whether the app signs the cloud in (the desktop app). */
+  signsInCloud?: boolean;
 }
 
 /** What following an action did, in order. */
 export type Followed =
   | { to: "chat"; sessionId: string }
   | { to: "page"; route: PageRoute }
-  | { to: "update"; version: string };
+  | { to: "update"; version: string }
+  | { to: "cloud_sign_in" };
 
 export const DEMO_CHATS: ChatEntry[] = [
   { session_id: "cv", name: "CV review" },
@@ -55,11 +58,13 @@ export function actionWorld(options: WorldOptions = {}): { actions: Notification
             : kind,
     },
     update: options.update ?? null,
+    signsInCloud: options.signsInCloud ?? false,
   };
   const actions = new NotificationActions(world, {
     openChat: (sessionId) => followed.push({ to: "chat", sessionId }),
     openPage: (route) => followed.push({ to: "page", route }),
     showUpdate: (info) => followed.push({ to: "update", version: info.latestVersion }),
+    signInCloud: () => followed.push({ to: "cloud_sign_in" }),
   });
   return { actions, followed };
 }
