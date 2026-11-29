@@ -270,7 +270,6 @@ function seed(factory: ChatItemFactory, name: string, runId: string, startedAtMs
     factory.thinking(`The person wants ${name}. Check the workflow is there and what it reads, then start it.`),
     doneTool(factory, "glob", ".igni/workflows/*.mjs", `.igni/workflows/${name}.mjs`),
     doneTool(factory, "read_file", "src/example.py", "142 lines"),
-    factory.assistant(`Starting **${name}**.`),
     factory.workflow(name, runId, startedAtMs),
   ];
 }
@@ -463,38 +462,38 @@ const SCENARIOS: Scenario[] = [
     id: "live",
     tab: "Live run",
     description:
-      "The whole run on a clock: each agent call appears as a form when it starts, goes live, and settles into its chips; one designer fails while the others go on. Pause it, speed it up, start it over — or cancel it from under the forms.",
+      "The whole run on a clock, in its one container: collapsed, the head follows the phase and the line under it the call working now; open it to watch each call's form go live and settle, one designer failing while the others go on. Pause it, speed it up, start it over — or Stop it from its head.",
   },
   {
     id: "running",
     tab: "Running",
-    description: "Mid-run: the reviewers are live, the earlier calls are done, and Cancel sits under the forms.",
+    description: "Mid-run: the head names the Review phase and its progress, the line under it the reviewer working now, and Stop sits in the head.",
     items: () => runningAt(40),
   },
   {
     id: "failed",
     tab: "Failed step",
     description:
-      "Two of three designers fail; the run stops there. Each failed call reads the way a single agent's failure does: the red chip, the failed step behind it.",
+      "Two of three designers fail; the run stops there. The head carries the red chip; open, each failed call reads the way a single agent's failure does: the red chip, the failed step behind it.",
     items: () => transcript(tape(FAILED_LINES, `${RUN_ID}-failed`), NAME, `${RUN_ID}-failed`),
   },
   {
     id: "finished",
     tab: "Finished",
-    description: "Every call done, the outcome in a sentence, the run's result behind the same toggle a thought has.",
+    description: "Every call done: the head's chips, the outcome in a sentence under it; open, the forms, and the run's result behind the same toggle a thought has.",
     items: () => transcript(tape(refactorLines(false), `${RUN_ID}-done`), NAME, `${RUN_ID}-done`),
   },
   {
     id: "multi",
     tab: "Multi-phase",
     description:
-      "Three phases, each a quiet line with its progress; cancelled during the last one, so Re-run is offered.",
+      "Three phases: open, each is a quiet line with its progress. Cancelled during the last one; Re-run sits in the head.",
     items: () => transcript(tape(CANCELLED_LINES, `${RUN_ID}-multi`, "release-notes"), "release-notes", `${RUN_ID}-multi`),
   },
   {
     id: "single",
     tab: "Single-phase",
-    description: "One phase: no heading, just the forms.",
+    description: "One phase: open, no heading, just the forms.",
     items: () => transcript(tape(TRIAGE_LINES, `${RUN_ID}-single`, "triage-issues"), "triage-issues", `${RUN_ID}-single`),
   },
 ];
@@ -521,9 +520,10 @@ export function WorkflowDemo() {
         <header className="demo-head">
           <h1>Workflow run</h1>
           <p>
-            What the chat draws while a workflow runs: the same activity form a single agent's turn
-            gets — the one at the top of each tab — once per agent call, stacked, with a quiet line
-            per phase. All real components, driven by the runner's own event tapes.
+            What the chat draws while a workflow runs: one container, in the activity form's own
+            surface, since the run is a job beside the conversation. Open it and each agent call is
+            the same form a single agent's turn gets — the one at the top of each tab — stacked,
+            with a quiet line per phase. All real components, driven by the runner's own tapes.
           </p>
           <nav className="page-tabs demo-tabs" aria-label="Scenarios">
             {SCENARIOS.map((s) => (

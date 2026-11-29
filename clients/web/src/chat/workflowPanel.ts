@@ -151,9 +151,32 @@ export class WorkflowPanel {
     return this.sections.length > 1;
   }
 
-  /** The run can be started again with the same args. */
+  /** The run's own key, for its container's open state. */
+  get key(): string {
+    return `workflow:${this.run.workflowRunId}`;
+  }
+
+  /** The phase the run is in: the last running one, else the last. */
+  get currentSection(): WorkflowPhaseSection | null {
+    for (let i = this.sections.length - 1; i >= 0; i--) {
+      if (this.sections[i].phase.status === "running") return this.sections[i];
+    }
+    return this.sections.at(-1) ?? null;
+  }
+
+  /** The calls still working, the latest started last. */
+  get liveForms(): WorkflowStepForm[] {
+    return this.forms.filter((f) => f.running);
+  }
+
+  /** Calls that failed or timed out. */
+  get failedCount(): number {
+    return this.forms.filter((f) => f.agent.status === "failed" || f.agent.status === "timeout").length;
+  }
+
+  /** The run can be started again with the same args, once it is over. */
   get canRerun(): boolean {
-    return this.run.status === "failed" || this.run.status === "cancelled";
+    return this.run.status !== "running";
   }
 
   get canCancel(): boolean {

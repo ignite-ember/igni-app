@@ -73,7 +73,7 @@ export function formatStepTime(ms: number): string {
 }
 
 /** Ticks once a second while ``active``, for the elapsed clock. */
-function useTicking(active: boolean): number {
+export function useTicking(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!active) return;

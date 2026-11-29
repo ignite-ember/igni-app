@@ -127,14 +127,41 @@ describe("the run's panel", () => {
     expect(WorkflowPanel.of(runOf({ phases: [] })).headed).toBe(false);
   });
 
-  it("offers Cancel while running and Re-run once failed or cancelled", () => {
+  it("offers Stop while running and Re-run once over, however it ended", () => {
     const of = (status: WorkflowRunState["status"]) => WorkflowPanel.of(runOf({ status }));
     expect([of("running"), of("completed"), of("failed"), of("cancelled")].map((p) => [p.canCancel, p.canRerun])).toEqual([
       [true, false],
-      [false, false],
+      [false, true],
       [false, true],
       [false, true],
     ]);
+  });
+
+  it("keys the container by the run", () => {
+    expect(WorkflowPanel.of(two).key).toBe("workflow:wf_1");
+  });
+
+  it("is in the last running phase, else the last, else none", () => {
+    expect(WorkflowPanel.of(two).currentSection?.title).toBe("Design");
+    const earlier = runOf({ phases: [phase({ status: "running" }), phase({ phaseId: "p2", title: "Later", status: "completed" })] });
+    expect(WorkflowPanel.of(earlier).currentSection?.title).toBe("Assess");
+    const over = runOf({ phases: [phase({ status: "completed" }), phase({ phaseId: "p2", title: "Last", status: "failed" })] });
+    expect(WorkflowPanel.of(over).currentSection?.title).toBe("Last");
+    expect(WorkflowPanel.of(runOf({ phases: [] })).currentSection).toBeNull();
+  });
+
+  it("knows the calls working now, the latest last, and none once the run is over", () => {
+    expect(WorkflowPanel.of(two).liveForms.map((f) => f.agent.agentId)).toEqual(["a3"]);
+    const both = runOf({ phases: [phase({ agents: [agent(), agent({ agentId: "a2" })] })] });
+    expect(WorkflowPanel.of(both).liveForms.map((f) => f.agent.agentId)).toEqual(["a1", "a2"]);
+    expect(WorkflowPanel.of({ ...both, status: "cancelled" }).liveForms).toEqual([]);
+  });
+
+  it("counts the calls that failed or timed out", () => {
+    const run = runOf({
+      phases: [phase({ agents: [agent({ status: "failed" }), agent({ agentId: "a2", status: "timeout" }), agent({ agentId: "a3", status: "completed" }), agent({ agentId: "a4" })] })],
+    });
+    expect(WorkflowPanel.of(run).failedCount).toBe(2);
   });
 
   it("tells how the run ended in a sentence, and nothing while it runs", () => {

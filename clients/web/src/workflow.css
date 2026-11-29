@@ -1,31 +1,83 @@
 /* ── A workflow run in the transcript ──────────────────────────────
-   The run is the chat's own activity forms, one per agent call,
-   stacked with the spacing a team's forms have; between them a quiet
-   line per phase, and under them how the run ended, in the
-   conversation's own type. Nothing here frames a form or colours a
-   status: the forms carry that themselves. See ``WorkflowRun``. */
+   One container in the activity form's own surface (it carries
+   ``activity-group``): the head, one line under it while collapsed,
+   and open, the calls' own forms under a quiet line per phase. The run
+   is a job of its own beside the conversation, so it reads as one
+   thing; nothing here colours a status the forms do not. See
+   ``WorkflowRun``. */
 
-.workflow-run {
+.workflow-run-head {
   display: flex;
-  flex-direction: column;
-  gap: 18px;
-  font-size: var(--text-lg);
+  align-items: center;
+  gap: var(--space-3);
+  padding-right: var(--space-5);
 }
 
-.workflow-run-name,
+.workflow-run-head > .activity-head {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: var(--space-4);
+}
+
+.workflow-run-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-3);
+}
+
+.workflow-run-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workflow-run-progress {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Collapsed: the call working now, or how the run ended, in one line. */
+.workflow-run-preview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0 var(--space-7) var(--space-6);
+  color: var(--fg-muted);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.workflow-run-preview-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workflow-run-preview-more {
+  flex-shrink: 0;
+  color: var(--fg-faint);
+  font-size: var(--text-sm);
+}
+
+.workflow-run-preview.workflow-run-outcome {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg);
+}
+
+/* Open: the forms, stacked as a team's are, inside the run. */
+.workflow-run-body:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-2) var(--space-7) var(--space-7);
+}
+
 .workflow-run-phase,
 .workflow-run-note {
   margin: 0;
   line-height: 1.5;
-}
-
-.workflow-run-name {
-  color: var(--fg-muted);
-}
-
-.workflow-run-name-text {
-  color: var(--fg);
-  font-weight: 600;
 }
 
 /* A phase: its name, then how far it has got, a shade quieter. */
@@ -33,6 +85,7 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-4);
+  margin-top: var(--space-3);
   color: var(--fg-muted);
 }
 
@@ -74,9 +127,4 @@
   font-size: var(--text-sm);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.workflow-run-actions {
-  display: flex;
-  gap: var(--space-4);
 }

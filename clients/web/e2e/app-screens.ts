@@ -167,13 +167,14 @@ export const APP_SCREENS: readonly AppScreen[] = [
 
   // Everything with its own sandbox.
   { name: '14-plan-mode', demo: 'plan' },
-  // The finished run: the live tab is a different shot on every frame
-  // and cannot be compared.
+  // The finished run, opened: the live tab is a different shot on every
+  // frame and cannot be compared.
   {
     name: '15-workflow',
     demo: 'workflow',
     scenario: /^Finished$/,
-    ready: { selector: '.workflow-run[data-status="completed"]' },
+    click: /^refactor-to-standards/,
+    ready: { selector: '.workflow-run.open .workflow-run-outcome' },
   },
   { name: '16-interrupted', demo: 'interrupted' },
   {
