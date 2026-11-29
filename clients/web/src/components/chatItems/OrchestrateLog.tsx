@@ -90,7 +90,7 @@ export const OrchestrateLog = memo(function OrchestrateLog({
         (team.agentCount === 0 ? (
           <div className="orchestrate-empty">Waiting for the team to spin up…</div>
         ) : (
-          <div className="orchestrate-panel" role="list" aria-label="Sub-agents">
+          <div className="orchestrate-panel">
             {panel.cards.map((card) => (
               <OrchestrateAgentForm key={card.agent.path} card={card} handlers={handlers} />
             ))}

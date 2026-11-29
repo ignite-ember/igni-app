@@ -123,7 +123,7 @@ export function LiveTeamRun() {
               size="sm"
               active={value === speed}
               onClick={() => changeSpeed(value)}
-              label={`${value} times`}
+              label={`${value}x speed`}
             >
               {value}x
             </Button>
