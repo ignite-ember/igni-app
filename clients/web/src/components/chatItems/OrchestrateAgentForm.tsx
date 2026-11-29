@@ -10,11 +10,11 @@ import { useLayoutEffect, useMemo } from "react";
 
 import { ActivityDisclosure } from "../../chat/activityDisclosure";
 import type { AgentCard } from "../../chat/orchestratePanel";
-import { ActivityGroupView } from "./ActivityGroupView";
-import { RetryEditor } from "./RetryEditor";
 import { RetryIcon, StopSquareIcon } from "../Icons";
 import { Button } from "../page/Button";
+import { ActivityGroupView } from "./ActivityGroupView";
 import type { TeamHandlers } from "./handlers";
+import { RetryEditor } from "./RetryEditor";
 import { useRetryDraft } from "./useRetryDraft";
 
 /** The team panel's own disclosure store: which sub-agent's form is
@@ -79,8 +79,8 @@ export function OrchestrateAgentForm({
         handlers={handlers ? { team: handlers } : undefined}
         store={teamDisclosure}
       />
-      {retry.open && (
-        <RetryEditor agent={card.agent} retry={retry} onRetry={retryAgent!} />
+      {retry.open && retryAgent && (
+        <RetryEditor agent={card.agent} retry={retry} onRetry={retryAgent} />
       )}
     </section>
   );
