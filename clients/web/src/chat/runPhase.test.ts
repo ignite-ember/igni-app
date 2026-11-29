@@ -12,9 +12,11 @@ import {
   ACTIVE_PHASES,
   TERMINAL_PHASES,
   isProcessing,
+  isTurnWorking,
   isFinalizing,
   isAwaitingApproval,
   canStop,
+  canStopSession,
   shouldShowSpinner,
   phaseLabel,
   phaseFromProcFinalizing,
@@ -101,6 +103,12 @@ describe("RunPhase — a run paused on an approval", () => {
       "done",
     ];
     expect(all.filter(canStop).sort()).toEqual(["awaiting_approval", "starting", "streaming"]);
+  });
+
+  it("Stop is offered in every phase while the backend says the session has a run going", () => {
+    const all: RunPhase[] = ["idle", "starting", "streaming", "finalizing", "awaiting_approval", "cancelled", "errored", "done"];
+    expect(all.filter((p) => canStopSession(p, true))).toEqual(all);
+    expect(all.filter((p) => canStopSession(p, false))).toEqual(all.filter(canStop));
   });
 
   it("the observer's flag shape keeps the pause: a stream_end is not the run ending", () => {
@@ -237,5 +245,23 @@ describe("RunPhase — cancel is a single transition", () => {
       // active, otherwise there's nothing to cancel.
       expect(shouldShowSpinner(from)).toBe(true);
     }
+  });
+});
+
+describe("isTurnWorking — a message typed now is queued for the turn", () => {
+  it.each<[RunPhase, boolean]>([
+    ["starting", true],
+    ["streaming", true],
+    // Between a turn's steps (streaming_done comes before each tool
+    // call) and in its tail: the turn still takes a queued message (F10).
+    ["finalizing", true],
+    // A message to a turn waiting on an approval ends that turn.
+    ["awaiting_approval", false],
+    ["idle", false],
+    ["done", false],
+    ["cancelled", false],
+    ["errored", false],
+  ])("%s → %s", (phase, working) => {
+    expect(isTurnWorking(phase)).toBe(working);
   });
 });

@@ -82,6 +82,12 @@ export const BECAUSE: Record<string, Record<string, string>> = {
   "chat/useTranscriptScroll.ts": {
     scrollEl: "The scroller element, for the indicator to measure — where it is scrolled is ui.scroll.",
   },
+  "components/ConversationList.tsx": {
+    scrollerEl: "The transcript's scroller element, to see whether a running workflow shows in it; a DOM handle, not where it is scrolled.",
+  },
+  "components/page/FadeScroll.tsx": {
+    scrollEl: "The page's scroller element, for the thumb to measure; it is a DOM handle, not where the page is scrolled.",
+  },
   "components/chatItems/useMessageEditor.ts": {
     draft: "The text of a sent message being edited in place, before it is resent.",
   },
@@ -129,6 +135,7 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   },
   "components/Sidebar.tsx": {
     disclosure: ["collapsed"],
+    menu: ["sessionMenu"],
   },
   "components/ComposerDock.tsx": {
     menu: ["open"],
@@ -154,6 +161,9 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   "update/useUpdateCheck.ts": {
     data: ["pendingUpdate"],
   },
+  "components/ConversationList.tsx": {
+    measure: ["scrollerEl", "hiddenRuns"],
+  },
   "components/CopyButton.tsx": {
     animation: ["copied"],
   },
@@ -163,16 +173,6 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   },
   "components/chatItems/UserCodePill.tsx": {
     disclosure: ["open"],
-  },
-  "components/chatItems/OrchestrateLog.tsx": {
-    disclosure: ["open"],
-  },
-  "components/chatItems/OrchestrateAgentRow.tsx": {
-    disclosure: ["open"],
-  },
-  "components/chatItems/useRetryDraft.ts": {
-    menu: ["retryOpen"],
-    field: ["retryDraft"],
   },
   "components/chatItems/ActivityGroupView.tsx": {
     animation: ["now", "flash"],
@@ -218,9 +218,18 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     measure: ["fps"],
     device: ["visible"],
   },
-  "components/FilePill.tsx": {
-    menu: ["menuOpen"],
+  "components/MentionChip.tsx": {
+    menu: ["open"],
     animation: ["copied"],
+  },
+  "components/chatItems/AttachmentBlock.tsx": {
+    pending: ["unavailable"],
+  },
+  "components/chatItems/AttachmentThumb.tsx": {
+    pending: ["thumbnail"],
+  },
+  "components/chatItems/useNearViewport.ts": {
+    measure: ["near"],
   },
   "components/FilePreview.tsx": {
     data: ["data"],
@@ -253,8 +262,11 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     field: ["checked", "val"],
   },
   "components/NotificationsPanel.tsx": {
+    page: ["show", "category"],
+  },
+  "notifications/useFloorNotifications.ts": {
     data: ["rows", "unread"],
-    pending: ["failed"],
+    pending: ["failed", "loaded"],
   },
   "components/RetryBanner.tsx": {
     data: ["retries"],
@@ -265,6 +277,9 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   },
   "components/terminal/useTerminalToggle.ts": {
     disclosure: ["terminalOpen"],
+  },
+  "components/page/FadeScroll.tsx": {
+    measure: ["scrollEl"],
   },
   "components/ScrollIndicator.tsx": {
     measure: ["thumb"],
@@ -283,7 +298,7 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   "components/ThemeToggle.tsx": {
     device: ["theme"],
   },
-  "components/Toasts.tsx": {
+  "components/toasts/useToastLifecycle.ts": {
     animation: ["closing"],
   },
   "components/UpdatePrompt.tsx": {
@@ -293,7 +308,7 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     pending: ["busy", "error"],
   },
   "components/WorkflowRun.tsx": {
-    disclosure: ["collapsed"],
+    disclosure: ["resultOpen"],
   },
   "components/pages/HelpPage.tsx": {
     field: ["query"],
@@ -301,6 +316,9 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   "components/pages/ContextPage.tsx": {
     data: ["breakdown"],
     pending: ["error", "loading"],
+  },
+  "components/pages/files/ImageZoomView.tsx": {
+    page: ["view"],
   },
   "components/pages/files/PdfFrame.tsx": {
     measure: ["url"],

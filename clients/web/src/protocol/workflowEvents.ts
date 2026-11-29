@@ -40,7 +40,8 @@ export interface ParallelCompletedEvent extends WorkflowEventEnvelope {
 
 export interface AgentStartedEvent extends WorkflowEventEnvelope {
   type: "agent_started";
-  payload: { id: string; label: string };
+  /** ``prompt_preview``: the first characters of the agent's prompt. */
+  payload: { id: string; label: string; prompt_preview?: string };
 }
 
 export interface AgentCompletedEvent extends WorkflowEventEnvelope {
@@ -153,7 +154,11 @@ class WorkflowEventParser {
   }
 
   private agentStarted(): AgentStartedEvent["payload"] {
-    return { id: this.payload.string("id"), label: this.payload.string("label", "agent") };
+    return {
+      id: this.payload.string("id"),
+      label: this.payload.string("label", "agent"),
+      prompt_preview: this.payload.optionalString("prompt_preview"),
+    };
   }
 
   private agentCompleted(): AgentCompletedEvent["payload"] {

@@ -1,11 +1,12 @@
 import { useMemo } from "react";
+import { AttachmentContext } from "./chat/attachmentContext";
 import { SidebarLayout } from "./chat/sidebarLayout";
 import { useChatController } from "./chat/useChatController";
 import { useChatSearch } from "./chat/useChatSearch";
 import { useCommands } from "./chat/useCommands";
 import { useHitl } from "./chat/useHitl";
 import { useObserver } from "./chat/useObserver";
-import { useRunPhase } from "./chat/useRunPhase";
+import { useRunPhase, useSessionActive } from "./chat/useRunPhase";
 import { useSessionBinding } from "./chat/useSessionBinding";
 import { useSessionStates } from "./chat/sessionStates";
 import { useBotAvatarLook } from "./chat/botAvatarLook";
@@ -68,7 +69,7 @@ export default function App() {
   const shellStatus = useShellStatus(statusSource, windowModel);
   const { status, sessions, auth, refreshStatus } = shellStatus;
   const { panel, route, sidebar, sessionId, projectDir, dialog } = useWindowPlace(windowModel);
-  const updateCheck = useUpdateCheck(client, windowModel);
+  const updateCheck = useUpdateCheck(client, windowModel, notifier);
   // Followed rather than read once, so an extension frame is told when
   // the document's theme changes.
   const frameTheme = useDocumentTheme();
@@ -105,6 +106,8 @@ export default function App() {
   useLocalActivity(sessionId, run.processing, hitl.pending?.length ?? 0);
   // Which chats are working, waiting or unread — the sidebar's marks.
   const sessionStates = useSessionStates(client, connected, sessionId);
+  // Stop and Escape follow every run the backend says the chat has going.
+  const sessionActive = useSessionActive(run.controls, sessionStates, sessionId);
   const avatarLook = useBotAvatarLook(run.runPhase, sessionStates, sessionId);
 
   const { groupName, groupMark } = useGroupBranding(status?.theme);
@@ -131,6 +134,11 @@ export default function App() {
     }),
     [windowModel, filesSession.open],
   );
+
+  // What a message's attachments need from the window: the project the
+  // chat is about (to tell an upload from a reference) and the client
+  // (to read an image's bytes).
+  const attachmentPlace = useMemo(() => ({ projectDir, client }), [projectDir, client]);
 
   // The floor's notifications per extension; the backend pushes
   // ``notifications_changed`` and this only listens.
@@ -189,6 +197,7 @@ export default function App() {
     <ExtensionNamesContext.Provider value={extensionNames}>
     <BackendStateContext.Provider value={backend}>
     <FileViewerContext.Provider value={fileViewer}>
+    <AttachmentContext.Provider value={attachmentPlace}>
     <div className="shell" style={SidebarLayout.styleFor(sidebar)}>
       {/* Live FPS overlay, hidden by default: Ctrl/Cmd+Alt+Shift+F. */}
       <FPSCounterOverlay />
@@ -208,6 +217,8 @@ export default function App() {
           folder ? actions.attachFolder(folder) : actions.newChat()
         }
         onPickSession={actions.pickSession}
+        onCompact={actions.compact}
+        busy={run.processing}
         status={status}
         client={client}
         auth={auth}
@@ -246,6 +257,7 @@ export default function App() {
           onToggleTerminal={toggleTerminal}
           status={status}
           waiting={notificationCounts.unread}
+          notificationsOpen={panel?.kind === "notifications"}
           onToggleNotifications={() => windowModel.togglePanel("notifications")}
           extensions={extensions}
           notificationCounts={notificationCounts}
@@ -301,6 +313,7 @@ export default function App() {
           brandName={groupName}
           status={status}
           run={run}
+          sessionActive={sessionActive}
           commands={commands}
           contributions={contributions}
           hitl={hitl}
@@ -340,13 +353,21 @@ export default function App() {
         contributions={contributions}
         extensions={extensions}
         projectDir={projectDir}
+        chats={sessions}
+        chatStates={sessionStates}
+        currentChat={sessionId}
+        approvals={hitl.pending}
+        pendingUpdate={updateCheck.pendingUpdate}
         onOpen={navigator.openPage}
+        onOpenChat={actions.pickSession}
+        onShowUpdate={updateCheck.showUpdate}
         onPickFolder={actions.attachFolder}
         onCountsChanged={setNotificationCounts}
         onSignedIn={actions.signedIn}
         onLoginFailed={actions.loginFailed}
       />
     </div>
+    </AttachmentContext.Provider>
     </FileViewerContext.Provider>
     </BackendStateContext.Provider>
     </ExtensionNamesContext.Provider>

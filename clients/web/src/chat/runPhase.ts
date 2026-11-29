@@ -68,6 +68,17 @@ export function isProcessing(phase: RunPhase): boolean {
 }
 
 /**
+ * True while a turn is working, so a message typed now is queued for it
+ * rather than sent as a run of its own. ``finalizing`` counts: the
+ * backend says ``streaming_done`` before every tool call, so the phase
+ * reads ``finalizing`` between a turn's steps as well as in its tail. A
+ * turn waiting on an approval does not: a message then ends that turn.
+ */
+export function isTurnWorking(phase: RunPhase): boolean {
+  return isProcessing(phase) || isFinalizing(phase);
+}
+
+/**
  * True while the BE tail is still draining after content ended.
  * Composer is unblocked (per TUI parity) but the spinner stays
  * visible with a distinct label. Cancel + error don't count — the
@@ -95,6 +106,21 @@ export function isAwaitingApproval(phase: RunPhase): boolean {
  */
 export function canStop(phase: RunPhase): boolean {
   return isProcessing(phase) || isAwaitingApproval(phase);
+}
+
+/**
+ * True while the composer offers Stop and Escape stops: this view can stop
+ * its own run, or the backend says the session has a run going that this
+ * view's phase does not follow — one resumed after an approval, or one a
+ * message from elsewhere started. ``sessionActive`` is the session's
+ * ``running`` / ``waiting`` state from ``session_states_changed``.
+ *
+ * Session 6fa3e09e: a run went on for minutes after its approval while the
+ * view had settled to ``done`` — no Stop, and ten presses of Escape did
+ * nothing.
+ */
+export function canStopSession(phase: RunPhase, sessionActive: boolean): boolean {
+  return canStop(phase) || sessionActive;
 }
 
 /**
