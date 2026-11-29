@@ -15,6 +15,9 @@ import { actionWorld } from "./testing";
 
 const key = (kind: string) => NotificationCategories.forFloor({ kind }).key;
 
+/** What a backend without run chats sends with a scheduler push. */
+const OLD_RUN = { sessionId: "", runId: "", firedAt: "", outcome: "" } as const;
+
 describe("the registry", () => {
   it("is the closed set of eight, each once", () => {
     expect(NotificationCategories.ALL.map((c) => c.key)).toEqual([
@@ -65,7 +68,7 @@ describe("igni's own notices", () => {
 
   it("files a scheduled task, started or completed, under background", () => {
     for (const channel of ["scheduler_started", "scheduler_completed"] as const) {
-      const n = PushNotice.scheduler({ channel, description: "d", result: "", taskId: "t" });
+      const n = PushNotice.scheduler({ channel, description: "d", result: "", taskId: "t", ...OLD_RUN });
       expect(n.toNotify().category).toBe("background");
     }
   });

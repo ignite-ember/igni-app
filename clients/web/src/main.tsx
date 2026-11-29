@@ -12,6 +12,7 @@ import { InterruptedBannerDemo } from "./dev/InterruptedBannerDemo";
 import { OrchestrateDemo } from "./dev/OrchestrateDemo";
 import { PanelsDemo } from "./dev/PanelsDemo";
 import { PlanModeDemo } from "./dev/PlanModeDemo";
+import { ScheduleDemo } from "./dev/ScheduleDemo";
 import { FadeDemo } from "./dev/FadeDemo";
 import { PluginsCatalogDemo } from "./dev/PluginsCatalogDemo";
 import { VisualizerStreamDemo } from "./dev/VisualizerStreamDemo";
@@ -64,6 +65,9 @@ document.documentElement.dataset.host = host.kind;
 //   ?demo=notifications — the notifications sheet over a mock floor
 //                          and the toast stack in each severity — see
 //                          ``dev/NotificationsDemo.tsx``.
+//   ?demo=schedule       — scheduled runs: the sidebar's run groups, a
+//                          run's chat, the task page's run mode and runs,
+//                          and the toasts a run raises (&view=chat|task|toasts)
 //   ?demo=app            — force-load the real app (otherwise
 //                          the dev Tauri shell, which has no
 //                          address bar to type a query into,
@@ -88,6 +92,7 @@ function pickRoot() {
   if (demo === "image-zoom") return <ImageZoomDemo />;
   if (demo === "fade") return <FadeDemo />;
   if (demo === "notifications") return <NotificationsDemo />;
+  if (demo === "schedule") return <ScheduleDemo />;
   return <App />;
 }
 

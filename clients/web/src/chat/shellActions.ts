@@ -125,6 +125,10 @@ export class ShellActions {
         navigator.closePages();
         void controller.streamer.sendLoopIteration(prompt);
       },
+      openChat: (sessionId) => {
+        navigator.closePages();
+        this.pickSession(sessionId);
+      },
       ...live,
     };
   };

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccountMenu } from "./AccountMenu";
 import { BlocksIcon, ChevronIcon, CircleIcon, McpIcon, NamedIcon, PuzzleIcon } from "./Icons";
+import { RunGroupView } from "./RunGroupView";
 import { useGroupBadge } from "./GroupIndicator";
 import { ScrollIndicator } from "./ScrollIndicator";
 import { SessionMenu } from "./SessionMenu";
@@ -9,6 +10,8 @@ import { badgeText } from "../notifications/model";
 import type { IgniClient } from "../protocol/client";
 import type { StatusUpdate } from "../protocol/messages";
 import type { ChatActivity } from "../chat/sessionStates";
+import { splitScheduledRuns } from "../chat/scheduledRunGroups";
+import type { ScheduledRunIndex } from "../chat/scheduledRunIndex";
 import type { AvatarLook } from "../chat/botAvatarLook";
 import { BotAvatar } from "./BotAvatar";
 import { useCatShown } from "./catSetting";
@@ -33,6 +36,11 @@ export interface SessionEntry {
   /** When a message last went in or a reply came out, in milliseconds:
    *  the list is newest first by it. */
   last_message_at?: number;
+  /** The scheduled task (its series) whose run this chat is; empty for a
+   *  chat the person started, and from a backend without run chats. */
+  scheduled_task_id?: string;
+  /** When the run fired, ISO UTC; empty for a chat the person started. */
+  scheduled_fired_at?: string;
 }
 
 export interface SidebarLink {
@@ -106,6 +114,8 @@ export function Sidebar({
   onLogIn,
   onLogOut,
   avatar,
+  runs,
+  openRunGroups = [],
 }: {
   open: boolean;
   sessions: SessionEntry[];
@@ -148,6 +158,10 @@ export function Sidebar({
   onLogOut: () => void;
   /** The cat beside New chat, showing what igni is doing; absent draws none. */
   avatar?: AvatarLook;
+  /** How each scheduled run ended, for the marks on the run rows. */
+  runs?: ScheduledRunIndex;
+  /** The task groups open at first (by task id); every other starts collapsed. */
+  openRunGroups?: readonly string[];
 }) {
   const groupBadge = useGroupBadge(client);
   const [catShown] = useCatShown();
@@ -160,7 +174,18 @@ export function Sidebar({
       else next.add(folder);
       return next;
     });
-  const groups = groupByFolder(sessions);
+  // Scheduled runs sit under their task, apart from the person's chats.
+  const split = splitScheduledRuns(sessions);
+  const groups = groupByFolder(split.chats);
+  // Which task groups are open (by task id): they start collapsed.
+  const [expandedRuns, setExpandedRuns] = useState<Set<string>>(() => new Set(openRunGroups));
+  const toggleRuns = (taskId: string) =>
+    setExpandedRuns((prev) => {
+      const next = new Set(prev);
+      if (next.has(taskId)) next.delete(taskId);
+      else next.add(taskId);
+      return next;
+    });
   // Where the open chat's right-click menu was opened, while it is open.
   const [sessionMenu, setSessionMenu] = useState<{ x: number; y: number } | null>(null);
   const closeSessionMenu = useCallback(() => setSessionMenu(null), []);
@@ -296,6 +321,19 @@ export function Sidebar({
                 </div>
               </>
             )}
+            {/* Each scheduled task's runs, collapsed under the task, the
+                task with the newest run first. */}
+            {split.groups.map((g) => (
+              <RunGroupView
+                key={`run:${g.taskId}`}
+                group={g}
+                expanded={expandedRuns.has(g.taskId)}
+                onToggle={() => toggleRuns(g.taskId)}
+                currentId={currentId}
+                runs={runs}
+                onPick={onPick}
+              />
+            ))}
             {/* Chats grouped by their folder; the group with the most
                 recent chat comes first (the backend lists newest-first,
                 so a folder's place follows its first chat). */}

@@ -12,6 +12,10 @@ function startup(recount: TokenRecount) {
   };
   const run = new SessionStartup({
     source: {
+      reportTimeZone: async () => {
+        steps.push("zone");
+        return { ok: true, timeZone: "Europe/Amsterdam" };
+      },
       recountTokens: async () => {
         steps.push("recount:start");
         await Promise.resolve();
@@ -33,7 +37,8 @@ describe("SessionStartup", () => {
   it("recounts first, then refreshes, then waits for the catalog, then checks quietly", async () => {
     const { run, steps } = startup({ ok: true });
     await run();
-    expect(steps.slice(0, 4)).toEqual([
+    expect(steps.slice(0, 5)).toEqual([
+      "zone",
       "recount:start",
       "recount:end",
       "status:start",
@@ -41,6 +46,13 @@ describe("SessionStartup", () => {
     ]);
     expect(steps.indexOf("catalog:start")).toBeGreaterThan(steps.indexOf("sessions:start"));
     expect(steps.indexOf("update:silent")).toBeGreaterThan(steps.indexOf("catalog:end"));
+  });
+
+  it("tells the backend the person's time zone on every start", async () => {
+    const { run, steps } = startup({ ok: true });
+    await run();
+    await run();
+    expect(steps.filter((s) => s === "zone")).toHaveLength(2);
   });
 
   it("goes on when the recount fails", async () => {
