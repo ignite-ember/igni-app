@@ -6,10 +6,10 @@ import { ActivityDisclosure } from "../../chat/activityDisclosure";
 import type { ActivityGroup } from "../../chat/activityGroups";
 import { activitySteps } from "../../chat/activitySteps";
 import type { ChatItem, ToolItem, ToolStatus } from "../../chat/chatItem";
+import { formatElapsed } from "../../lib/duration";
 import { FileViewerContext } from "../pages/files/viewerContext";
 import {
   ActivityGroupView,
-  formatElapsed,
   formatStepTime,
   MARKER_GAP,
   MARKER_SLOT,
