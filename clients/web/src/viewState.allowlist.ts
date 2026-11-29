@@ -82,6 +82,9 @@ export const BECAUSE: Record<string, Record<string, string>> = {
   "chat/useTranscriptScroll.ts": {
     scrollEl: "The scroller element, for the indicator to measure — where it is scrolled is ui.scroll.",
   },
+  "components/ConversationList.tsx": {
+    scrollerEl: "The transcript's scroller element, to see whether a running workflow shows in it; a DOM handle, not where it is scrolled.",
+  },
   "components/page/FadeScroll.tsx": {
     scrollEl: "The page's scroller element, for the thumb to measure; it is a DOM handle, not where the page is scrolled.",
   },
@@ -157,6 +160,9 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   },
   "update/useUpdateCheck.ts": {
     data: ["pendingUpdate"],
+  },
+  "components/ConversationList.tsx": {
+    measure: ["scrollerEl", "hiddenRuns"],
   },
   "components/CopyButton.tsx": {
     animation: ["copied"],
@@ -302,7 +308,7 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     pending: ["busy", "error"],
   },
   "components/WorkflowRun.tsx": {
-    disclosure: ["collapsed"],
+    disclosure: ["resultOpen"],
   },
   "components/pages/HelpPage.tsx": {
     field: ["query"],
