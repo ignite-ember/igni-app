@@ -46,6 +46,25 @@
   color: var(--fg);
 }
 
+/* The result's toggle: a thought's, as a bare button. */
+.workflow-run-result .thinking-toggle {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.workflow-run-result .thinking-toggle:hover {
+  color: var(--fg-muted);
+}
+
+.workflow-run-result .thinking-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
 .workflow-run-result-json {
   margin: var(--space-3) 0 0;
   padding-left: var(--space-6);

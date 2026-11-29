@@ -95,6 +95,7 @@ describe("an agent call's form", () => {
 
   it("a blank or missing answer adds no thought", () => {
     expect(thoughts(form(agent({ status: "completed", result: "  " })))).toEqual([]);
+    expect(call(form(agent({ status: "completed", result: "  " }))).result).toBe("");
     expect(call(form(agent({ status: "completed" }))).result).toBe("");
     expect(call(form(agent({ status: "completed", result: null }))).result).toBe("");
     expect(call(form(agent({ status: "completed", result: 3 }))).result).toBe("3");

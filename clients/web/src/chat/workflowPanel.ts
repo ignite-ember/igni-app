@@ -28,10 +28,9 @@ function callStatus(agent: WorkflowAgentRun, runLive: boolean): ToolStatus {
   return agent.status === "completed" ? "done" : "error";
 }
 
-/** The call's result as text: a structured one as JSON. */
+/** A result that is not an answer, as text: a structured one as JSON. */
 function resultText(result: unknown): string {
-  if (result === undefined || result === null) return "";
-  if (typeof result === "string") return result;
+  if (result === undefined || result === null || typeof result === "string") return "";
   return JSON.stringify(result, null, 2);
 }
 
@@ -48,15 +47,14 @@ export class WorkflowStepForm {
     return this.agent.status === "running" && this.run.status === "running";
   }
 
-  /** When the call started and ended, by the runner's clock; ``null``
-   *  for the end while it runs. */
+  /** When the call started and ended, by the runner's clock; an open
+   *  call ends with its run, and has no end while the run goes on. */
   get startedAt(): number {
     return this.agent.startedAtMs;
   }
 
   get endedAt(): number | null {
-    if (this.agent.endedAtMs !== undefined) return this.agent.endedAtMs;
-    return this.running ? null : (this.run.endedAtMs ?? null);
+    return this.agent.endedAtMs ?? this.run.endedAtMs ?? null;
   }
 
   /** The group the conversation draws for this call: the brief it was
@@ -74,7 +72,7 @@ export class WorkflowStepForm {
       name: CALL_TOOL,
       args: "",
       status,
-      result: status === "error" ? (agent.error ?? agent.status) : answer ? "" : resultText(agent.result),
+      result: status === "error" ? (agent.error ?? agent.status) : resultText(agent.result),
       isError: status === "error",
       diffRows: null,
     });

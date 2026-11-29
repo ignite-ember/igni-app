@@ -266,10 +266,8 @@ function doneTool(factory: ChatItemFactory, name: string, args: string, result: 
  *  workflow's calls get; then the run's own item. */
 function seed(factory: ChatItemFactory, name: string, runId: string, startedAtMs: number): ChatItem[] {
   return [
-    { ...factory.user(`run ${name} on src/example.py`), runId: TURN_RUN },
-    factory.thinking(
-      `The person wants ${name} on one file. The workflow takes a file argument; check the file is there, then start it.`,
-    ),
+    { ...factory.user(`run the ${name} workflow`), runId: TURN_RUN },
+    factory.thinking(`The person wants ${name}. Check the workflow is there and what it reads, then start it.`),
     doneTool(factory, "glob", ".igni/workflows/*.mjs", `.igni/workflows/${name}.mjs`),
     doneTool(factory, "read_file", "src/example.py", "142 lines"),
     factory.assistant(`Starting **${name}**.`),
