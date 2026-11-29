@@ -3079,33 +3079,7 @@ button {
   text-overflow: ellipsis;
 }
 
-/* The name of a group that is one sub-agent's turn inside a team
-   card: who the form under it belongs to. */
-.activity-group-label {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--fg);
-  flex-shrink: 0;
-}
 
-/* A group with an action of its own: the head's toggle, then the
-   action beside it. */
-.activity-head-row {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.activity-head-row .activity-head {
-  flex: 1;
-  min-width: 0;
-}
-
-.activity-head-row .activity-action {
-  margin: var(--space-4) var(--space-6) var(--space-2) 0;
-  flex-shrink: 0;
-}
 
 .activity-status {
   display: flex;
@@ -3735,63 +3709,17 @@ button.activity-file-chip:focus-visible {
   font-family: var(--font-mono);
 }
 
-/* ── Team progress panel ─────────────────────────────────────────
-   Live ``orchestrate_progress`` lines from a spawn_team run get
-   coalesced into a single collapsible card. Without this the
-   tree-art ("├─ [agent]", "│ ✎ word") was rendered as one div per
-   line and read like a corrupted ASCII art puzzle.
-
-   The card's body is a list of the conversation's own activity
-   groups — one form per sub-agent, the same form the chat shows for
-   the main agent's turn. Each carries that agent's thoughts, its
-   calls, its steps and its own numbers. */
-.orchestrate-log {
-  align-self: stretch;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-lg);
-  background: var(--bg-surface);
-  overflow: hidden;
+/* ── A team run ─────────────────────────────────────────────────
+   One sub-agent's activity group after another — the conversation's
+   own form, untouched — with the space consecutive chat rows keep. */
+.orchestrate-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
-/* Old single-button head — left here as a no-op for legacy paths. */
-.orchestrate-head:hover {
-  background: color-mix(in srgb, var(--accent-blue) 4%, transparent);
-}
-
-.orchestrate-title {
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  font-size: var(--text-sm);
-  color: var(--fg-muted);
-}
-
-.orchestrate-meta {
-  color: var(--fg-faint);
-  font-size: var(--text-sm);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-  flex: 1;
-  cursor: pointer;
-}
-
-/* Small spinner that signals "work in flight" even while the card
-   is collapsed. Disappears on run_completed (set by the reducer). */
-.orchestrate-spinner {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: var(--radius-circle);
-  border: 1.5px solid color-mix(in srgb, var(--accent-blue) 35%, transparent);
-  border-top-color: var(--accent-blue-text);
-  animation: igni-spin 0.9s linear infinite;
-  flex-shrink: 0;
-}
-
-/* The safety check's description of a call is being written. Same
-   spinner as the orchestrate card, in the dialog's muted ink. */
+/* The safety check's description of a call is being written: a small
+   turning ring in the dialog's muted ink. */
 .hitl-explaining {
   display: flex;
   align-items: center;
@@ -3818,175 +3746,6 @@ button.activity-file-chip:focus-visible {
 @keyframes igni-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-
-.orchestrate-empty {
-  padding: var(--space-6) var(--space-7);
-  font-style: italic;
-  color: var(--fg-faint);
-}
-
-/* The list of sub-agents' forms, one under the other. */
-.orchestrate-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-6);
-  background: var(--bg-surface);
-  border-top: 1px solid var(--border-soft);
-}
-
-/* One sub-agent's form. The form is the conversation's own activity
-   group; this only holds it and bounds it. */
-.orch-agent-form {
-  min-width: 0;
-}
-
-/* Inside a team card one agent can hold dozens of calls: its timeline
-   scrolls inside the form rather than growing the card. */
-.orch-agent-form .activity-body {
-  max-height: 320px;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-}
-
-/* Team-progress header totals block. Sits in the .orchestrate-meta
-   slot. Tokens get a slightly muted look so it doesn't compete with
-   the "N agents" + "N running" pieces. */
-.orch-totals {
-  display: inline;
-  font-variant-numeric: tabular-nums;
-}
-
-.orch-totals-running {
-  color: var(--accent-blue-text);
-}
-
-.orch-totals-tokens {
-  color: var(--fg-muted);
-}
-
-.orch-totals-preview {
-  color: var(--fg-faint);
-  font-style: italic;
-}
-
-/* ── Stop and Retry ─────────────────────────────────────────────
-   Both are the shared Button (Stop its danger variant, Retry its
-   secondary one); these classes only space them from the header.
-   ``.orch-stop-team`` sits in the team-progress header and stops the
-   whole run. A sub-agent's own Stop and Retry sit beside its form's
-   head, in the slot the activity group leaves for an action. */
-.orch-stop-btn {
-  margin-left: var(--space-4);
-}
-
-.orch-retry-btn {
-  margin-left: var(--space-3);
-}
-
-/* Inline retry editor — opens under the agent's form when the user
-   clicks Retry. Pre-filled with the agent's original task; user can
-   edit and submit. On submit the parent agent receives a follow-up
-   user message asking it to respawn this specialist. */
-.orch-agent-retry {
-  padding: var(--space-5) var(--space-7) var(--space-6);
-  background: color-mix(in srgb, var(--igni-orange) 5%, transparent);
-  border-top: 1px solid color-mix(in srgb, var(--igni-orange) 25%, transparent);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.orch-retry-label {
-  font-size: var(--text-sm);
-  color: var(--fg-muted);
-}
-
-.orch-retry-label strong {
-  color: var(--accent-orange-text, #f5a088);
-  font-family: var(--font-mono);
-  font-weight: 600;
-}
-
-.orch-retry-textarea {
-  width: 100%;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  padding: var(--space-4) var(--space-5);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  color: var(--fg);
-  resize: vertical;
-  min-height: 60px;
-}
-
-.orch-retry-textarea:focus {
-  outline: none;
-  border-color: var(--accent-orange-text, #f5a088);
-  background: var(--bg-raised);
-}
-
-.orch-retry-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.orch-retry-hint {
-  flex: 1;
-  font-size: var(--text-xs);
-  color: var(--fg-faint);
-  font-style: italic;
-}
-
-/* Make the team head a flex row so the stop button sits at the end
-   without disturbing the title/meta layout. */
-.orchestrate-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  width: 100%;
-  background: transparent;
-  border: none;
-  padding: var(--space-4) var(--space-6);
-  font-family: var(--font-ui);
-  font-size: var(--text-md);
-  color: var(--fg);
-  text-align: left;
-}
-
-.orchestrate-head-toggle {
-  appearance: none;
-  background: transparent;
-  border: none;
-  padding: var(--space-2) var(--space-3);
-  border-radius: 4px;
-  color: var(--fg);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: transform 120ms ease-out, background-color 120ms ease-out;
-}
-
-.orchestrate-head-toggle:hover {
-  background: color-mix(in srgb, var(--accent-blue) 12%, transparent);
-}
-
-.orchestrate-head-toggle.open {
-  transform: rotate(90deg);
-}
-
-/* The team card's own motion: the spinner in its header. With reduced
-   motion asked for it crawls, the way the app's other spinners do. */
-@media (prefers-reduced-motion: reduce) {
-  .orchestrate-spinner {
-    animation-duration: 2.4s;
   }
 }
 
@@ -4060,6 +3819,12 @@ button.activity-file-chip:focus-visible {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+}
+
+/* Full width, as the chat's own rows are: they are blocks there, and a
+   flex column would otherwise shrink each one to its content. */
+.demo-stage .col > .chat-row {
+  width: 100%;
 }
 
 /* The playback strip of a timed demo: play, the speed, a restart, and

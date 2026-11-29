@@ -1,17 +1,16 @@
 /**
- * The team card as the live chat draws it, played back on a clock.
+ * A team run as the live chat draws it, played back on a clock.
  *
  * The first state of the ``?demo=team`` sandbox (see
  * ``OrchestrateDemo.tsx``). The beats come from
- * ``fixtures/subagentScenario.ts`` and land on a timer, so the card
- * fills in the way it does live: the specialists appear one after the
+ * ``fixtures/subagentScenario.ts`` and land on a timer, so the forms
+ * fill in the way they do live: the specialists appear one after the
  * other, their tool calls start and finish, one of them fails while
- * the others go on, and the totals settle when the last one is done.
+ * the others go on, and the run is merged when the last one is done.
  *
- * Every part here is the real component. The team card is the chat's
- * own ``OrchestrateLog``, the activity group is its
- * ``ActivityGroupView``, and the transcript is folded by the chat's own
- * reducer — so what the person watches is what the app draws.
+ * Every part here is the real component: each sub-agent is the chat's
+ * own ``ActivityGroupView``, and the transcript is folded by the chat's
+ * own reducer — so what the person watches is what the app draws.
  */
 
 import { useEffect, useMemo, useState } from "react";

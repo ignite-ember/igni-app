@@ -72,6 +72,9 @@ export interface ThinkingItem {
   kind: "thinking";
   id: number;
   text: string;
+  /** What the step is called instead of "Thought": a sub-agent's
+   *  "Task", the brief it was spawned with. Not a thought of its own. */
+  title?: string;
 }
 
 export interface ToolItem {

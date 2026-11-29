@@ -1,5 +1,5 @@
 /**
- * The team panel's model: the form each sub-agent's card draws.
+ * A team run's model: the group each sub-agent's form is fed.
  */
 
 import { describe, expect, it } from "vitest";
@@ -72,16 +72,21 @@ describe("the team panel", () => {
     expect(panel.cards.map((card) => card.name)).toEqual(["secrets", "deps"]);
   });
 
-  it("gives each agent the marker, its words and its calls", () => {
+  it("gives each agent its task, its words and its calls, under its name", () => {
     const group = panelOf(EVENTS).cardAt("secrets")?.group;
-    expect(group?.items.map((item) => item.kind)).toEqual([
-      "agent",
-      "thinking",
-      "tool",
-    ]);
-    expect(group?.items[0].kind === "agent" && group.items[0].text).toBe("→ secrets");
-    expect(group?.items[1].kind === "thinking" && group.items[1].text).toBe("Scanning the repo.");
-    expect(group?.items[2].kind === "tool" && group.items[2].name).toBe("rg");
+    expect(group?.agent).toBe("secrets");
+    expect(group?.items.map((item) => item.kind)).toEqual(["thinking", "thinking", "tool"]);
+    const [task, thought, tool] = group?.items ?? [];
+    expect(task.kind === "thinking" && [task.title, task.text]).toEqual(["Task", "Find the keys."]);
+    expect(thought.kind === "thinking" && [thought.title, thought.text]).toEqual([undefined, "Scanning the repo."]);
+    expect(tool.kind === "tool" && tool.name).toBe("rg");
+  });
+
+  it("leaves the task out when the agent was given none", () => {
+    const group = panelOf([
+      { type: "agent_started", agent_path: "quiet", agent: "quiet", parent: null },
+    ]).cardAt("quiet")?.group;
+    expect(group?.items).toEqual([]);
   });
 
   it("gives every agent a group of its own", () => {
@@ -134,24 +139,6 @@ describe("the team panel", () => {
     ]);
     expect(panel.cardAt("secrets")?.running).toBe(false);
     expect(panel.cardAt("secrets")?.group.tail).toBe(false);
-  });
-
-  it("says what the agent's turn cost", () => {
-    const panel = panelOf([
-      EVENTS[0],
-      {
-        type: "agent_completed",
-        agent_path: "secrets",
-        is_error: false,
-        input_tokens: 1200,
-        output_tokens: 310,
-      },
-    ]);
-    expect(panel.cardAt("secrets")?.tokens).toEqual({
-      input: 1200,
-      output: 310,
-      reasoning: 0,
-    });
   });
 
   it("has no form for an agent that never started", () => {

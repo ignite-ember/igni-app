@@ -1725,10 +1725,11 @@ export function OrchestrateDemo() {
         <header className="demo-head">
           <h1>Team progress</h1>
           <p>
-            The card the chat draws when the model runs sub-agents, and the
-            rest of the chat surface around it — all real components, driven by
-            scripted events. The live run plays the events over time; the other
-            tabs show the same card frozen in one state.
+            What the chat draws when the model runs sub-agents — the same
+            activity form a single agent gets, once per sub-agent, stacked — and
+            the rest of the chat surface around it. All real components, driven
+            by scripted events. The live run plays the events over time; the
+            other tabs show one state each.
           </p>
           <nav className="page-tabs demo-tabs" aria-label="Scenarios">
             {SCENARIOS.map((s) => (

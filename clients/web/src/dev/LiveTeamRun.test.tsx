@@ -15,14 +15,9 @@ function agentRows(container: HTMLElement): HTMLElement[] {
   return [...container.querySelectorAll<HTMLElement>(".orch-agent-form")];
 }
 
-/** The name on one of the forms. */
+/** The sub-agent a form belongs to, read off its name chip. */
 function nameOf(form: HTMLElement): string {
-  return form.querySelector(".activity-group-label")?.textContent ?? "";
-}
-
-/** The team card's header totals. */
-function totals(container: HTMLElement): string {
-  return container.querySelector(".orch-totals")?.textContent ?? "";
+  return form.querySelector(".activity-agent-chip")?.textContent ?? "";
 }
 
 describe("the sub-agent demo", () => {
@@ -49,9 +44,8 @@ describe("the sub-agent demo", () => {
     // already on a tool shows that tool's step.
     expect(rows[0].querySelector(".activity-live-dot")).not.toBeNull();
     expect(rows[0].querySelector(".activity-tool-name")?.textContent).toBe("rg");
-    expect(totals(container)).toContain("4 agents");
-    expect(totals(container)).toContain("4 running");
-    expect(container.querySelector(".orchestrate-spinner")).not.toBeNull();
+    // Each form starts collapsed, as a single agent's does.
+    expect(rows.every((row) => row.querySelector(".activity-head")?.getAttribute("aria-expanded") === "false")).toBe(true);
   });
 
   it("shows one specialist failing while the others go on", () => {
@@ -64,12 +58,9 @@ describe("the sub-agent demo", () => {
     const failed = rows.filter((row) => row.classList.contains("status-error"));
     expect(failed).toHaveLength(1);
     expect(nameOf(failed[0])).toBe("reviewer");
-    // The failure reads the way a single agent's does: a failed step
-    // and the red failure chip.
-    expect(failed[0].querySelector(".activity-step.state-failed")).not.toBeNull();
+    // The failure reads the way a single agent's does: the red chip.
     expect(failed[0].querySelector(".activity-chip.activity-failed")).not.toBeNull();
     expect(rows.filter((row) => row.classList.contains("status-running")).length).toBeGreaterThan(0);
-    expect(totals(container)).toContain("running");
   });
 
   it("shows the summary when the run is over", () => {
@@ -84,10 +75,7 @@ describe("the sub-agent demo", () => {
     expect(rows.filter((row) => row.classList.contains("status-error"))).toHaveLength(1);
     // Every form is settled: none of them is live any more.
     expect(container.querySelector(".activity-live-dot")).toBeNull();
-    expect(totals(container)).toContain("4 agents");
-    expect(totals(container)).toContain("9 tools");
-    expect(totals(container)).toContain("↓ 22.9k");
-    expect(container.querySelector(".orchestrate-spinner")).toBeNull();
+    expect(rows).toHaveLength(4);
     expect(container.textContent).toContain("Three specialists reported");
   });
 

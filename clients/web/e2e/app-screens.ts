@@ -114,7 +114,7 @@ export const APP_SCREENS: readonly AppScreen[] = [
     name: '01-conversation',
     demo: 'team',
     scenario: /Team in chat/i,
-    ready: { selector: '.orchestrate-head' },
+    ready: { selector: '.orch-agent-form' },
   },
   { name: '02-kitchen-sink', demo: 'team', scenario: /Kitchen sink/i },
   {

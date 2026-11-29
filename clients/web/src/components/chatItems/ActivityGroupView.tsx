@@ -20,7 +20,6 @@ import {
 
 import { activityDisclosure, useActivityOpen, type ActivityDisclosure } from "../../chat/activityDisclosure";
 import { countActivity, summaryText, type ActivityCounts, type ActivityGroup } from "../../chat/activityGroups";
-import type { TokenTotals } from "../../chat/orchestrateSummary";
 import {
   activitySteps,
   baseName,
@@ -49,7 +48,6 @@ import {
   WrenchIcon,
   XIcon,
 } from "../Icons";
-import { formatTokenCount } from "../statsLine";
 import { ChatItemView } from "./ChatItemView";
 import type { ChatItemHandlers } from "./handlers";
 import { LiveWindow } from "./LiveWindow";
@@ -300,6 +298,16 @@ function FinishedLabel({ counts }: { counts: ActivityCounts }) {
   );
 }
 
+/** The sub-agent a group belongs to, as the first chip of its row. */
+function AgentChip({ name }: { name: string }) {
+  return (
+    <span className="activity-chip chip-agent glyph-agent activity-agent-chip">
+      {GLYPH_ICONS.agent(11)}
+      <span className="activity-chip-count">{name}</span>
+    </span>
+  );
+}
+
 /** The row's step: how it went, its kind's icon, what it is, and its
  *  time, or its exit code when it failed. */
 function HeadlineLabel({ step, duration }: { step: ActivityStep | null; duration: string | null }) {
@@ -310,7 +318,10 @@ function HeadlineLabel({ step, duration }: { step: ActivityStep | null; duration
     </span>
   );
   if (step.item.kind !== "tool") {
-    const text = step.item.kind === "thinking" ? (step.state === "live" ? "Thinking…" : "Thought") : step.label;
+    const text =
+      step.item.kind === "thinking"
+        ? (step.item.title ?? (step.state === "live" ? "Thinking…" : "Thought"))
+        : step.label;
     return (
       <>
         {kind}
@@ -429,17 +440,26 @@ function EditedFiles({ paths }: { paths: readonly string[] }) {
 }
 
 /** A thought in the timeline: its last lines until opened, all of it then. */
-const ThinkingStep = memo(function ThinkingStep({ text, live }: { text: string; live: boolean }) {
+const ThinkingStep = memo(function ThinkingStep({
+  text,
+  live,
+  title,
+}: {
+  text: string;
+  live: boolean;
+  /** Called this instead of "Thought": a sub-agent's "Task". */
+  title?: string;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <div className="activity-thought">
       <button type="button" className="thinking-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <ChevronIcon size={9} down={open} /> {live ? "Thinking…" : "Thought"}
+        <ChevronIcon size={9} down={open} /> {title ?? (live ? "Thinking…" : "Thought")}
       </button>
       {open ? (
         <div className="msg-thinking">{text}</div>
       ) : (
-        <LiveWindow text={text} lines={THOUGHT_LINES} className="activity-thought-preview" />
+        <LiveWindow text={text} lines={title ? 1 : THOUGHT_LINES} className="activity-thought-preview" />
       )}
     </div>
   );
@@ -473,7 +493,7 @@ function Timeline({
             </span>
             <div className="activity-step-body">
               {step.item.kind === "thinking" ? (
-                <ThinkingStep text={step.item.text} live={step.state === "live"} />
+                <ThinkingStep text={step.item.text} live={step.state === "live"} title={step.item.title} />
               ) : (
                 <ChatItemView item={step.item} handlers={handlers} />
               )}
@@ -495,14 +515,6 @@ interface ActivityGroupProps {
   running: boolean;
   /** Open whatever the person chose: a search result sits inside. */
   forceOpen?: boolean;
-  /** Who the group is: a sub-agent's name, when the group is one
-   *  specialist's turn inside a team card. */
-  label?: string;
-  /** What the turn cost, when the caller knows it. */
-  tokens?: TokenTotals;
-  /** An action of the group's own, beside the head's toggle: a
-   *  sub-agent's Stop or Retry, inside a team card. */
-  trailing?: ReactNode;
   /** When the group was first seen running, and stopped; epoch ms. */
   startedAt?: number | null;
   endedAt?: number | null;
@@ -514,9 +526,6 @@ function ActivityGroupViewImpl({
   group,
   running,
   forceOpen = false,
-  label,
-  tokens,
-  trailing,
   startedAt = null,
   endedAt = null,
   handlers,
@@ -565,46 +574,34 @@ function ActivityGroupViewImpl({
     setFlash({ index, at: Date.now() });
   };
 
-  const head = (
-    <button
-      type="button"
-      className="activity-head"
-      aria-expanded={expanded}
-      aria-controls={bodyId}
-      onClick={() => setOpen(!expanded)}
-    >
-      <span className="activity-label">
-        {label && <span className="activity-group-label">{label}</span>}
-        {running ? (
-          <HeadlineLabel step={headline} duration={headline ? durationOf(headline) : null} />
-        ) : (
-          <FinishedLabel counts={counts} />
-        )}
-      </span>
-      <span className="activity-meta">
-        {stepCount}
-        {elapsed && ` · ${elapsed}`}
-        {tokens && ` · ↓${formatTokenCount(tokens.input)} · ↑${formatTokenCount(tokens.output)}`}
-      </span>
-      <span className="activity-chevron" aria-hidden="true">
-        <ChevronIcon size={10} down={expanded} />
-      </span>
-    </button>
-  );
-
   return (
     <div
       ref={rootRef}
       className={`activity-group${running ? " running" : ""}${failed ? " failed" : ""}${expanded ? " open" : ""}`}
     >
-      {trailing ? (
-        <div className="activity-head-row">
-          {head}
-          {trailing}
-        </div>
-      ) : (
-        head
-      )}
+      <button
+        type="button"
+        className="activity-head"
+        aria-expanded={expanded}
+        aria-controls={bodyId}
+        onClick={() => setOpen(!expanded)}
+      >
+        <span className="activity-label">
+          {group.agent && <AgentChip name={group.agent} />}
+          {running ? (
+            <HeadlineLabel step={headline} duration={headline ? durationOf(headline) : null} />
+          ) : (
+            <FinishedLabel counts={counts} />
+          )}
+        </span>
+        <span className="activity-meta">
+          {stepCount}
+          {elapsed && ` · ${elapsed}`}
+        </span>
+        <span className="activity-chevron" aria-hidden="true">
+          <ChevronIcon size={10} down={expanded} />
+        </span>
+      </button>
       <MarkerStrip steps={steps} durationOf={durationOf} onPick={pick} />
       {!expanded && (
         <ThoughtFeed
@@ -637,10 +634,6 @@ export const ActivityGroupView = memo(ActivityGroupViewImpl, (prev, next) =>
   sameItems(prev.group.items, next.group.items) &&
   prev.running === next.running &&
   prev.forceOpen === next.forceOpen &&
-  prev.label === next.label &&
-  prev.trailing === next.trailing &&
-  prev.tokens?.input === next.tokens?.input &&
-  prev.tokens?.output === next.tokens?.output &&
   prev.startedAt === next.startedAt &&
   prev.endedAt === next.endedAt &&
   prev.handlers === next.handlers &&

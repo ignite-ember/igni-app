@@ -71,21 +71,24 @@ test.describe("orchestrate scenarios", () => {
   test("broadcast — three specialists, mid-flight", async ({ page }) => {
     await gotoDemo(page);
     await selectScenario(page, "Three specialists");
-    // The orchestrate card renders one form per started agent, each
-    // the conversation's own activity group.
-    await expect(page.locator(".orch-agent-form")).toHaveCount(3);
-    await expect(page.locator(".activity-group-label").nth(0)).toHaveText(/security/);
-    await expect(page.locator(".activity-group-label").nth(1)).toHaveText(/qa/);
-    await expect(page.locator(".activity-group-label").nth(2)).toHaveText(/reviewer/);
+    // One form per started agent, each the conversation's own activity
+    // group, collapsed as a single agent's is; the name is in its spawn step.
+    const forms = page.locator(".orch-agent-form");
+    await expect(forms).toHaveCount(3);
+    await expect(forms.locator(".activity-head[aria-expanded='false']")).toHaveCount(3);
+    for (const [i, name] of ["security", "qa", "reviewer"].entries()) {
+      await expect(
+        forms.nth(i).locator('.step-marker-btn[data-step-index="0"]'),
+      ).toHaveAttribute("aria-label", new RegExp(`→ ${name}`));
+    }
   });
 
   test("one specialist errored — error styling propagates", async ({ page }) => {
     await gotoDemo(page);
     await selectScenario(page, "One errored");
-    // The failure reads the way a single agent's does: a failed step
-    // and the red failure chip in the form's head.
+    // The failure reads the way a single agent's does: the red failure
+    // chip in the form's head.
     await expect(page.locator(".activity-chip.activity-failed").first()).toBeVisible();
-    await expect(page.locator(".activity-step.state-failed").first()).toBeVisible();
   });
 
   test("paused-for-approval — the agent's form stays live", async ({ page }) => {
@@ -196,9 +199,9 @@ test.describe("HITL approval flow", () => {
   test("team + HITL — orchestrate card + dialog coexist", async ({ page }) => {
     await gotoDemo(page);
     await selectScenario(page, "Team paused");
-    // The team-progress card AND the HITL dialog should both be on
-    // screen — the live UX is "team running, one branch paused".
-    await expect(page.locator(".orchestrate-head")).toBeVisible();
+    // The team's forms AND the HITL dialog should both be on screen —
+    // the live UX is "team running, one branch paused".
+    await expect(page.locator(".orch-agent-form").first()).toBeVisible();
     await expect(page.locator(".hitl-card")).toBeVisible();
     // The paused sub-agent is still on its step, so its form is live.
     await expect(page.locator(".orch-agent-form")).toHaveCount(3);
@@ -207,21 +210,15 @@ test.describe("HITL approval flow", () => {
 });
 
 test.describe("layout robustness", () => {
-  test("wall-of-tools scenario keeps the agent card bounded", async ({ page }) => {
+  test("wall-of-tools scenario opens every call in the agent's form", async ({ page }) => {
     await gotoDemo(page);
     await selectScenario(page, "30 tool calls");
-    // The agent's form opens with its agent, and its tool calls
-    // scroll inside it rather than growing the card.
-    const body = page.locator(".orch-agent-form .activity-body").first();
+    // The agent's form starts collapsed, as a single agent's does;
+    // its own head opens the timeline with every call in it.
+    const form = page.locator(".orch-agent-form").first();
+    await form.locator(".activity-head").click();
+    const body = form.locator(".activity-body");
     await expect(body).toBeVisible();
-    // 30 tool cards inside the body — confirmed by count.
     await expect(body.locator(".tool-card")).toHaveCount(30);
-    // The body is taller than its viewport — it must scroll
-    // INTERNALLY (not push the parent), which means scrollHeight >
-    // clientHeight on the body element.
-    const overflows = await body.evaluate(
-      (el: HTMLElement) => el.scrollHeight > el.clientHeight,
-    );
-    expect(overflows).toBeTruthy();
   });
 });
