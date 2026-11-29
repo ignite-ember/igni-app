@@ -145,7 +145,10 @@ switch ($Action) {
       while ((Get-Date) -lt $deadline) {
         if ($app.HasExited) { throw "the app exited at start with code $($app.ExitCode)" }
         $app.Refresh()
-        if ($app.MainWindowTitle -like "released-check*") { break }
+        # The title names the project's folder. A release older than the
+        # basename convention (3df0b599) shows the whole path instead, so
+        # the folder name is looked for anywhere in it.
+        if ($app.MainWindowTitle -like "*released-check*") { break }
         Start-Sleep -Seconds 1
       }
       $title = $app.MainWindowTitle
@@ -170,7 +173,14 @@ switch ($Action) {
         $msg = "the app's backend opened a console window over the app: $($consoles -join '; ')"
         if ($env:GITHUB_EVENT_NAME -eq "pull_request") { Write-Host "::warning::$msg" } else { throw $msg }
       }
-      if ($title -notlike "released-check*") { throw "the window's title is still '$title' after 180 s: the backend did not connect" }
+      if ($title -notlike "*released-check*") { throw "the window's title is still '$title' after 180 s: the backend did not connect" }
+      if ($title -ne "released-check") {
+        # The title carries the project's whole path: the release predates
+        # the basename convention (3df0b599). Reported, not failed, for the
+        # same reason as the console window above.
+        $msg = "the window's title is the project's whole path ('$title'), not its folder name"
+        if ($env:GITHUB_EVENT_NAME -eq "pull_request") { Write-Host "::warning::$msg" } else { throw $msg }
+      }
       $backend = @(Get-Backends | Where-Object { $_.CommandLine -like "*released-check*" })
       if ($backend.Count -eq 0) { throw "no igni_core.backend for the project" }
       $null = $app.CloseMainWindow()
