@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { host } from "../lib/host";
 import type { IgniClient } from "../protocol/client";
 import { CloseIcon, ExpandIcon, ListTreeIcon, MoreIcon, XIcon } from "./Icons";
+import { Button } from "./page/Button";
 import { isTerminalKey } from "./terminal/terminalKeys";
 import { FileNavigator } from "./pages/files/FileNavigator";
 import { FileViewer } from "./pages/files/FileViewer";
@@ -124,29 +125,31 @@ export function FilesDock({
               <button className="files-tab-label" onClick={() => session.setActive(path)} title={path}>
                 {baseName(path)}
               </button>
-              <button
-                className="files-tab-close kb-icon-btn"
-                title="Close"
-                aria-label={`Close ${baseName(path)}`}
+              <Button
+                variant="icon"
+                size="sm"
+                className="files-tab-close"
+                label={`Close ${baseName(path)}`}
                 onClick={() => session.close(path)}
               >
                 <XIcon size={10} />
-              </button>
+              </Button>
             </div>
           ))}
         </div>
-        <button
-          className="files-dock-expand kb-icon-btn"
-          title={maximized ? "Exit full screen" : "Full screen"}
-          aria-label={maximized ? "Exit full screen" : "Full screen"}
+        <Button
+          variant="icon"
+          size="sm"
+          className="files-dock-expand"
+          label={maximized ? "Exit full screen" : "Full screen"}
           aria-pressed={maximized}
           onClick={onToggleMaximize}
         >
           <ExpandIcon size={14} full={maximized} />
-        </button>
-        <button className="files-dock-close kb-icon-btn" title="Close Files" aria-label="Close Files" onClick={onClose}>
+        </Button>
+        <Button variant="icon" size="sm" className="files-dock-close" label="Close Files" onClick={onClose}>
           <CloseIcon size={14} />
-        </button>
+        </Button>
       </div>
 
       <div className="files-subhead">
@@ -156,35 +159,39 @@ export function FilesDock({
         <span className="files-spacer" />
         {activePath && <span className="files-readonly">Read-only</span>}
         {activeKind === "markdown" && (
-          <button
-            className="files-md-toggle"
+          <Button
+            variant="secondary"
+            size="sm"
             title={prefs.renderMarkdown ? "Show markdown source" : "Show rendered markdown"}
             onClick={() => prefs.set("renderMarkdown", !prefs.renderMarkdown)}
           >
             {prefs.renderMarkdown ? "Source" : "Preview"}
-          </button>
+          </Button>
         )}
         <span className="files-subhead-sep" aria-hidden="true" />
-        <button
-          className={`kb-icon-btn${prefs.treeOpen ? " is-on" : ""}`}
+        <Button
+          variant="icon"
+          size="sm"
+          active={prefs.treeOpen}
+          label="Toggle file tree"
           title={prefs.treeOpen ? "Hide file tree (⇧⌘Y)" : "Show file tree (⇧⌘Y)"}
-          aria-label="Toggle file tree"
           aria-pressed={prefs.treeOpen}
           onClick={() => prefs.set("treeOpen", !prefs.treeOpen)}
         >
           <ListTreeIcon size={15} />
-        </button>
+        </Button>
         <div className="files-menu-anchor">
-          <button
-            className={`kb-icon-btn${menuOpen ? " is-on" : ""}`}
-            title="More"
-            aria-label="More options"
+          <Button
+            variant="icon"
+            size="sm"
+            active={menuOpen}
+            label="More options"
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((o) => !o)}
           >
             <MoreIcon size={16} />
-          </button>
+          </Button>
           {menuOpen && (
             <>
               <div className="files-menu-scrim" onClick={() => setMenuOpen(false)} />
