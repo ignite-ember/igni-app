@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { countActivity } from "./activityGroups";
 import type { ThinkingItem, ToolItem } from "./chatItem";
-import { WorkflowPanel, WorkflowStepForm, resultSummary } from "./workflowPanel";
+import type { TranscriptRow } from "./activityGroups";
+import { WorkflowPanel, WorkflowStepForm, liveWorkflowsOutOfView, resultSummary } from "./workflowPanel";
 import type { WorkflowAgentRun, WorkflowPhase, WorkflowRunState } from "./workflowRun";
 
 const T0 = 1_700_000_000_000;
@@ -197,5 +198,38 @@ describe("resultSummary", () => {
     ).toBe("clean · design: minimal-OOP · 47 tests passed");
     expect(resultSummary({ verification: { tests_passed: 40, tests_failed: 7 } })).toBe("40 passed, 7 failed");
     expect(resultSummary({ verification: { tests_passed: 5 } })).toBe("5 tests passed");
+  });
+});
+
+describe("the chip's text", () => {
+  it("names the run and where it is, short", () => {
+    const run = runOf({ phases: [phase({ status: "completed" }), phase({ phaseId: "p2", title: "Design", agents: [agent({ status: "completed" }), agent({ agentId: "a2" })] })] });
+    expect(WorkflowPanel.of(run).chipText).toBe("smoke · Design 1/2");
+    expect(WorkflowPanel.of(runOf({ phases: [] })).chipText).toBe("smoke");
+  });
+});
+
+describe("liveWorkflowsOutOfView", () => {
+  const live = runOf();
+  const over = runOf({ workflowRunId: "wf_2", status: "completed" });
+  const rows: TranscriptRow[] = [
+    { kind: "item", key: "i1", index: 0, item: { kind: "workflow", id: 1, run: live } },
+    { kind: "item", key: "i2", index: 1, item: { kind: "info", id: 2, text: "x" } },
+    { kind: "item", key: "i3", index: 2, item: { kind: "workflow", id: 3, run: over } },
+    { kind: "item", key: "i4", index: 3, item: { kind: "workflow", id: 4, run: { ...live, workflowRunId: "wf_3" } } },
+  ];
+
+  it("is the running runs not in view, by row", () => {
+    const shown = new Set(["wf_2"]);
+    expect(liveWorkflowsOutOfView(rows, (id) => shown.has(id)).map((w) => [w.row, w.run.workflowRunId])).toEqual([
+      [0, "wf_1"],
+      [3, "wf_3"],
+    ]);
+  });
+
+  it("leaves out runs in view and runs that are over", () => {
+    expect(liveWorkflowsOutOfView(rows, () => true)).toEqual([]);
+    expect(liveWorkflowsOutOfView(rows, (id) => id !== "wf_3").map((w) => w.row)).toEqual([3]);
+    expect(liveWorkflowsOutOfView(rows, (id) => id === "wf_2").map((w) => w.row)).toEqual([0, 3]);
   });
 });

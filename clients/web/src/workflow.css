@@ -128,3 +128,39 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* A running workflow scrolled out of view: a chip just above the
+   composer, over the bottom of the conversation; above the
+   scroll-to-latest button while that shows. */
+.workflow-live-chips {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  max-width: calc(100% - 32px);
+}
+
+.workflow-live-chips.raised {
+  bottom: 60px;
+}
+
+/* The kit's quiet fill, made opaque: the chip floats over the text. */
+.workflow-live-chips .button.workflow-live-chip {
+  max-width: 100%;
+  background: color-mix(in srgb, var(--fg) 7%, var(--bg-surface));
+  box-shadow: var(--shadow-pop);
+}
+
+.workflow-live-chips .button.workflow-live-chip:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fg) 13%, var(--bg-surface));
+}
+
+.workflow-live-chip .activity-live-dot {
+  flex-shrink: 0;
+  margin-left: var(--space-2);
+}

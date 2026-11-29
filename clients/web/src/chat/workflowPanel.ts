@@ -9,7 +9,7 @@
  */
 
 import { formatElapsed } from "../lib/duration";
-import type { ActivityGroup } from "./activityGroups";
+import type { ActivityGroup, TranscriptRow } from "./activityGroups";
 import type { ChatItem, ToolStatus } from "./chatItem";
 import type { WorkflowAgentRun, WorkflowPhase, WorkflowRunState } from "./workflowRun";
 
@@ -100,8 +100,16 @@ export class WorkflowPhaseSection {
 
   /** How far the phase has got: its finished calls of those started. */
   get progress(): string {
-    const done = this.phase.agents.filter((a) => a.status !== "running").length;
-    return `${done} of ${this.phase.agents.length}`;
+    return `${this.done} of ${this.phase.agents.length}`;
+  }
+
+  /** The same, short, for the chip above the composer. */
+  get shortProgress(): string {
+    return `${this.done}/${this.phase.agents.length}`;
+  }
+
+  private get done(): number {
+    return this.phase.agents.filter((a) => a.status !== "running").length;
   }
 }
 
@@ -174,6 +182,13 @@ export class WorkflowPanel {
     return this.forms.filter((f) => f.agent.status === "failed" || f.agent.status === "timeout").length;
   }
 
+  /** The run in a few words, for the chip above the composer: its name
+   *  and where it is. */
+  get chipText(): string {
+    const section = this.currentSection;
+    return section ? `${this.run.name} · ${section.title} ${section.shortProgress}` : this.run.name;
+  }
+
   /** The run can be started again with the same args, once it is over. */
   get canRerun(): boolean {
     return this.run.status !== "running";
@@ -195,4 +210,23 @@ export class WorkflowPanel {
     if (run.status === "cancelled") return `Cancelled${took ? ` after${took}` : ""}.`;
     return `Failed${took ? ` after${took}` : ""}${run.error ? `: ${run.error}` : "."}`;
   }
+}
+
+/** A running workflow's row in the transcript. */
+export interface LiveWorkflowRow {
+  row: number;
+  run: WorkflowRunState;
+}
+
+/** The running workflows ``inView`` says are not in view, by row. */
+export function liveWorkflowsOutOfView(
+  rows: readonly TranscriptRow[],
+  inView: (workflowRunId: string) => boolean,
+): LiveWorkflowRow[] {
+  const out: LiveWorkflowRow[] = [];
+  rows.forEach((row, index) => {
+    if (row.kind !== "item" || row.item.kind !== "workflow" || row.item.run.status !== "running") return;
+    if (!inView(row.item.run.workflowRunId)) out.push({ row: index, run: row.item.run });
+  });
+  return out;
 }

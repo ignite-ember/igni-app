@@ -148,6 +148,20 @@ describe("the run's container", () => {
     expect(container.querySelector(".workflow-run")?.classList.contains("running")).toBe(false);
   });
 
+  it("has no chips in the head while running, and one agent reads as one", () => {
+    const running = view(runOf([BEGIN, phase("p1", "P"), call("a1", "one"), done("a1"), call("a2", "two")]), {}, false);
+    expect(runHead(running.container).querySelector(".activity-chips")?.textContent).toBe("");
+    running.unmount();
+    const one = view(runOf([BEGIN, phase("p1", "P"), call("a1", "one"), done("a1"), ["workflow_completed", { status: "completed" }]]), {}, false);
+    expect(runHead(one.container).querySelector(".activity-chips")?.textContent).toBe("1agent");
+  });
+
+  it("shows no time for a run that is over with no end on record", () => {
+    const run: WorkflowRunState = { ...runOf([BEGIN]), status: "failed" };
+    const { container } = view(run, {}, false);
+    expect(runHead(container).querySelector(".activity-meta")).toBeNull();
+  });
+
   it("marks a cancelled run as not run, and a failed one as failed", () => {
     const a = view(runOf([BEGIN, ["workflow_failed", { status: "cancelled", error: "x" }]]), {}, false);
     expect(runHead(a.container).querySelector(".activity-status.state-rejected")).not.toBeNull();

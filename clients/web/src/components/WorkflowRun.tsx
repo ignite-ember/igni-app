@@ -173,7 +173,8 @@ export const WorkflowRun = memo(function WorkflowRun({
   const bodyId = useId();
   const live = run.status === "running";
   const now = useTicking(live);
-  const elapsed = formatElapsed((run.endedAtMs ?? (live ? now : run.startedAtMs)) - run.startedAtMs);
+  const end = run.endedAtMs ?? (live ? now : null);
+  const elapsed = end === null ? null : formatElapsed(end - run.startedAtMs);
   const outcome = panel.outcome;
   const rerun = panel.canRerun ? onRerun : undefined;
   const cancel = panel.canCancel ? onCancel : undefined;
@@ -192,7 +193,7 @@ export const WorkflowRun = memo(function WorkflowRun({
           onClick={() => setOpen(!open)}
         >
           <HeadStatus panel={panel} />
-          <span className="activity-meta">{elapsed}</span>
+          {elapsed && <span className="activity-meta">{elapsed}</span>}
           <span className="activity-chevron" aria-hidden="true">
             <ChevronIcon size={10} down={open} />
           </span>
