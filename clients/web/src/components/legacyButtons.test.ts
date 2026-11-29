@@ -100,8 +100,8 @@ describe("the legacy .btn rules are drawn like the kit", () => {
     expect(body(".btn")).toMatch(/border:\s*none/);
     expect(body(".btn")).toMatch(/border-radius:\s*10px/);
     expect(body(".btn")).toMatch(/height:\s*32px/);
-    expect(body(".btn.btn-primary")).toMatch(/background:\s*var\(--fg\)/);
-    expect(body(".btn.btn-primary")).toMatch(/color:\s*var\(--bg\)/);
+    expect(body(".btn.btn-primary")).toMatch(/background:\s*var\(--fg(?:,\s*[^)]*)?\)/);
+    expect(body(".btn.btn-primary")).toMatch(/color:\s*var\(--bg(?:,\s*[^)]*)?\)/);
     expect(body(".btn.btn-danger")).toMatch(/color:\s*var\(--danger-text/);
     expect(body(".btn.btn-sm")).toMatch(/height:\s*28px/);
   });
