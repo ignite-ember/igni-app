@@ -46,6 +46,8 @@ export interface WorkflowAgentRun {
   /** Stable across the run. */
   agentId: string;
   label: string;
+  /** The start of the prompt it was given, when the runner sent one. */
+  prompt?: string;
   status: "running" | "completed" | "failed" | "timeout";
   startedAtMs: number;
   endedAtMs?: number;
@@ -156,6 +158,7 @@ export class WorkflowRunModel {
     const agent: WorkflowAgentRun = {
       agentId: ev.payload.id,
       label: ev.payload.label,
+      ...(ev.payload.prompt_preview ? { prompt: ev.payload.prompt_preview } : {}),
       status: "running",
       startedAtMs: ev.ts,
       parallelGroupId: this.state.activeParallelGroupId,
