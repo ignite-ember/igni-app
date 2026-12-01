@@ -9,27 +9,27 @@
 .plan-card.plan-panel {
   /* The state's hue: the glyph's wash and the chip's. The card's own
      surface stays quiet whichever way the plan was decided. */
-  --plan-hue: var(--accent);
-  --plan-ink: var(--accent-orange-text);
+  --plan-hue: var(--accent, #ee6138);
+  --plan-ink: var(--accent-orange-text, #f5a088);
   align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   padding: var(--space-6) var(--space-7);
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border-soft, #3d3d39);
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--bg-surface) 55%, var(--bg));
+  background: color-mix(in srgb, var(--bg-surface, #30302e) 55%, var(--bg, #262624));
   font-size: var(--text-md);
 }
 
 .plan-card.plan-panel--approved {
-  --plan-hue: var(--success);
-  --plan-ink: var(--accent-green-text);
+  --plan-hue: var(--success, #4cb05c);
+  --plan-ink: var(--accent-green-text, #7cc57f);
 }
 
 .plan-card.plan-panel--dismissed {
-  --plan-hue: var(--fg-faint);
-  --plan-ink: var(--fg-muted);
+  --plan-hue: var(--fg-faint, #a5a49e);
+  --plan-ink: var(--fg-muted, #b8b5ad);
   opacity: 1;
 }
 
@@ -60,7 +60,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--fg);
+  color: var(--fg, #f0efea);
   font-size: var(--text-md);
   font-weight: 500;
   letter-spacing: normal;
@@ -87,7 +87,7 @@
 .plan-card .plan-panel-body {
   font-size: var(--text-md);
   line-height: 1.55;
-  color: var(--fg);
+  color: var(--fg, #f0efea);
 }
 
 /* ── The checklist ── */
@@ -99,7 +99,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  border-top: 1px solid var(--border-soft);
+  border-top: 1px solid var(--border-soft, #3d3d39);
 }
 
 .plan-card.plan-panel .plan-card-task {
@@ -108,7 +108,7 @@
   gap: var(--space-4);
   font-size: var(--text-md);
   line-height: 1.5;
-  color: var(--fg-muted);
+  color: var(--fg-muted, #b8b5ad);
 }
 
 /* Each step carries its own mark: a tick, a dot, an empty ring. */
@@ -127,24 +127,24 @@
 }
 
 .plan-card.plan-panel .plan-card-task--pending .plan-card-task-marker {
-  border: 1px solid var(--border);
-  color: var(--fg-faint);
+  border: 1px solid var(--border, #4a4a45);
+  color: var(--fg-faint, #a5a49e);
 }
 
 .plan-card.plan-panel .plan-card-task--in_progress .plan-card-task-marker {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--accent-orange-text);
+  background: color-mix(in srgb, var(--accent, #ee6138) 18%, transparent);
+  color: var(--accent-orange-text, #f5a088);
 }
 
 .plan-card.plan-panel .plan-card-task--completed .plan-card-task-marker {
-  background: color-mix(in srgb, var(--success) 18%, transparent);
-  color: var(--accent-green-text);
+  background: color-mix(in srgb, var(--success, #4cb05c) 18%, transparent);
+  color: var(--accent-green-text, #7cc57f);
 }
 
 /* The tick says the step is done; the words need no strike-through. */
 .plan-card.plan-panel .plan-card-task--completed .plan-card-task-text {
   text-decoration: none;
-  color: var(--fg-faint);
+  color: var(--fg-faint, #a5a49e);
 }
 
 /* ── The decisions ── */
@@ -159,5 +159,5 @@
 .plan-card.plan-panel .plan-card-hint {
   font-size: var(--text-sm);
   line-height: 1.5;
-  color: var(--fg-faint);
+  color: var(--fg-faint, #a5a49e);
 }

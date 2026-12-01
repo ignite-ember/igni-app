@@ -24,8 +24,8 @@
   height: 22px;
   padding: 0 var(--space-4);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--fg) 7%, transparent);
-  color: var(--fg-faint);
+  background: color-mix(in srgb, var(--fg, #f0efea) 7%, transparent);
+  color: var(--fg-faint, #a5a49e);
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   line-height: 1;
@@ -47,7 +47,7 @@
   border-left: 0;
   border-radius: 0;
   background: none;
-  color: var(--fg);
+  color: var(--fg, #f0efea);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   line-height: 1.6;

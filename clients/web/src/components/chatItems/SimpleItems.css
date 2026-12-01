@@ -16,7 +16,7 @@
   border: 0;
   border-radius: 0;
   background: none;
-  color: var(--fg-muted);
+  color: var(--fg-muted, #b8b5ad);
   font-size: var(--text-md);
   line-height: 1.5;
   white-space: pre-wrap;
@@ -32,8 +32,8 @@
   flex-shrink: 0;
   margin-top: 1px;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--notify-hue-failed) 14%, transparent);
-  color: color-mix(in srgb, var(--notify-hue-failed) 88%, var(--fg));
+  background: color-mix(in srgb, var(--notify-hue-failed, #ef6a5a) 14%, transparent);
+  color: color-mix(in srgb, var(--notify-hue-failed, #ef6a5a) 88%, var(--fg, #f0efea));
 }
 
 .msg-error.error-line .error-line-text {

@@ -17,10 +17,10 @@
   gap: 0;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border-soft, #3d3d39);
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--bg-surface) 55%, var(--bg));
-  color: var(--fg-muted);
+  background: color-mix(in srgb, var(--bg-surface, #30302e) 55%, var(--bg, #262624));
+  color: var(--fg-muted, #b8b5ad);
   font-family: var(--font-ui);
   font-size: var(--text-md);
   max-height: none;
@@ -38,7 +38,7 @@
   padding: var(--space-4) var(--space-6);
   border: 0;
   background: transparent;
-  color: var(--fg-muted);
+  color: var(--fg-muted, #b8b5ad);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -46,11 +46,11 @@
 }
 
 .xcard .xcard-head:hover {
-  color: var(--fg);
+  color: var(--fg, #f0efea);
 }
 
 .xcard .xcard-head:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent, #ee6138);
   outline-offset: -2px;
 }
 
@@ -61,7 +61,7 @@
 }
 
 .xcard .xcard-head--static:hover {
-  color: var(--fg-muted);
+  color: var(--fg-muted, #b8b5ad);
 }
 
 .xcard .xcard-kind {
@@ -71,7 +71,7 @@
   width: 20px;
   height: 20px;
   flex-shrink: 0;
-  color: var(--fg-faint);
+  color: var(--fg-faint, #a5a49e);
 }
 
 .xcard .xcard-label {
@@ -80,7 +80,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--fg);
+  color: var(--fg, #f0efea);
   font-size: var(--text-md);
 }
 
@@ -93,7 +93,7 @@
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  color: var(--fg-faint);
+  color: var(--fg-faint, #a5a49e);
 }
 
 /* The state: a chip on a wash of its hue. */
@@ -105,7 +105,7 @@
   padding: 0 var(--space-4);
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--xcard-hue) 14%, transparent);
-  color: color-mix(in srgb, var(--xcard-hue) 88%, var(--fg));
+  color: color-mix(in srgb, var(--xcard-hue) 88%, var(--fg, #f0efea));
   font-size: var(--text-sm);
   font-weight: 500;
   line-height: 22px;
@@ -115,29 +115,29 @@
 }
 
 .xcard .xcard-chip--ok {
-  --xcard-hue: var(--success);
+  --xcard-hue: var(--success, #4cb05c);
 }
 
 .xcard .xcard-chip--fail {
-  --xcard-hue: var(--danger);
+  --xcard-hue: var(--danger, #ef6a5a);
 }
 
 .xcard .xcard-chip--live {
-  --xcard-hue: var(--accent);
+  --xcard-hue: var(--accent, #ee6138);
 }
 
 .xcard .xcard-chip--quiet {
-  --xcard-hue: var(--fg-faint);
+  --xcard-hue: var(--fg-faint, #a5a49e);
 }
 
 /* ── The body ── */
 
 .xcard .xcard-body {
   padding: var(--space-4) var(--space-6) var(--space-5);
-  border-top: 1px solid var(--border-soft);
+  border-top: 1px solid var(--border-soft, #3d3d39);
   font-size: var(--text-md);
   line-height: 1.55;
-  color: var(--fg-muted);
+  color: var(--fg-muted, #b8b5ad);
 }
 
 /* ``hidden`` needs the rule spelled out: an explicit ``display`` beats
@@ -149,13 +149,13 @@
 /* ── A compaction ── */
 
 .compact-card.xcard .compact-card-body {
-  color: var(--fg);
+  color: var(--fg, #f0efea);
 }
 
 /* ── A loop pass ── */
 
 .loop-iteration.xcard .loop-iteration-body {
-  color: var(--fg);
+  color: var(--fg, #f0efea);
   font-size: var(--text-md);
   line-height: 1.5;
   white-space: pre-wrap;
@@ -170,22 +170,22 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--fg-faint);
+  color: var(--fg-faint, #a5a49e);
   font-size: var(--text-sm);
   cursor: pointer;
 }
 
 .xcard .loop-iteration-toggle:hover {
-  color: var(--fg);
+  color: var(--fg, #f0efea);
 }
 
 .loop-iteration.xcard .loop-iteration-raw {
   margin: var(--space-4) 0 0;
   padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border-soft, #3d3d39);
   border-radius: var(--radius-sm);
-  background: var(--bg-inset);
-  color: var(--fg-muted);
+  background: var(--bg-inset, #1f1f1d);
+  color: var(--fg-muted, #b8b5ad);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   white-space: pre-wrap;
@@ -200,7 +200,7 @@
    paints a ``.prompt-line`` orange, which was the old block's
    signal; here it is a label like any other: quiet, mono, one line. */
 .shell-output.xcard .xcard-label.prompt-line {
-  color: var(--fg);
+  color: var(--fg, #f0efea);
   font-weight: 400;
 }
 
@@ -210,7 +210,7 @@
   border: 0;
   border-radius: 0;
   background: none;
-  color: var(--fg-muted);
+  color: var(--fg-muted, #b8b5ad);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   line-height: 1.6;
