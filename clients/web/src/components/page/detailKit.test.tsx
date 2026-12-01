@@ -135,7 +135,7 @@ describe("the stylesheet draws one detail layout", () => {
       expect(body, sel).not.toMatch(/color:\s*var\(--(accent|igni-orange)/);
     }
     const base = rules.find(([sel]) => sel === ".entity-hero-title")![1];
-    expect(base).toMatch(/color:\s*var\(--fg\)/);
+    expect(base).toMatch(/color:\s*var\(--fg(?:,\s*[^)]*)?\)/);
     expect(base).toMatch(/font-weight:\s*600/);
     expect(base).toMatch(/font-family:\s*var\(--font-ui\)/);
   });
@@ -147,7 +147,7 @@ describe("the stylesheet draws one detail layout", () => {
 
   it("draws a section as a soft filled card with no border, one gap apart", () => {
     const section = rulesFor(".detail-section").find(([sel]) => sel === ".detail-section")![1];
-    expect(section).toMatch(/background:\s*var\(--bg-surface\)/);
+    expect(section).toMatch(/background:\s*var\(--bg-surface(?:,\s*[^)]*)?\)/);
     expect(section).not.toMatch(/border:/);
     const detail = rulesFor(".entity-detail").find(([sel]) => sel === ".entity-detail")![1];
     expect(detail).toMatch(/gap:\s*var\(--detail-gap\)/);
@@ -157,7 +157,7 @@ describe("the stylesheet draws one detail layout", () => {
     const md = rulesFor(".detail-md").find(([sel]) => sel === ".detail-md")![1];
     expect(md).not.toMatch(/background|border:|padding/);
     const code = rulesFor("code").find(([sel]) => sel === ".detail-md code")![1];
-    expect(code).toMatch(/background:\s*var\(--bg-raised\)/);
+    expect(code).toMatch(/background:\s*var\(--bg-raised(?:,\s*[^)]*)?\)/);
     expect(code).toMatch(/font-size:\s*0\.9em/);
   });
 

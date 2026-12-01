@@ -5,18 +5,12 @@ import { Drawer } from "./Drawer";
 import { AgentDetailPage } from "./agents/AgentDetailPage";
 import type { KeepChoice } from "./agents/AgentKeepActions";
 import { AgentsList } from "./agents/AgentsList";
-import {
-  ALL_SOURCES,
-  SORT_OPTIONS,
-  sourceFilterOptions,
-  visibleAgents,
-  type AgentRow,
-  type AgentSort,
-} from "./agents/agentRecord";
+import { AgentGroups } from "./agents/agentGroups";
+import { SORT_OPTIONS, type AgentRow, type AgentSort } from "./agents/agentRecord";
 
-/** Agent pool: a card grid with search, a source filter and a sort,
- *  each agent's own page one level down, and keep or discard for the
- *  agents made during this session. */
+/** Agent pool: one panel per source — a heading and a row of cards —
+ *  with a search and a sort over them, each agent's own page one level
+ *  down, and keep or discard for the agents made during this session. */
 export function AgentsPanel({
   client,
   onClose,
@@ -30,7 +24,6 @@ export function AgentsPanel({
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const [busy, setBusy] = useState("");
   const [query, setQuery] = useState("");
-  const [source, setSource] = useState<string>(ALL_SOURCES);
   const [sort, setSort] = useState<AgentSort>("name");
 
   const refresh = useCallback(async () => {
@@ -61,11 +54,9 @@ export function AgentsPanel({
     }
   };
 
-  const filterOptions = useMemo(() => sourceFilterOptions(agents ?? []), [agents]);
-  const visible = useMemo(
-    () => visibleAgents(agents ?? [], query, source, sort),
-    [agents, query, source, sort],
-  );
+  // The groups are the filter: each source is a panel of its own, so
+  // there is nothing left for a source dropdown to narrow.
+  const groups = useMemo(() => new AgentGroups(agents ?? [], query, sort), [agents, query, sort]);
 
   const controls =
     selected === null && agents !== null && agents.length > 0 ? (
@@ -76,11 +67,6 @@ export function AgentsPanel({
           placeholder: "Search agents…",
           label: "Search agents",
         }}
-        filter={
-          filterOptions.length > 2
-            ? { options: filterOptions, current: source, onPick: setSource, label: "Source" }
-            : undefined
-        }
         sort={{ options: SORT_OPTIONS, current: sort, onPick: setSort }}
       />
     ) : null;
@@ -110,7 +96,7 @@ export function AgentsPanel({
       ) : (
         <AgentsList
           agents={agents}
-          visible={visible}
+          groups={groups}
           busy={busy}
           onOpen={(a) => setSelectedName(a.name ?? "")}
           onKeep={(a, choice) => void keep(a, choice)}

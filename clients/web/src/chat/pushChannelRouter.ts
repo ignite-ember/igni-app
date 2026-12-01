@@ -95,9 +95,12 @@ export class PushChannelRouter {
     void this.deps.notifier.notify(PushNotice.backgroundProcessDone(ev).toNotify());
   }
 
-  /** Scheduled tasks belong to the project, not to whichever chat is open. */
+  /** Scheduled tasks belong to the project, not to whichever chat is open.
+   *  A run with a chat of its own is listed again, so the sidebar shows it
+   *  and the notification's button can open it. */
   private onSchedulerEvent(ev: SchedulerEvent): void {
     void this.deps.notifier.notify(PushNotice.scheduler(ev).toNotify());
+    if (ev.sessionId) void this.deps.refreshSessions();
   }
 
   /** An extension asked this window to open a link; the backend checked

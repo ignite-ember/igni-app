@@ -16,6 +16,8 @@ export function NotificationCard({
   onFollow,
   face,
   corner,
+  detail,
+  extra,
   rootProps,
 }: {
   card: Card;
@@ -26,6 +28,10 @@ export function NotificationCard({
   face?: ReactNode;
   /** Dismiss or mark read, top right. */
   corner?: ReactNode;
+  /** The line under the title, drawn in place of the card's body. */
+  detail?: ReactNode;
+  /** Drawn under the text: a live status's progress and its buttons. */
+  extra?: ReactNode;
   rootProps?: HTMLAttributes<HTMLDivElement>;
 }) {
   const action = card.action;
@@ -49,10 +55,14 @@ export function NotificationCard({
           {card.unread && variant === "row" && <span className="sr-only"> (unread)</span>}
         </span>
       </span>
-      {card.body && (
-        <span className="ncard-body" title={card.body}>
-          {card.body}
-        </span>
+      {detail ? (
+        <span className="ncard-body">{detail}</span>
+      ) : (
+        card.body && (
+          <span className="ncard-body" title={card.body}>
+            {card.body}
+          </span>
+        )
       )}
       <span className="ncard-meta">
         <span className="ncard-category">{card.category.label}</span>
@@ -98,6 +108,7 @@ export function NotificationCard({
             </Button>
           </div>
         )}
+        {extra}
       </div>
       {card.unread && variant === "row" && <span className="ncard-dot" aria-hidden="true" />}
       {corner && <div className="ncard-corner">{corner}</div>}

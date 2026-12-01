@@ -16,14 +16,15 @@ import { HostDialog } from "./HostDialog";
 import { LoginDialog } from "./LoginDialog";
 import { NotificationsPanel } from "./NotificationsPanel";
 import { DirectoryPicker } from "./panels/DirectoryPicker";
-import { RetryBanner } from "./RetryBanner";
 import { Toasts } from "./Toasts";
+import { RetryStatusCard } from "./toasts/RetryStatusCard";
+import { useRetryStatus } from "./toasts/useRetryStatus";
 import { UpdatePrompt } from "./UpdatePrompt";
 import { WorkspaceTrustDialog } from "./WorkspaceTrustDialog";
 
 /**
- * Everything drawn over the window: the file preview, toasts, the retry
- * banner, the open dialog (``ui.dialog``) and the open panel
+ * Everything drawn over the window: the file preview, toasts (with a
+ * retried request's live status at their foot), the open dialog (``ui.dialog``) and the open panel
  * (``ui.panel``). Each is bound to the window model, so an extension
  * opening one is drawn the same way.
  */
@@ -73,6 +74,7 @@ export function AppOverlays({
   const dialog = useWindowField(windowModel, "dialog");
   const panel = useWindowField(windowModel, "panel")?.kind;
   const updateInfo = dialog ? UpdateInfo.fromDialogSpec(dialog.spec) : null;
+  const retry = useRetryStatus();
   const extensionName = (id: string) => extensions.find((e) => e.id === id)?.name;
 
   // What a notification reaches, checked against what is there now:
@@ -106,8 +108,8 @@ export function AppOverlays({
         onDismiss={(id) => notifier.dismiss(id)}
         actions={actions}
         sourceName={(id) => extensionName(id) ?? id}
+        status={retry.status && <RetryStatusCard status={retry.status} hold={retry.hold} />}
       />
-      <RetryBanner />
       {dialog && updateInfo && (
         <UpdatePrompt info={updateInfo.toWire()} onDismiss={() => windowModel.answerDialog(dialog.id, null)} />
       )}

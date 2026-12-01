@@ -42,12 +42,12 @@ describe("the header's search pill", () => {
     const open = rule(".header-search[data-open] .header-search-pill");
     expect(open).toMatch(/width:\s*var\(--header-search-room/);
     // Opaque, so the chips it covers do not show through.
-    expect(open).toMatch(/background:\s*var\(--bg\);/);
+    expect(open).toMatch(/background:\s*var\(--bg(?:,\s*[^)]*)?\);/);
   });
 
   it("is a quiet outlined pill, not an orange glow", () => {
     const pill = rule(".header-search-pill");
-    expect(pill).toMatch(/border:\s*1px solid var\(--border-soft\)/);
+    expect(pill).toMatch(/border:\s*1px solid var\(--border-soft(?:,\s*[^)]*)?\)/);
     expect(pill).toMatch(/border-radius:\s*var\(--radius-pill\)/);
     const open = rule(".header-search[data-open] .header-search-pill");
     expect(`${pill}${open}`).not.toMatch(/igni-orange|box-shadow/);

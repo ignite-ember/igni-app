@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Drawer } from "../panels/Drawer";
 import type { IgniClient } from "../../protocol/client";
 import { Button } from "../page/Button";
+import { DetailFacts } from "../page/DetailFacts";
+import { DetailSection } from "../page/DetailSection";
 import { PageHeaderControls } from "../page/PageHeaderControls";
 import { PageLoading } from "../page/PageLoading";
 
@@ -122,24 +124,20 @@ export function ContextPage({
             <span className="ctx-bar-floor" style={{ width: `${s.floorPct}%` }} />
           </div>
 
-          <div className="ctx-rows">
-            <div className="row">
-              <span className="name">
-                <span className="ctx-key ctx-key-runs" aria-hidden="true" /> Conversation
-              </span>
-              <span className="meta">
-                {fmt(breakdown.runs)} · {s.runsPct.toFixed(1)}%
-              </span>
-            </div>
-            <div className="row">
-              <span className="name">
-                <span className="ctx-key ctx-key-floor" aria-hidden="true" /> Floor
-              </span>
-              <span className="meta">
-                {fmt(breakdown.floor)} · {s.floorPct.toFixed(1)}%
-              </span>
-            </div>
-          </div>
+          <DetailSection title="Breakdown">
+            <DetailFacts
+              facts={[
+                {
+                  label: "Conversation",
+                  value: `${fmt(breakdown.runs)} · ${s.runsPct.toFixed(1)}%`,
+                },
+                {
+                  label: "Floor",
+                  value: `${fmt(breakdown.floor)} · ${s.floorPct.toFixed(1)}%`,
+                },
+              ]}
+            />
+          </DetailSection>
 
           <p className="ctx-note">
             The floor is the system prompt, tool schemas, project rules, memories and the
