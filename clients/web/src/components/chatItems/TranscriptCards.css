@@ -1,0 +1,221 @@
+/* The transcript cards — a compaction, a loop pass, a shell command —
+   are one family: a quiet surface, one header row that says what it is
+   and how it went, and a body behind the row's chevron. The state is a
+   chip; the hue is in the chip, never a wall of colour.
+
+   Component-local, so ``theme.css`` (which other branches own) is left
+   alone. Every rule here carries the card's own classes, so it wins on
+   specificity rather than on the order the two files happen to be
+   bundled in. */
+
+.compact-card.xcard,
+.loop-iteration.xcard,
+.shell-output.xcard {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border-soft, #3d3d39);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg-surface, #30302e) 55%, var(--bg, #262624));
+  color: var(--fg-muted, #b8b5ad);
+  font-family: var(--font-ui);
+  font-size: var(--text-md);
+  max-height: none;
+  overflow: hidden;
+}
+
+/* ── The header row ── */
+
+.xcard .xcard-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 34px;
+  padding: var(--space-4) var(--space-6);
+  border: 0;
+  background: transparent;
+  color: var(--fg-muted, #b8b5ad);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+}
+
+.xcard .xcard-head:hover {
+  color: var(--fg, #f0efea);
+}
+
+.xcard .xcard-head:focus-visible {
+  outline: 2px solid var(--accent, #ee6138);
+  outline-offset: -2px;
+}
+
+/* A card with nothing to open: the row is still a row, but it is not
+   a button any more. */
+.xcard .xcard-head--static {
+  cursor: default;
+}
+
+.xcard .xcard-head--static:hover {
+  color: var(--fg-muted, #b8b5ad);
+}
+
+.xcard .xcard-kind {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--fg-faint, #a5a49e);
+}
+
+.xcard .xcard-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg, #f0efea);
+  font-size: var(--text-md);
+}
+
+.xcard .xcard-command {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.xcard .xcard-chevron {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--fg-faint, #a5a49e);
+}
+
+/* The state: a chip on a wash of its hue. */
+.xcard .xcard-chip {
+  display: inline-block;
+  flex-shrink: 0;
+  max-width: 45%;
+  height: 22px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--xcard-hue) 14%, transparent);
+  color: color-mix(in srgb, var(--xcard-hue) 88%, var(--fg, #f0efea));
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.xcard .xcard-chip--ok {
+  --xcard-hue: var(--success, #4cb05c);
+}
+
+.xcard .xcard-chip--fail {
+  --xcard-hue: var(--danger, #ef6a5a);
+}
+
+.xcard .xcard-chip--live {
+  --xcard-hue: var(--accent, #ee6138);
+}
+
+.xcard .xcard-chip--quiet {
+  --xcard-hue: var(--fg-faint, #a5a49e);
+}
+
+/* ── The body ── */
+
+.xcard .xcard-body {
+  padding: var(--space-4) var(--space-6) var(--space-5);
+  border-top: 1px solid var(--border-soft, #3d3d39);
+  font-size: var(--text-md);
+  line-height: 1.55;
+  color: var(--fg-muted, #b8b5ad);
+}
+
+/* ``hidden`` needs the rule spelled out: an explicit ``display`` beats
+   the user agent's own one. */
+.xcard .xcard-body[hidden] {
+  display: none;
+}
+
+/* ── A compaction ── */
+
+.compact-card.xcard .compact-card-body {
+  color: var(--fg, #f0efea);
+}
+
+/* ── A loop pass ── */
+
+.loop-iteration.xcard .loop-iteration-body {
+  color: var(--fg, #f0efea);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.xcard .loop-iteration-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--fg-faint, #a5a49e);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.xcard .loop-iteration-toggle:hover {
+  color: var(--fg, #f0efea);
+}
+
+.loop-iteration.xcard .loop-iteration-raw {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border-soft, #3d3d39);
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset, #1f1f1d);
+  color: var(--fg-muted, #b8b5ad);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+/* ── A shell command ── */
+
+/* The command is the header row's label — said once. ``theme.css``
+   paints a ``.prompt-line`` orange, which was the old block's
+   signal; here it is a label like any other: quiet, mono, one line. */
+.shell-output.xcard .xcard-label.prompt-line {
+  color: var(--fg, #f0efea);
+  font-weight: 400;
+}
+
+.shell-output.xcard .xcard-output {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--fg-muted, #b8b5ad);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 260px;
+  overflow-y: auto;
+}

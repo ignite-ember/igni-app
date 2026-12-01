@@ -1,6 +1,9 @@
 import type { StatusUpdate } from "../protocol/messages";
 import { BrandMark } from "./BrandMark";
 import { FirstRunSetup } from "./FirstRunSetup";
+import { CardGrid } from "./page/CardGrid";
+import { EntityCard } from "./page/EntityCard";
+import { HeroChip } from "./page/HeroChip";
 
 /** What the empty chat offers, as the command each card runs. */
 const WELCOME_CAPS: readonly { command: string; desc: string }[] = [
@@ -47,24 +50,32 @@ export function WelcomeScreen({
           {status && !status.model_configured ? (
             <FirstRunSetup onLogin={onLogin} signedInAs={status.cloud_email ?? ""} />
           ) : null}
-          <div className="welcome-caps">
-            {/* Buttons, so a keyboard reaches them. As clickable divs
-                the welcome screen had nothing focusable once a signed-in
-                person was no longer offered "Sign in" (R639), and axe
-                failed its scrollable region (scrollable-region-focusable,
-                R683's spec). */}
+          <CardGrid className="welcome-caps">
+            {/* The app's own card, so the tiles are the ones every other
+                page draws. `onOpen` makes the whole card a button:
+                click, Enter or Space, so a keyboard reaches it. As
+                clickable divs the welcome screen had nothing focusable
+                once a signed-in person was no longer offered "Sign in"
+                (R639), and axe failed its scrollable region
+                (scrollable-region-focusable, R683's spec). No
+                `label`: the card's own words are its name, and an
+                `aria-label` that left them out failed axe's
+                label-content-name-mismatch. */}
             {WELCOME_CAPS.map(({ command, desc }) => (
-              <button
-                type="button"
+              <EntityCard
                 key={command}
                 className="welcome-cap"
-                onClick={() => onCommand(command)}
-              >
-                <code>{command}</code>
-                <span>{desc}</span>
-              </button>
+                name={command.slice(1)}
+                description={desc}
+                chips={
+                  <HeroChip>
+                    <code>{command}</code>
+                  </HeroChip>
+                }
+                onOpen={() => onCommand(command)}
+              />
             ))}
-          </div>
+          </CardGrid>
           <p className="welcome-hint">
             Enter to send · Shift+Enter newline · / commands · @ files · $ shell
           </p>

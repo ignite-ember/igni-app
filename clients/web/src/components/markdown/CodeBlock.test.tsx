@@ -35,9 +35,9 @@ describe("a code block", () => {
   it("copies as the kit's bare icon, named for what it copies", () => {
     const { container } = render(<CodeBlock>{"const a = 1;"}</CodeBlock>);
     const copy = screen.getByRole("button", { name: "Copy code" });
-    expect(copy.className).toBe("button button--icon button--sm");
-    expect(copy.closest(".code-block-controls")).toBeTruthy();
-    expect(container.querySelector(".code-block-controls pre")).toBeNull();
+    expect(copy.className).toBe("button button--icon button--sm code-block-copy");
+    expect(copy.closest(".code-block-tools")).toBeTruthy();
+    expect(container.querySelector(".code-block-tools pre")).toBeNull();
   });
 
   it("copies the code the block shows", async () => {
@@ -58,7 +58,7 @@ describe("a code block", () => {
     stubScrollHeight(400);
     render(<CodeBlock>{"tall"}</CodeBlock>);
     const expand = await screen.findByRole("button", { name: "Expand code" });
-    expect(expand.className).toBe("button button--icon button--sm");
+    expect(expand.className).toBe("button button--icon button--sm code-block-toggle");
     expect(expand.getAttribute("aria-expanded")).toBe("false");
     expect(expand.getAttribute("title")).toBe("Expand code");
     fireEvent.click(expand);
@@ -71,7 +71,7 @@ describe("a code block", () => {
     stubScrollHeight(400);
     const { container } = render(<CodeBlock>{"tall"}</CodeBlock>);
     const controls = await screen.findByRole("button", { name: "Copy code" });
-    expect(controls.parentElement?.className).toBe("code-block-controls");
-    expect(container.querySelectorAll(".code-block-controls button")).toHaveLength(2);
+    expect(controls.parentElement?.className).toBe("code-block-tools");
+    expect(container.querySelectorAll(".code-block-tools button")).toHaveLength(2);
   });
 });

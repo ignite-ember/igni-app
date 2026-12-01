@@ -45,6 +45,7 @@ export function HitlDialog({
   onResolve,
   currentMode = "",
   onAcceptEditsThisRun,
+  projectDir,
 }: {
   requirements: HITLRequest[];
   onResolve: (decisions: HITLDecision[]) => void;
@@ -58,6 +59,9 @@ export function HitlDialog({
    *  matches the user's mental model of "accept edits FOR THIS
    *  TASK", not "permanently lower the gate". */
   onAcceptEditsThisRun?: () => void;
+  /** The folder this session is locked to — the folder a shell
+   *  command would run in, when the call does not name one. */
+  projectDir?: string;
 }) {
   const [index, setIndex] = useState(0);
   const [decisions, setDecisions] = useState<HITLDecision[]>([]);
@@ -179,7 +183,7 @@ export function HitlDialog({
         ) : (
           req.details && <div className="dialog-sub">{req.details}</div>
         )}
-        <HitlArgsView args={req.tool_args} />
+        <HitlArgsView args={req.tool_args} cwd={projectDir} />
         {/* Action rows are indented to align with col-2 of the
             ``.hitl-args`` grid above — that's where the args' value
             "rectangles" (file pill, diff old/new, command block)

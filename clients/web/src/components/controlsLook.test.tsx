@@ -109,7 +109,8 @@ describe("a code block's controls", () => {
   });
 
   it("puts the controls over the surface's corner, in one row", () => {
-    const body = rule(".code-block-controls")!;
+    const own = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "markdown", "CodeBlock.css"), "utf8");
+    const body = own.match(/\.code-block-wrap \.code-block-tools\s*\{([^}]*)\}/)![1];
     expect(body).toMatch(/position:\s*absolute/);
     expect(body).toMatch(/display:\s*flex/);
     expect(body).toMatch(/right:/);

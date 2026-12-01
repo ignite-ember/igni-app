@@ -1,0 +1,163 @@
+/* The plan card: one quiet surface — the plan's title and its state in
+   the header row, the plan's own text, and the checklist it ticks off.
+
+   Component-local, so ``theme.css`` (which other branches own) is left
+   alone. Every rule here carries the card's own classes, so it wins on
+   specificity rather than on the order the two files happen to be
+   bundled in. */
+
+.plan-card.plan-panel {
+  /* The state's hue: the glyph's wash and the chip's. The card's own
+     surface stays quiet whichever way the plan was decided. */
+  --plan-hue: var(--accent, #ee6138);
+  --plan-ink: var(--accent-orange-text, #f5a088);
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-7);
+  border: 1px solid var(--border-soft, #3d3d39);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg-surface, #30302e) 55%, var(--bg, #262624));
+  font-size: var(--text-md);
+}
+
+.plan-card.plan-panel--approved {
+  --plan-hue: var(--success, #4cb05c);
+  --plan-ink: var(--accent-green-text, #7cc57f);
+}
+
+.plan-card.plan-panel--dismissed {
+  --plan-hue: var(--fg-faint, #a5a49e);
+  --plan-ink: var(--fg-muted, #b8b5ad);
+  opacity: 1;
+}
+
+/* ── The header row ── */
+
+.plan-card.plan-panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 22px;
+}
+
+.plan-card .plan-panel-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--plan-hue) 12%, transparent);
+  color: var(--plan-ink);
+}
+
+.plan-card .plan-panel-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg, #f0efea);
+  font-size: var(--text-md);
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* The state: a chip, not a coloured slab. */
+.plan-card .plan-panel-chip {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 22px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--plan-hue) 12%, transparent);
+  color: var(--plan-ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ── The plan's own text ── */
+
+.plan-card .plan-panel-body {
+  font-size: var(--text-md);
+  line-height: 1.55;
+  color: var(--fg, #f0efea);
+}
+
+/* ── The checklist ── */
+
+.plan-card.plan-panel .plan-card-tasks {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-5) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border-top: 1px solid var(--border-soft, #3d3d39);
+}
+
+.plan-card.plan-panel .plan-card-task {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--fg-muted, #b8b5ad);
+}
+
+/* Each step carries its own mark: a tick, a dot, an empty ring. */
+.plan-card.plan-panel .plan-card-task-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 3px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+}
+
+.plan-card.plan-panel .plan-card-task--pending .plan-card-task-marker {
+  border: 1px solid var(--border, #4a4a45);
+  color: var(--fg-faint, #a5a49e);
+}
+
+.plan-card.plan-panel .plan-card-task--in_progress .plan-card-task-marker {
+  background: color-mix(in srgb, var(--accent, #ee6138) 18%, transparent);
+  color: var(--accent-orange-text, #f5a088);
+}
+
+.plan-card.plan-panel .plan-card-task--completed .plan-card-task-marker {
+  background: color-mix(in srgb, var(--success, #4cb05c) 18%, transparent);
+  color: var(--accent-green-text, #7cc57f);
+}
+
+/* The tick says the step is done; the words need no strike-through. */
+.plan-card.plan-panel .plan-card-task--completed .plan-card-task-text {
+  text-decoration: none;
+  color: var(--fg-faint, #a5a49e);
+}
+
+/* ── The decisions ── */
+
+.plan-card.plan-panel .plan-card-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.plan-card.plan-panel .plan-card-hint {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--fg-faint, #a5a49e);
+}

@@ -128,7 +128,7 @@ export function TerminalPane({
                   {exited && <span className="terminal-tab-exited"> exited</span>}
                 </button>
                 <button
-                  className="files-tab-close kb-icon-btn"
+                  className="files-tab-close"
                   title="Close"
                   aria-label={`Close terminal ${tab.label}`}
                   onClick={() => terminals.closeTab(tab.key)}
@@ -140,7 +140,7 @@ export function TerminalPane({
           })}
         </div>
         <button
-          className="files-dock-expand kb-icon-btn"
+          className="files-dock-expand"
           title="New terminal (⌃⇧`)"
           aria-label="New terminal"
           onClick={() => terminals.newTab()}
@@ -148,7 +148,7 @@ export function TerminalPane({
           <span className="terminal-plus" aria-hidden="true">+</span>
         </button>
         <button
-          className="files-dock-expand kb-icon-btn"
+          className="files-dock-expand"
           title={maximized ? "Exit full screen" : "Full screen"}
           aria-label={maximized ? "Exit full screen" : "Full screen"}
           aria-pressed={maximized}
@@ -156,7 +156,7 @@ export function TerminalPane({
         >
           <ExpandIcon size={14} full={maximized} />
         </button>
-        <button className="files-dock-close kb-icon-btn" title="Hide terminal" aria-label="Hide terminal" onClick={onClose}>
+        <button className="files-dock-close" title="Hide terminal" aria-label="Hide terminal" onClick={onClose}>
           <CloseIcon size={14} />
         </button>
       </div>

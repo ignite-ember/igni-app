@@ -1,8 +1,10 @@
 /** The transcript rows that are one line of text. */
 
 import { CopyButton } from "../CopyButton";
+import { CategoryIcon } from "../Icons";
 import { formatStats } from "../statsLine";
 import type { ItemRendererProps } from "./handlers";
+import "./SimpleItems.css";
 
 export function AgentLine({ item }: ItemRendererProps<"agent">) {
   return <div className="agent-dispatch">{item.text}</div>;
@@ -12,8 +14,17 @@ export function InfoLine({ item }: ItemRendererProps<"info">) {
   return <div className="msg-info">{item.text}</div>;
 }
 
+/** A failure, softly: the mark that says it went wrong and the words
+ *  that say what. No wall of red — the hue is in the mark. */
 export function ErrorLine({ item }: ItemRendererProps<"error">) {
-  return <div className="msg-error">{item.text}</div>;
+  return (
+    <div className="msg-error error-line">
+      <span className="error-line-glyph" aria-hidden="true">
+        <CategoryIcon category="failed" size={12} />
+      </span>
+      <span className="error-line-text">{item.text}</span>
+    </div>
+  );
 }
 
 /** A legacy item: attached files render as pills inside the user bubble. */

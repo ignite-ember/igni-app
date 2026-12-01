@@ -184,7 +184,7 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     disclosure: ["open"],
   },
   "components/chatItems/TranscriptCards.tsx": {
-    disclosure: ["expanded", "open"],
+    disclosure: ["compactOpen", "loopOpen", "rawOpen", "shellOpen", "thinkingOpen"],
   },
   "components/chatItems/UserMessage.tsx": {
     menu: ["confirmingDelete"],
