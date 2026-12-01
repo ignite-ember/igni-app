@@ -1920,63 +1920,16 @@ button {
 
 .welcome-caps {
   margin: 28px auto 0;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-5);
   text-align: left;
 }
 
-.welcome-cap {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 11px 13px;
-  border: 1px solid var(--border-soft, #3d3d39);
-  border-radius: 12px;
-  background: var(--bg-surface, #30302e);
-  cursor: pointer;
-  transition: border-color 0.12s ease, background 0.12s ease, transform 0.12s ease;
-  /* A <button>: drawn as the card it was as a <div>. */
-  margin: 0;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  appearance: none;
-}
-
-.welcome-cap:focus-visible {
-  outline: 2px solid var(--accent-orange-text, #f5a088);
-  outline-offset: 2px;
-}
-
-.welcome-cap:hover {
-  background: var(--bg-raised, #3a3a37);
-  border-color: var(--fg-faint, #a5a49e);
-  transform: translateY(-1px);
-}
-
+/* The command rides in the card's chip row: it keeps its mono look,
+   but the accent hue it carried meant nothing beside the card's own
+   text. */
 .welcome-cap code {
+  font-family: var(--font-mono);
+  font-size: inherit;
   font-weight: 600;
-  font-size: var(--text-sm);
-  color: var(--accent-orange-text, #f5a088);
-}
-
-.welcome-cap span {
-  font-size: var(--text-sm);
-  color: var(--fg-muted, #b8b5ad);
-  line-height: 1.45;
-}
-
-@media (max-width: 900px) {
-  .welcome-caps {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-@media (max-width: 540px) {
-  .welcome-caps {
-    grid-template-columns: 1fr;
-  }
 }
 
 .msg-user {
@@ -8965,14 +8918,6 @@ button.activity-file-chip:focus-visible {
   width: 100%;
 }
 
-/* Toolbar uses align-items: stretch; the panel-input drives height.
-   The icon button has a fixed 23×23
-   default — bump it to match so the gear sits flush with Refresh. */
-.plugins-toolbar .kb-icon-btn {
-  width: 31px;
-  height: 31px;
-}
-
 /* When the toolbar is rendered via Drawer's non-scrolling slot,
    it provides its own padding/border and the margin is redundant. */
 .drawer-toolbar .plugins-toolbar {
@@ -9881,33 +9826,6 @@ button.activity-file-chip:focus-visible {
 
 .kb-toolbar .panel-input {
   flex: 1;
-}
-
-.kb-icon-btn {
-  appearance: none;
-  background: transparent;
-  border: 1px solid var(--border-soft, #3d3d39);
-  color: var(--fg-muted, #b8b5ad);
-  width: 23px;
-  height: 23px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  cursor: pointer;
-  transition: border-color 0.12s, color 0.12s, background 0.12s;
-}
-
-.kb-icon-btn:hover:not(:disabled) {
-  color: var(--fg, #f0efea);
-  border-color: var(--border, #4a4a45);
-  background: var(--bg-raised, #3a3a37);
-}
-
-.kb-icon-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
 }
 
 .kb-chip-close {
@@ -12258,16 +12176,25 @@ button.activity-file-chip:focus-visible {
   color: inherit;
   cursor: pointer;
 }
-.files-tab-close.kb-icon-btn {
+.files-tab .files-tab-close {
+  appearance: none;
+  background: transparent;
   border: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
   width: 18px;
   height: 18px;
-  border-radius: 5px;
+  border-radius: var(--radius-circle);
   color: var(--fg-faint, #a5a49e);
   opacity: 0.55;
 }
-.files-tab:hover .files-tab-close.kb-icon-btn,
-.files-tab-close.kb-icon-btn:hover {
+.files-tab:hover .files-tab-close {
+  opacity: 1;
+}
+.files-tab-close:hover {
   opacity: 1;
   background: var(--bg-raised, #3a3a37);
 }
@@ -12301,20 +12228,6 @@ button.activity-file-chip:focus-visible {
   background: var(--border-soft, #3d3d39);
   margin: 0 3px;
 }
-.files-subhead .kb-icon-btn {
-  border: none;
-  width: 27px;
-  height: 27px;
-  border-radius: 7px;
-  color: var(--fg-faint, #a5a49e);
-}
-.files-subhead .kb-icon-btn:hover:not(:disabled),
-.files-subhead .kb-icon-btn.is-on {
-  border: none;
-  color: var(--fg, #f0efea);
-  background: var(--bg-surface, #30302e);
-}
-
 /* The overflow menu. */
 .files-menu-anchor { position: relative; display: inline-flex; }
 .files-menu-scrim { position: fixed; inset: 0; z-index: 40; }
@@ -12422,13 +12335,21 @@ button.activity-file-chip:focus-visible {
   font-size: var(--text-md);
 }
 .files-search-input::placeholder { color: var(--fg-faint, #a5a49e); }
-.files-search-clear.kb-icon-btn {
+.files-search-clear {
+  appearance: none;
+  background: transparent;
   border: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
   width: 20px;
   height: 20px;
+  border-radius: var(--radius-circle);
   color: var(--fg-faint, #a5a49e);
 }
-.files-search-clear.kb-icon-btn:hover { background: var(--bg-raised, #3a3a37); color: var(--fg, #f0efea); }
+.files-search-clear:hover { background: var(--bg-raised, #3a3a37); color: var(--fg, #f0efea); }
 .files-nav-list {
   flex: 1;
   min-height: 0;
@@ -12510,17 +12431,6 @@ button.activity-file-chip:focus-visible {
   min-width: 0;
   padding: 0;
   border-bottom: none;
-}
-.files-dock-close.kb-icon-btn {
-  flex: 0 0 auto;
-  border: none;
-  margin-bottom: 6px;
-  color: var(--fg-faint, #a5a49e);
-}
-.files-dock-close.kb-icon-btn:hover {
-  border: none;
-  color: var(--fg, #f0efea);
-  background: var(--bg-surface, #30302e);
 }
 .files-viewer-wrap {
   order: 2;
@@ -12706,16 +12616,25 @@ button.activity-file-chip:focus-visible {
   width: auto;
   border-left: none;
 }
-.files-dock-expand.kb-icon-btn,
-.files-dock-close.kb-icon-btn {
-  flex: 0 0 auto;
+.files-dock-expand,
+.files-dock-close {
+  appearance: none;
+  background: transparent;
   border: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  width: 23px;
+  height: 23px;
+  border-radius: var(--radius-circle);
+  flex: 0 0 auto;
   margin-bottom: 6px;
   color: var(--fg-faint, #a5a49e);
 }
-.files-dock-expand.kb-icon-btn:hover,
-.files-dock-close.kb-icon-btn:hover {
-  border: none;
+.files-dock-expand:hover,
+.files-dock-close:hover {
   color: var(--fg, #f0efea);
   background: var(--bg-surface, #30302e);
 }
@@ -12826,18 +12745,6 @@ button.activity-file-chip:focus-visible {
   text-align: left;
 }
 .files-md-body th { background: var(--bg-surface, #30302e); font-weight: 600; }
-
-/* The Source / Preview toggle, shown for a markdown file. */
-.files-md-toggle {
-  border: 1px solid var(--border-soft, #3d3d39);
-  background: transparent;
-  color: var(--fg-muted, #b8b5ad);
-  font-size: var(--text-xs);
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-}
-.files-md-toggle:hover { color: var(--fg, #f0efea); border-color: var(--border, #4a4a45); background: var(--bg-surface, #30302e); }
 
 /* The card for a file the text viewer cannot show (PDF, image, binary). */
 .files-unsupported {
