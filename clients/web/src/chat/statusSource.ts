@@ -26,6 +26,18 @@ export type SessionListFetch = { ok: true; sessions: SessionEntry[] } | Failure;
 /** ``count_context_tokens``: only whether it ran. */
 export type TokenRecount = { ok: true } | Failure;
 
+/** ``set_time_zone``: the zone the backend now reads new tasks in. */
+export type TimeZoneReport = { ok: true; timeZone: string } | Failure;
+
+/** The person's IANA zone, as this browser knows it; empty when unknown. */
+export function personTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  } catch {
+    return "";
+  }
+}
+
 /** Who is signed in on this computer: the status fields that name the
  *  account. On the desktop's cloud side they are this computer's, not
  *  the VM's: the VM's igni runs on its own credential and names nobody
@@ -91,6 +103,20 @@ export class StatusSource {
   async recountTokens(): Promise<TokenRecount> {
     const r = await this.call("count_context_tokens", () => undefined);
     return r.ok ? { ok: true } : r;
+  }
+
+  /** Tells the backend the person's zone, so the tasks ``/schedule`` and
+   *  the agent make run by the person's clock. A backend that predates
+   *  the call answers with a failure, which changes nothing. */
+  async reportTimeZone(zone: string = personTimeZone()): Promise<TimeZoneReport> {
+    if (!zone) return { ok: false, reason: "no time zone known" };
+    try {
+      const raw = await this.client.rpc<unknown>("set_time_zone", { time_zone: zone });
+      const named = (raw as { time_zone?: unknown } | null)?.time_zone;
+      return { ok: true, timeZone: typeof named === "string" ? named : zone };
+    } catch (e) {
+      return { ok: false, reason: String(e) };
+    }
   }
 
   /** The one place a rejection becomes a result; ``read`` runs inside

@@ -14,9 +14,11 @@ import { PageHeaderControls } from "../page/PageHeaderControls";
 import { PageLoading } from "../page/PageLoading";
 import { PageTabs } from "../page/PageTabs";
 import { TaskDetail } from "./schedule/TaskDetail";
+import { modeLabel } from "./schedule/runView";
 import {
   COMPARE,
   FILTERS,
+  dueOf,
   SORTS,
   formatWhen,
   isLive,
@@ -47,13 +49,18 @@ function TaskCard({ task, onOpen, onCancel }: { task: ScheduledTask; onOpen: () 
           </CardAction>
         )
       }
-      chips={<HeroChip>{status}</HeroChip>}
+      chips={
+        <>
+          <HeroChip>{status}</HeroChip>
+          {task.permission_mode && <HeroChip title="Run mode">{modeLabel(task.permission_mode)}</HeroChip>}
+        </>
+      }
       footer={
         <>
           {task.recurrence && <span className="entity-meta">{task.recurrence}</span>}
-          {task.scheduled_at && (
+          {dueOf(task) && (
             <span className="entity-meta">
-              {whenLabel(status)} {formatWhen(task.scheduled_at)}
+              {whenLabel(status)} {formatWhen(dueOf(task))}
             </span>
           )}
           {task.id && <span className="entity-meta">{task.id}</span>}
@@ -66,9 +73,12 @@ function TaskCard({ task, onOpen, onCancel }: { task: ScheduledTask; onOpen: () 
 export function SchedulePanel({
   client,
   onClose,
+  onOpenRun = () => {},
 }: {
   client: IgniClient;
   onClose: () => void;
+  /** Leaves the page for a run's chat. */
+  onOpenRun?: (sessionId: string) => void;
 }) {
   const [tasks, setTasks] = useState<ScheduledTask[] | null>(null);
   const [filter, setFilter] = useState<FilterKey>("active");
@@ -167,7 +177,13 @@ export function SchedulePanel({
     >
       <div ref={anchor} className="tasks-page">
         {current ? (
-          <TaskDetail task={current} client={client} onCancel={() => cancel(current)} />
+          <TaskDetail
+            task={current}
+            client={client}
+            onCancel={() => cancel(current)}
+            onChanged={refresh}
+            onOpenRun={onOpenRun}
+          />
         ) : (
           <>
             {tasks === null && <PageLoading />}

@@ -112,5 +112,17 @@ describe("ShellActions", () => {
     expect(deps.navigator.closePages).toHaveBeenCalledTimes(3);
     expect(services.close).toBe(deps.navigator.closePages);
     expect(services.maxContext).toBe(1000);
+    services.openChat("run-1");
+    expect(deps.navigator.closePages).toHaveBeenCalledTimes(4);
+    expect(deps.controller.sessions.pick).toHaveBeenCalledWith("run-1");
+  });
+
+  it("opens a chat from a notification in place of the open page", () => {
+    const { deps, actions } = setup();
+    actions.openChat("run-1");
+    expect(deps.navigator.closePages).toHaveBeenCalledTimes(1);
+    expect(deps.controller.sessions.pick).toHaveBeenCalledWith("run-1");
+    actions.pickSession("c-2");
+    expect(deps.navigator.closePages).toHaveBeenCalledTimes(1);
   });
 });

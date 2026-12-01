@@ -61,6 +61,20 @@ describe("PushChannelRouter", () => {
     });
   });
 
+  it("lists the sessions again only for a run with a chat of its own", () => {
+    const { deps, route } = harness();
+    route("scheduler_completed", { description: "d", result: "r", task_id: "t" });
+    expect(deps.refreshSessions).not.toHaveBeenCalled();
+    route("scheduler_started", { description: "nightly sync", task_id: "t", session_id: "run-1", run_id: "r1" });
+    expect(deps.refreshSessions).toHaveBeenCalledOnce();
+    expect(deps.notifier.notify).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: "Scheduled run started",
+        target: { kind: "session", label: "nightly sync", params: { session_id: "run-1" } },
+      }),
+    );
+  });
+
   it("opens an external link only for this window", () => {
     const { deps, route } = harness();
     route("open_external", { window: "w2", url: "https://a.example" });

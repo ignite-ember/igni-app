@@ -1,13 +1,14 @@
 /**
  * What a bound window asks its session for, in order: a fresh token
  * count, then its status and sessions, then the command catalog, then a
- * silent update check.
+ * silent update check. Alongside, it tells the backend the person's time
+ * zone.
  */
 
 import type { StatusSource } from "./statusSource";
 
 export interface SessionStartupDeps {
-  source: Pick<StatusSource, "recountTokens">;
+  source: Pick<StatusSource, "recountTokens" | "reportTimeZone">;
   refreshStatus: () => Promise<void>;
   refreshSessions: () => Promise<void>;
   loadCatalog: () => Promise<void>;
@@ -27,6 +28,7 @@ export class SessionStartup {
    */
   run = async (): Promise<void> => {
     const { source, refreshStatus, refreshSessions, loadCatalog, checkUpdate } = this.deps;
+    void source.reportTimeZone();
     await source.recountTokens();
     void refreshStatus();
     void refreshSessions();

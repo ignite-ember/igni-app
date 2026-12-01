@@ -22,7 +22,7 @@ describe("the header's status chips", () => {
   for (const selector of [".chip-status", ".header-status-chips > .btn"]) {
     it(`outline ${selector}`, () => {
       const decls = rule(selector);
-      expect(decls).toMatch(/border:\s*1px solid var\(--border-soft\)/);
+      expect(decls).toMatch(/border:\s*1px solid var\(--border-soft(?:,\s*[^)]*)?\)/);
       expect(decls).not.toMatch(/border-color:\s*transparent/);
     });
   }

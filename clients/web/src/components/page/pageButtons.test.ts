@@ -78,8 +78,8 @@ describe("the stylesheet draws one button and one card", () => {
 
   it("primary is the page's inverse fill, with no gradient and no border", () => {
     const primary = body(".button.button--primary");
-    expect(primary).toMatch(/background:\s*var\(--fg\)/);
-    expect(primary).toMatch(/color:\s*var\(--bg\)/);
+    expect(primary).toMatch(/background:\s*var\(--fg(?:,\s*[^)]*)?\)/);
+    expect(primary).toMatch(/color:\s*var\(--bg(?:,\s*[^)]*)?\)/);
     const base = body(".button");
     expect(base).toMatch(/border:\s*none/);
     expect(base).toMatch(/border-radius:\s*10px/);

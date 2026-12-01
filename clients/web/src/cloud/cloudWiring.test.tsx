@@ -97,7 +97,7 @@ describe("the account menu", () => {
 describe("the account chip right after a switch to the cloud", () => {
   // R691 G: the VM's igni names nobody (its status has no address), and
   // this computer's account-only backend answers a few seconds after the
-  // switch. For those seconds the chip said "Log in" to a person who was
+  // switch. For those seconds the chip said "Sign in to igni" to a person who was
   // signed in all along. The chip is the account menu's, which sits at
   // the foot of the sidebar; rendering it directly is what these go by.
   function header(status: unknown, auth: "unknown" | "signed-in" | "signed-out") {
@@ -125,7 +125,7 @@ describe("the account chip right after a switch to the cloud", () => {
 
     const { rerender } = render(header(result.current.status, result.current.auth));
     expect(result.current.auth).toBe("unknown");
-    expect(screen.queryByText("Log in")).toBeNull();
+    expect(screen.queryByText("Sign in to igni")).toBeNull();
     expect(screen.getByRole("button", { name: "Account" }).getAttribute("aria-busy")).toBe("true");
 
     await act(async () => {
@@ -134,31 +134,31 @@ describe("the account chip right after a switch to the cloud", () => {
     });
     rerender(header(result.current.status, result.current.auth));
     expect(screen.getByRole("button", { name: /ada@acme\.example/ })).toBeTruthy();
-    expect(screen.queryByText("Log in")).toBeNull();
+    expect(screen.queryByText("Sign in to igni")).toBeNull();
   });
 
-  it("stays neutral, not Log in, while this computer cannot be asked yet", async () => {
+  it("stays neutral, not the sign-in action, while this computer cannot be asked yet", async () => {
     const vm = { rpc: vi.fn(async (m: string) => (m === "get_status" ? { cloud_email: "" } : null)) };
     const source = new StatusSource(vm as never, () => Promise.reject(new Error("account backend starting")));
     const { result } = renderHook(() => useShellStatus(source, { write: vi.fn() } as never));
     await act(() => result.current.refreshStatus());
     render(header(result.current.status, result.current.auth));
-    expect(screen.queryByText("Log in")).toBeNull();
+    expect(screen.queryByText("Sign in to igni")).toBeNull();
     expect(screen.getByRole("button", { name: "Account" })).toBeTruthy();
   });
 
-  it("still offers Log in once this computer says nobody is signed in", async () => {
+  it("still offers Sign in to igni once this computer says nobody is signed in", async () => {
     const vm = { rpc: vi.fn(async (m: string) => (m === "get_status" ? { cloud_email: "" } : null)) };
     const source = new StatusSource(vm as never, async () => ({ cloud_email: "", cloud_connected: false }));
     const { result } = renderHook(() => useShellStatus(source, { write: vi.fn() } as never));
     await act(() => result.current.refreshStatus());
     render(header(result.current.status, result.current.auth));
-    expect(screen.getByText("Log in")).toBeTruthy();
+    expect(screen.getByText("Sign in to igni")).toBeTruthy();
   });
 
   it("goes by the status alone where the window's own backend names the account", () => {
     render(header({ cloud_email: "" }, "signed-out"));
-    expect(screen.getByText("Log in")).toBeTruthy();
+    expect(screen.getByText("Sign in to igni")).toBeTruthy();
   });
 });
 

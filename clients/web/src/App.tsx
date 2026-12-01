@@ -9,6 +9,8 @@ import { useObserver } from "./chat/useObserver";
 import { useRunPhase, useSessionActive } from "./chat/useRunPhase";
 import { useSessionBinding } from "./chat/useSessionBinding";
 import { useSessionStates } from "./chat/sessionStates";
+import { useScheduledRunIndex } from "./chat/scheduledRunIndex";
+import { useRunApprovalNotices } from "./chat/runApprovalNotices";
 import { useBotAvatarLook } from "./chat/botAvatarLook";
 import { useChatPorts, useSessionStartup, useShellHandlers } from "./chat/useShellCollaborators";
 import { useShellStatus, useStatusPoll } from "./chat/useShellStatus";
@@ -109,6 +111,9 @@ export default function App() {
   // Stop and Escape follow every run the backend says the chat has going.
   const sessionActive = useSessionActive(run.controls, sessionStates, sessionId);
   const avatarLook = useBotAvatarLook(run.runPhase, sessionStates, sessionId);
+  // Scheduled runs: how each ended, and a "Needs you" when one pauses.
+  const runIndex = useScheduledRunIndex(client, connected, sessions);
+  useRunApprovalNotices(notifier, sessions, sessionStates, sessionId);
 
   const { groupName, groupMark } = useGroupBranding(status?.theme);
 
@@ -207,6 +212,7 @@ export default function App() {
         sessions={sessions}
         states={sessionStates}
         avatar={avatarLook}
+        runs={runIndex}
         currentId={sessionId}
         contributions={contributions}
         notificationCounts={notificationCounts}
@@ -359,7 +365,7 @@ export default function App() {
         approvals={hitl.pending}
         pendingUpdate={updateCheck.pendingUpdate}
         onOpen={navigator.openPage}
-        onOpenChat={actions.pickSession}
+        onOpenChat={actions.openChat}
         onShowUpdate={updateCheck.showUpdate}
         onPickFolder={actions.attachFolder}
         onCountsChanged={setNotificationCounts}
