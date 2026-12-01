@@ -1,6 +1,6 @@
 /** A button that copies text and shows a tick for a moment after. */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { CopiedCheckIcon, CopyIcon } from "./Icons";
 import { Button } from "./page/Button";
@@ -11,12 +11,24 @@ const COPIED_TICK_MS = 1300;
  *  clipboard leaves it false and says nothing. */
 export function useCopiedFlag(): [boolean, (text: string) => void] {
   const [copied, setCopied] = useState(false);
+  const tick = useRef<number | undefined>(undefined);
+  const mounted = useRef(true);
+  // The tick's timer dies with the button, so it never sets state on an unmounted one.
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      window.clearTimeout(tick.current);
+    };
+  }, []);
   const copy = (text: string) => {
     void (async () => {
       try {
         await navigator.clipboard.writeText(text);
+        if (!mounted.current) return;
         setCopied(true);
-        window.setTimeout(() => setCopied(false), COPIED_TICK_MS);
+        window.clearTimeout(tick.current);
+        tick.current = window.setTimeout(() => setCopied(false), COPIED_TICK_MS);
       } catch {
         /* clipboard blocked: silent */
       }

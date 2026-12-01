@@ -7,6 +7,7 @@
  *     concrete target it copies ("Copy code", "Copy response").
  *   • It copies the text it is given, read at click time, and shows a
  *     tick for a moment, saying "Copied" while it does.
+ *   • Its tick's timer dies with it, so nothing runs after it unmounts.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -64,5 +65,30 @@ describe("the copy button", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Copy code" })).toBeTruthy());
     expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
+  });
+  it("leaves no timer behind when it unmounts while the tick shows", async () => {
+    stubClipboard();
+    const { unmount } = render(<CopyButton text="x" idleLabel="Copy code" />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
+    await screen.findByRole("button", { name: "Copied" });
+    const clear = vi.spyOn(window, "clearTimeout");
+    unmount();
+    expect(clear).toHaveBeenCalled();
+    clear.mockRestore();
+  });
+
+  it("sets nothing when the copy lands after it has unmounted", async () => {
+    let land: () => void = () => {};
+    const writeText = vi.fn(() => new Promise<void>((resolve) => { land = resolve; }));
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    const setTimer = vi.spyOn(window, "setTimeout");
+    const { unmount } = render(<CopyButton text="x" idleLabel="Copy code" />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
+    unmount();
+    const before = setTimer.mock.calls.length;
+    land();
+    await Promise.resolve(); await Promise.resolve();
+    expect(setTimer.mock.calls.length).toBe(before);
+    setTimer.mockRestore();
   });
 });
