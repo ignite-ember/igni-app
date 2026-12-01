@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { ActivityDemo } from "./dev/ActivityDemo";
+import { AgentsDemo } from "./dev/AgentsDemo";
 import { AttachmentsDemo } from "./dev/AttachmentsDemo";
 import { ChatScrollDemo } from "./dev/ChatScrollDemo";
 import { CloudSwitchDemo } from "./dev/CloudSwitchDemo";
@@ -68,6 +69,11 @@ document.documentElement.dataset.host = host.kind;
 //   ?demo=gallery        — every component the app uses today, on one
 //                          page with a table of contents — see
 //                          ``dev/ComponentGallery.tsx``.
+//   ?demo=agents        — the agents page: a panel per source, each a
+//                          row of cards that scrolls sideways, the
+//                          agents made this session, the empty pool
+//                          and an agent's own page — see
+//                          ``dev/AgentsDemo.tsx``.
 //   ?demo=app            — force-load the real app (otherwise
 //                          the dev Tauri shell, which has no
 //                          address bar to type a query into,
@@ -93,6 +99,7 @@ function pickRoot() {
   if (demo === "fade") return <FadeDemo />;
   if (demo === "notifications") return <NotificationsDemo />;
   if (demo === "gallery") return <ComponentGallery />;
+  if (demo === "agents") return <AgentsDemo />;
   return <App />;
 }
 

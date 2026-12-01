@@ -10,10 +10,15 @@
  *     chip rows holding space.
  *   • Header controls appear only when asked for, one menu open at a
  *     time, and a menu is lit when it narrows anything.
+ *   • A tab's count is the same quiet chip a section's count is, and
+ *     it does not change shape from tab to tab.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import * as path from "node:path";
 
 import { CardGrid } from "./CardGrid";
 import { CardGridSkeleton } from "./CardGridSkeleton";
@@ -25,6 +30,11 @@ import { PageLoading } from "./PageLoading";
 import { PageTabs } from "./PageTabs";
 
 afterEach(cleanup);
+
+const CSS = readFileSync(
+  path.join(path.dirname(fileURLToPath(import.meta.url)), "../../theme.css"),
+  "utf8",
+);
 
 describe("EntityCard", () => {
   it("draws the name, initials, description and footer", () => {
@@ -178,10 +188,36 @@ describe("PageTabs", () => {
     );
     const alpha = screen.getByRole("button", { name: /^Alpha/ });
     expect(alpha.className).toContain("active");
+    expect(alpha.querySelector(".page-tab-count")?.textContent).toBe("3");
     expect(screen.getByRole("button", { name: "Beta" }).querySelector(".page-tab-count")).toBeNull();
     expect(screen.getByTestId("controls")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Beta" }));
     expect(onSelect).toHaveBeenCalledWith("b");
+  });
+
+  it("draws the count as the app's quiet chip, in both tab states", () => {
+    const count = CSS.match(/\.page-tab-count\s*\{([^}]*)\}/)![1];
+    expect(count).toMatch(/background:\s*var\(--bg-raised\)/);
+    expect(count).toMatch(/color:\s*var\(--fg\)/);
+    expect(count).toMatch(/font-weight:\s*600/);
+    expect(count).toMatch(/font-size:\s*var\(--text-xs\)/);
+    expect(count).toMatch(/font-variant-numeric:\s*tabular-nums/);
+    // The chip a section's count is, exactly: a tab's count and a
+    // section's count are one chip.
+    const section = CSS.match(/\.detail-section-count\s*\{([^}]*)\}/)![1];
+    for (const declaration of ["background: var(--bg-raised)", "color: var(--fg)", "font-weight: 600", "padding: 0 6px", "border-radius: var(--radius-pill)"]) {
+      expect(count.replace(/\s+/g, " ")).toContain(declaration);
+      expect(section.replace(/\s+/g, " ")).toContain(declaration);
+    }
+    // The active tab is itself drawn on the raised fill, so its count
+    // takes the surface fill: the chip stays one step above whatever it
+    // sits on, and never disappears into the tab behind it.
+    const activeTab = CSS.match(/\.page-tab\.active\s*\{([^}]*)\}/)![1];
+    const activeCount = CSS.match(/\.page-tab\.active \.page-tab-count\s*\{([^}]*)\}/)![1];
+    expect(activeTab).toMatch(/background:\s*var\(--bg-raised\)/);
+    expect(activeCount).toMatch(/background:\s*var\(--bg-surface\)/);
+    // No gradient is left anywhere in the tab strip.
+    expect(CSS.match(/\.page-tab[^{]*\{[^}]*gradient[^}]*\}/)).toBeNull();
   });
 });
 

@@ -5,7 +5,7 @@
  *
  * G: right after a switch to cloud mode, the VM's igni names nobody and
  * this computer's account-only backend has not answered yet; the header
- * said "Log in" for those seconds. H1: a cloud-mode app started while
+ * said "Sign in to igni" for those seconds. H1: a cloud-mode app started while
  * its cloud cannot be reached has no status from the window's socket,
  * and the footer drew no "Cloud · offline" chip for as long as that
  * lasted.
@@ -112,7 +112,7 @@ function openWindow(ws: string) {
 }
 
 describe("the desktop's cloud side, in the whole window", () => {
-  it("never says Log in while this computer has not said who is signed in", async () => {
+  it("never offers the sign-in action while this computer has not said who is signed in", async () => {
     // The VM's igni runs on its own credential and names nobody.
     be = await startFixtureBackend({
       clientId: "vm-1",
@@ -128,13 +128,13 @@ describe("the desktop's cloud side, in the whole window", () => {
     openWindow(be.url);
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Account" }).getAttribute("aria-busy")).toBe("true"));
-    expect(screen.queryByText("Log in")).toBeNull();
+    expect(screen.queryByText("Sign in to igni")).toBeNull();
 
     await act(async () => answer({ cloud_email: "ada@acme.example", cloud_connected: true }));
     // Named from the address — "ada@acme.example" → "Ada" — until the
     // server sends a display name; the address itself is in the menu.
     await waitFor(() => expect(screen.getByRole("button", { name: /Ada/ })).toBeTruthy());
-    expect(screen.queryByText("Log in")).toBeNull();
+    expect(screen.queryByText("Sign in to igni")).toBeNull();
   });
 
   it("shows Cloud · offline while the cloud window has no connection", async () => {
@@ -158,6 +158,6 @@ describe("the desktop's cloud side, in the whole window", () => {
 
     // The side shows read-only in the composer dock now, not in the status line.
     await waitFor(() => expect(document.querySelector(".dock-static")?.textContent).toContain("Cloud · offline"));
-    expect(screen.queryByText("Log in")).toBeNull();
+    expect(screen.queryByText("Sign in to igni")).toBeNull();
   });
 });

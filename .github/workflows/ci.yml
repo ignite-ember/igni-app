@@ -231,6 +231,125 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # The app against a real igni server, over the network.
+  #
+  # Every other browser spec in this repository talks to a backend in
+  # the same process tree: `e2e/fixtures/live-be.ts` spawns igni-core,
+  # and the model it drives is a script in this repository. igni
+  # server's own suite covers the server alone. The path in between —
+  # the app, over a network, signing in to an organisation's server,
+  # and that server routing the model — had never run, and it is the
+  # path a person walks.
+  #
+  # The server is igni-server, started by the server repository's own
+  # script (`tools/app-e2e-stack.sh`), with the journey's stub model
+  # wired in as its inference backend: no model key anywhere, and the
+  # same seam igni server's own free-base journey uses for the same
+  # reason.
+  #
+  # Not in the Playwright container: the server's stack starts
+  # containers of its own (Postgres, Redis), and a job container
+  # cannot. Nothing here compares pixels, so the browser build being
+  # different from the one the visual baselines were made in does not
+  # matter — which is the only reason the `web-e2e` job above needs
+  # that container.
+  web-e2e-live-server:
+    name: Web E2E against a real server
+    # 24.04, not ubuntu-latest: Playwright 1.64 has no browser build
+    # for Ubuntu 26.04 yet. Move with the next Playwright that
+    # supports it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: igni-app
+
+      # The server the app signs in to, and the backend it drives.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ignite-ember/igni-server
+          path: igni-server
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ignite-ember/igni-core
+          path: igni-core
+          persist-credentials: false
+
+      # The SDKs the web client builds from source (tsconfig.json's
+      # `paths` name ../igni-sdk).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ignite-ember/igni-sdk
+          path: igni-sdk
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: igni-app/clients/web/package-lock.json
+
+      - uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4.2.0
+
+      - name: Install the app's dependencies
+        working-directory: igni-app/clients/web
+        run: npm ci
+
+      - name: Install Chromium
+        working-directory: igni-app/clients/web
+        run: npx playwright install --with-deps chromium
+
+      # The backend the app drives. The suite spawns it itself, so its
+      # venv is what has to be there.
+      - name: Install the backend
+        working-directory: igni-core
+        run: uv sync --all-extras
+
+      # The server: its own venv, and the portal it serves the sign-in
+      # page from.
+      - name: Install the server
+        working-directory: igni-server
+        run: uv sync
+
+      - name: Install the portal's dependencies
+        working-directory: igni-server/portal
+        run: npm ci
+
+      # Started here, once, and reused by the fixture (IGNI_LIVE_SERVER):
+      # its timing and failures are this step's, not a test's.
+      - name: Start the server, and the account the app signs in with
+        working-directory: igni-server
+        run: |
+          tools/app-e2e-stack.sh up
+          tools/app-e2e-stack.sh seed
+
+      # IGNI_E2E_REQUIRE_SERVER: a server that is missing here is a broken
+      # job, not a declared skip.
+      - name: The app, against the server
+        working-directory: igni-app/clients/web
+        env:
+          IGNI_E2E_STRICT: "1"
+          IGNI_LIVE_SERVER: "1"
+          IGNI_E2E_REQUIRE_SERVER: "1"
+        run: npx playwright test live-server.spec
+
+      - name: Stop the server
+        if: always()
+        working-directory: igni-server
+        run: tools/app-e2e-stack.sh down
+
+      - name: Upload the server's logs on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-server-logs
+          path: igni-server/tools/app_e2e/run/logs
+          if-no-files-found: ignore
+          retention-days: 7
+
   # Tauri Rust shell: the desktop bridge between the system WebView
   # and the BE process. Most of the code is Tauri framework glue;
   # what's worth testing is the BE-stdout ready-line parser
