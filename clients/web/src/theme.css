@@ -6426,28 +6426,6 @@ button.activity-file-chip:focus-visible {
   font-size: var(--text-md);
 }
 
-/* Shared with ``.page-body``: the nine panels that became pages kept
-   their bodies unchanged, so the row styling has to answer to either
-   wrapper. One selector rather than a duplicated block, so the two
-   cannot drift apart. */
-:is(.drawer-body, .page-body) .row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-5);
-  padding: 9px 0;
-  border-bottom: 1px solid var(--border-soft);
-}
-
-:is(.drawer-body, .page-body) .row .name {
-  font-weight: 600;
-}
-
-:is(.drawer-body, .page-body) .row .meta {
-  color: var(--fg-faint);
-  font-size: var(--text-sm);
-}
-
 /* ── Loop page ─────────────────────────────────────────────────── */
 
 .loop-page {
@@ -8675,31 +8653,33 @@ button.activity-file-chip:focus-visible {
 }
 
 /* ── MCP: a server's tools, resources and prompts ─────────────── */
+/* A tool is a row of the detail-facts grid — the name beside what it
+   says — with the switch that acts on it at the end. The section is
+   the card; a row of its own with a border of its own is the old
+   look. */
 .mcp-tool-row {
   gap: var(--space-5);
   align-items: flex-start;
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-sm);
-  background: var(--bg-surface);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--border-soft);
 }
 
-.mcp-tool-row:hover {
-  border-color: var(--border);
-  background: var(--bg-raised);
+.mcp-tool-row:last-child {
+  border-bottom: none;
 }
 
-.mcp-tool-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+/* The icon tile is the app's neutral glyph square. The accent hue
+   must not mean "this is a tool". */
+.mcp-tool-row .entity-glyph {
   width: 22px;
   height: 22px;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--accent, #ee6138) 12%, transparent);
-  color: var(--accent, #ee6138);
+}
+
+/* The shared switch, on the icon tile's centre line. */
+.mcp-tool-row .ui-switch {
+  margin-top: 3px;
   flex-shrink: 0;
-  margin-top: 1px;
 }
 
 .mcp-tool-body {
@@ -8715,11 +8695,14 @@ button.activity-file-chip:focus-visible {
 }
 
 .mcp-tool-name code {
+  font-family: var(--font-mono);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--fg);
   background: transparent;
   padding: 0;
+  max-width: 40ch;
+  overflow-wrap: anywhere;
 }
 
 .mcp-tool-prefix,
@@ -8742,7 +8725,7 @@ button.activity-file-chip:focus-visible {
 
 .mcp-tool-desc {
   font-size: var(--text-sm);
-  color: var(--fg-soft, var(--fg-faint));
+  color: var(--fg-muted);
   line-height: 1.45;
 }
 
@@ -8757,7 +8740,7 @@ button.activity-file-chip:focus-visible {
   appearance: none;
   background: transparent;
   border: none;
-  color: var(--accent, #ee6138);
+  color: var(--accent-orange-text, var(--accent));
   font-size: var(--text-sm);
   font-weight: 600;
   padding: var(--space-1) 0;
@@ -8770,71 +8753,6 @@ button.activity-file-chip:focus-visible {
 
 .mcp-tool-row.is-disabled {
   opacity: 0.55;
-}
-
-.mcp-tool-row.is-disabled .mcp-tool-icon {
-  background: var(--bg-raised);
-  color: var(--fg-faint);
-}
-
-.mcp-tool-tag {
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--bg-raised);
-  color: var(--fg-faint);
-}
-
-.mcp-tool-switch {
-  appearance: none;
-  background: transparent;
-  border: none;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  margin-top: var(--space-1);
-}
-
-.mcp-tool-switch-track {
-  position: relative;
-  display: inline-block;
-  width: 30px;
-  height: 18px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-raised);
-  border: 1px solid var(--border);
-  transition: background 0.15s, border-color 0.15s;
-}
-
-.mcp-tool-switch-thumb {
-  position: absolute;
-  top: 1px;
-  left: 1px;
-  width: 14px;
-  height: 14px;
-  border-radius: var(--radius-circle);
-  background: var(--fg-faint);
-  transition: transform 0.15s, background 0.15s;
-}
-
-.mcp-tool-switch.is-on .mcp-tool-switch-track {
-  background: color-mix(in srgb, var(--accent, #ee6138) 30%, transparent);
-  border-color: var(--accent, #ee6138);
-}
-
-.mcp-tool-switch.is-on .mcp-tool-switch-thumb {
-  transform: translateX(12px);
-  background: var(--accent, #ee6138);
-}
-
-.mcp-tool-switch:focus-visible .mcp-tool-switch-track {
-  outline: 2px solid color-mix(in srgb, var(--accent, #ee6138) 40%, transparent);
-  outline-offset: 2px;
 }
 
 .mcp-tool-meta {
@@ -9180,19 +9098,23 @@ button.activity-file-chip:focus-visible {
   color: var(--fg);
 }
 
+/* The same quiet chip a section's count is (``.detail-section-count``):
+   a raised pill in the text colour. The brand gradient is not a
+   count's colour, and the pill keeps its shape from tab to tab. */
 .page-tab-count {
   font-size: var(--text-xs);
-  padding: 1px 6px;
+  padding: 0 6px;
   border-radius: var(--radius-pill);
-  background: var(--bg-surface);
-  color: var(--fg-faint);
+  background: var(--bg-raised);
+  color: var(--fg);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
+/* The active tab is already the raised fill, so its count is drawn on
+   the surface fill to keep reading as a chip of its own. */
 .page-tab.active .page-tab-count {
-  /* Match the notification badge: orange gradient, white text. */
-  background: var(--igni-gradient);
-  color: #fff;
+  background: var(--bg-surface);
 }
 
 /* The reverse of the "/" menu's Manage entry: the page says the command
@@ -11517,32 +11439,16 @@ button.activity-file-chip:focus-visible {
   margin-bottom: var(--space-7);
 }
 
+/* The split is drawn in the app's secondary data hue. The brand hue is
+   not a data colour: it must not mean "this is the conversation's
+   share". The floor is a neutral, and the bar's own label says what
+   both shares are. */
 .ctx-bar-runs {
-  background: var(--accent, #ee6138);
+  background: var(--accent-blue);
 }
 
 .ctx-bar-floor {
   background: var(--border);
-}
-
-.ctx-key {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  margin-right: 7px;
-}
-
-.ctx-key-runs {
-  background: var(--accent, #ee6138);
-}
-
-.ctx-key-floor {
-  background: var(--border);
-}
-
-.ctx-rows {
-  margin-bottom: var(--space-8);
 }
 
 .ctx-note {
