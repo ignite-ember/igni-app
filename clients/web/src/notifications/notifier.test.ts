@@ -9,6 +9,9 @@ function fakes(delivered: boolean) {
   return { windowModel, host, notifier: new Notifier(windowModel, host) };
 }
 
+/** What a backend without run chats sends with a scheduler push. */
+const OLD_RUN = { sessionId: "", runId: "", firedAt: "", outcome: "" } as const;
+
 describe("Notifier", () => {
   it("shows a toast as an igni notice in the window model", () => {
     const { windowModel, notifier } = fakes(false);
@@ -86,6 +89,7 @@ describe("PushNotice", () => {
       description: "",
       result: "",
       taskId: "t1",
+      ...OLD_RUN,
     });
     expect(started.title).toBe("Scheduled task started");
     expect(started.body).toBe("(no description)");
@@ -100,6 +104,7 @@ describe("PushNotice", () => {
       description: "nightly",
       result: "r".repeat(RESULT_PREVIEW_CHARS + 1),
       taskId: undefined,
+      ...OLD_RUN,
     });
     expect(done.title).toBe("Scheduled task completed");
     expect(done.body).toBe(`nightly\n\n${"r".repeat(RESULT_PREVIEW_CHARS)}…`);

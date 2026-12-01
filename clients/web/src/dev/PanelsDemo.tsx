@@ -17,7 +17,7 @@ import { PageContext } from "../components/PageShell";
 // The shapes the live backend returns: tool names carry the registry's
 // `mcp_<server>_` prefix, and a server that failed carries the
 // transport's raw error.
-const MCP_SERVERS = [
+export const MCP_SERVERS = [
   {
     name: "github",
     connected: true,
@@ -90,7 +90,7 @@ const MCP_SERVERS = [
   },
 ];
 
-const EXTENSIONS: ExtensionSummary[] = [
+export const EXTENSIONS: ExtensionSummary[] = [
   {
     id: "jira-for-igni",
     name: "Jira for igni",
@@ -162,7 +162,7 @@ const EXTENSIONS: ExtensionSummary[] = [
 ] as unknown as ExtensionSummary[];
 
 /** A client that answers only the reads these two panels make. */
-const mockClient = {
+export const mockClient = {
   rpc: async (method: string) => {
     if (method === "get_mcp_server_details") return MCP_SERVERS;
     if (method === "list_mcp_approvals") return {};

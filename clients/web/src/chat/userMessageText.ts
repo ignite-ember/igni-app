@@ -2,7 +2,8 @@
  * The text of a user message as the backend persisted it, with the
  * wrappers the backend adds: injected ``<system-context>``, the
  * ``<attached-files>`` hint, an extension's ``<extension-message>``, and
- * the ``<loop-iteration>`` prompt of a ``/loop`` run.
+ * the ``<loop-iteration>`` prompt of a ``/loop`` run, and the
+ * ``<scheduled-run>`` prompt a scheduled task's run opens with.
  */
 
 /** A message an extension posted (``host.chat.post``). */
@@ -37,6 +38,15 @@ export class UserMessageText {
   private static readonly LOOP_BOILERPLATE = [
     /^Autonomous loop iteration[\s\S]*?\n\n/,
     /^When you can determine[\s\S]*?\n\n/,
+  ];
+  /** The backend's ``wrap_scheduled_prompt``: the tag (with an optional
+   *  ``task`` attribute), then the description at the end of its body. */
+  private static readonly SCHEDULED_OPEN = /^<scheduled-run(?:\s+task="[^"]*")?>\s*\n/;
+  private static readonly SCHEDULED_CLOSE = /\n?<\/scheduled-run>\s*$/;
+  /** Matched by their opening phrases, like the loop's. */
+  private static readonly SCHEDULED_BOILERPLATE = [
+    /^This is a scheduled task firing on its own\.[\s\S]*?\n\n/,
+    /^If the task cannot be completed[\s\S]*?\n\n/,
   ];
   /** Closed think blocks, plus a trailing unclosed one: a cancelled run
    *  can persist mid-thought. */
@@ -74,6 +84,18 @@ export class UserMessageText {
   extensionMessage(): ExtensionMessage | null {
     const found = UserMessageText.EXTENSION_MESSAGE.exec(this.raw.trim());
     return found ? { from: found[1], body: found[2] } : null;
+  }
+
+  /** The description a scheduled run's prompt wraps, or ``null`` when the
+   *  text is not one. */
+  scheduledRun(): string | null {
+    const open = this.raw.match(UserMessageText.SCHEDULED_OPEN);
+    if (!open || !UserMessageText.SCHEDULED_CLOSE.test(this.raw)) return null;
+    const inner = this.raw.slice(open[0].length).replace(UserMessageText.SCHEDULED_CLOSE, "");
+    return UserMessageText.SCHEDULED_BOILERPLATE.reduce(
+      (text, boilerplate) => text.replace(boilerplate, ""),
+      inner,
+    ).trim();
   }
 
   loopIteration(): LoopIteration | null {

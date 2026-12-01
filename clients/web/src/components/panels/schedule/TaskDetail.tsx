@@ -1,9 +1,12 @@
-/** One scheduled task's own page: what it asks, when it runs, and all of
- *  what its last run said — however long. */
+/** One scheduled task's own page: what it asks, when it runs, how its runs
+ *  treat approvals, its runs, and all of what its last run said — however
+ *  long. Against a backend without run chats, the mode and the runs are
+ *  left out and the page reads as it did. */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { IgniClient } from "../../../protocol/client";
+import { RUN_MODES, ScheduledRuns, type RunMode, type ScheduledRun } from "../../../protocol/scheduledRuns";
 import { ClockIcon, XIcon } from "../../Icons";
 import { PlainMarkdown } from "../../markdown/PlainMarkdown";
 import { Button } from "../../page/Button";
@@ -14,7 +17,48 @@ import { DetailSection } from "../../page/DetailSection";
 import { EntityHero } from "../../page/EntityHero";
 import { HeroChip } from "../../page/HeroChip";
 import { CopyTextButton, MonoBlock } from "../MonoBlock";
-import { formatWhen, isLive, looksLikeMarkdown, taskName, whenLabel, type ScheduledTask } from "./scheduleView";
+import { RunList } from "./RunList";
+import { RunModeControl } from "./RunModeControl";
+import { modeLabel, policyNote } from "./runView";
+import {
+  dueOf,
+  formatWhen,
+  isLive,
+  looksLikeMarkdown,
+  seriesOf,
+  taskName,
+  whenLabel,
+  type ScheduledTask,
+} from "./scheduleView";
+
+/** How often the open task's runs are asked for again. */
+export const RUNS_POLL_MS = 5_000;
+
+/** The task's run mode, when the backend keeps one. */
+function runModeOf(task: ScheduledTask): RunMode | null {
+  return RUN_MODES.find((m) => m === task.permission_mode) ?? null;
+}
+
+/** The task's runs, asked for again every {@link RUNS_POLL_MS}; ``null``
+ *  while unknown and from a backend that cannot list them. */
+function useTaskRuns(client: IgniClient, taskId: string): ScheduledRun[] | null {
+  const [runs, setRuns] = useState<ScheduledRun[] | null>(null);
+  useEffect(() => {
+    if (!taskId) return;
+    let alive = true;
+    const load = () =>
+      void ScheduledRuns.fetch(client, taskId).then((next) => {
+        if (alive) setRuns(next);
+      });
+    load();
+    const t = setInterval(load, RUNS_POLL_MS);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [client, taskId]);
+  return runs;
+}
 
 /** The fact a task's time is: still to come, past, or never reached. */
 function whenFact(status: string): string {
@@ -42,11 +86,46 @@ export function TaskDetail({
   task,
   client,
   onCancel,
+  onChanged = async () => {},
+  onOpenRun = () => {},
 }: {
   task: ScheduledTask;
   client: IgniClient;
   onCancel: () => Promise<void>;
+  /** The task changed here: the list asks for it again. */
+  onChanged?: () => Promise<void>;
+  /** Leaves the page for a run's chat. */
+  onOpenRun?: (sessionId: string) => void;
 }) {
+  const runs = useTaskRuns(client, seriesOf(task));
+  const [modeBusy, setModeBusy] = useState(false);
+  const [modeError, setModeError] = useState("");
+  // The mode just set, until the next poll of the task carries it.
+  const [modeSet, setModeSet] = useState<RunMode | null>(null);
+  const savedMode = runModeOf(task);
+  const mode = modeSet ?? savedMode;
+
+  useEffect(() => {
+    if (modeSet !== null && modeSet === savedMode) setModeSet(null);
+  }, [modeSet, savedMode]);
+
+  // Only the person sets a mode, here: Auto is never set for them.
+  const pickMode = async (next: RunMode) => {
+    const id = task.id;
+    if (!id) return;
+    setModeBusy(true);
+    setModeError("");
+    try {
+      await client.rpc("set_scheduled_task_mode", { task_id: id, permission_mode: next });
+      setModeSet(next);
+      await onChanged();
+    } catch (e) {
+      setModeError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setModeBusy(false);
+    }
+  };
+
   const [running, setRunning] = useState(false);
   const [runAnswer, setRunAnswer] = useState<string | null>(null);
   const [runError, setRunError] = useState("");
@@ -91,11 +170,12 @@ export function TaskDetail({
         meta={
           <>
             <span className="entity-meta">{task.recurrence || "once"}</span>
-            {task.scheduled_at && (
+            {dueOf(task) && (
               <span className="entity-meta">
-                {whenLabel(status)} {formatWhen(task.scheduled_at)}
+                {whenLabel(status)} {formatWhen(dueOf(task))}
               </span>
             )}
+            {task.time_zone && <span className="entity-meta">{task.time_zone}</span>}
           </>
         }
         chips={<HeroChip>{status}</HeroChip>}
@@ -124,11 +204,29 @@ export function TaskDetail({
           facts={[
             !!task.id && { label: "ID", value: task.id, mono: true },
             { label: "Schedule", value: task.recurrence || "Once" },
-            !!task.scheduled_at && { label: whenFact(status), value: formatWhen(task.scheduled_at) },
+            !!dueOf(task) && { label: whenFact(status), value: formatWhen(dueOf(task)) },
+            !!task.time_zone && { label: "Time zone", value: task.time_zone },
+            !!mode && !live && { label: "Run mode", value: modeLabel(mode) },
             !!task.created_at && { label: "Created", value: formatWhen(task.created_at) },
           ]}
         />
       </DetailSection>
+      {mode && live && (
+        <DetailSection title="Run mode">
+          <RunModeControl
+            mode={mode}
+            busy={modeBusy}
+            error={modeError}
+            policy={policyNote(runs ?? [])}
+            onPick={(next) => void pickMode(next)}
+          />
+        </DetailSection>
+      )}
+      {runs && (
+        <DetailSection title="Runs" count={runs.length}>
+          <RunList runs={runs} live={live} onOpen={onOpenRun} />
+        </DetailSection>
+      )}
       {(running || runAnswer !== null || runError) && (
         <DetailSection
           title="Run now"

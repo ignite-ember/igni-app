@@ -96,7 +96,7 @@ const LONG_ITEMS: ChatItem[] = [
 ];
 const LONG = group("demo:long", LONG_ITEMS);
 
-const store = new FixedClocks({
+export const store = new FixedClocks({
   "demo:thinking": [...BASE_TIMES, 2400],
   "demo:command": [...BASE_TIMES, 300, 2100],
   "demo:finished": [...BASE_TIMES, 1200, 3100, 700],
@@ -105,7 +105,7 @@ const store = new FixedClocks({
 });
 store.set("demo:expanded", true);
 
-const SECTIONS: { title: string; group: ActivityGroup; running: boolean; ms: number }[] = [
+export const SECTIONS: { title: string; group: ActivityGroup; running: boolean; ms: number }[] = [
   { title: "Running: the latest thought under the markers", group: THINKING, running: true, ms: 9_000 },
   { title: "Running: a command and its last output lines", group: COMMAND, running: true, ms: 11_000 },
   { title: "Finished, with one failure", group: FINISHED, running: false, ms: 13_000 },

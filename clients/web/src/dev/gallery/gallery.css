@@ -1,0 +1,333 @@
+/* The component gallery's own layout (?demo=gallery). Only the frame:
+   every component inside is drawn by the app's own styles. */
+
+.gallery-root {
+  min-height: 100%;
+  background: var(--bg, #262624);
+  color: var(--fg, #f0efea);
+}
+
+.gallery-top {
+  padding: var(--space-12) var(--space-8) var(--space-6);
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.gallery-top h1 {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 600;
+}
+
+.gallery-top p {
+  margin: var(--space-2) 0 0;
+  color: var(--fg-muted, #b8b5ad);
+  font-size: var(--text-md);
+  max-width: 760px;
+}
+
+.gallery-top-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--fg-muted, #b8b5ad);
+}
+
+.gallery-toc {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: color-mix(in srgb, var(--bg, #262624) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-soft, #3d3d39);
+}
+
+.gallery-toc ol {
+  list-style: none;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-8);
+  max-width: 1280px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.gallery-toc a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-pill);
+  color: var(--fg-muted, #b8b5ad);
+  text-decoration: none;
+  font-size: var(--text-md);
+}
+
+.gallery-toc a:hover {
+  background: var(--bg-raised, #3a3a37);
+  color: var(--fg, #f0efea);
+}
+
+.gallery-toc-count {
+  font-size: var(--text-xs);
+  color: var(--fg-faint, #a5a49e);
+  font-variant-numeric: tabular-nums;
+}
+
+.gallery-body {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 var(--space-8) 120px;
+}
+
+.gallery-section {
+  scroll-margin-top: 56px;
+  padding-top: var(--space-16);
+}
+
+.gallery-section-head h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.gallery-section-head p {
+  margin: var(--space-2) 0 var(--space-8);
+  color: var(--fg-muted, #b8b5ad);
+  font-size: var(--text-md);
+  max-width: 820px;
+}
+
+.gallery-group {
+  margin-bottom: var(--space-16);
+  scroll-margin-top: 56px;
+}
+
+.gallery-group-title {
+  margin: 0 0 var(--space-6);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg-faint, #a5a49e);
+}
+
+.gallery-group-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.gallery-item {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.gallery-item--wide {
+  grid-column: 1 / -1;
+}
+
+.gallery-item-stage {
+  min-width: 0;
+  /* The containing block of every `position: fixed` inside: an open
+     menu's full-window backdrop, a toast or a dialog stays in its own
+     stage instead of covering the page and eating its scroll. */
+  position: relative;
+  transform: translateZ(0);
+  isolation: isolate;
+  padding: var(--space-8);
+  border: 1px dashed var(--border-soft, #3d3d39);
+  border-radius: var(--radius);
+  background: var(--bg, #262624);
+}
+
+.gallery-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.gallery-caption-name {
+  font-weight: 600;
+  color: var(--fg, #f0efea);
+  font-size: var(--text-sm);
+}
+
+.gallery-caption-path {
+  font-family: var(--font-mono);
+  color: var(--fg-faint, #a5a49e);
+}
+
+.gallery-old-look {
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border, #4a4a45);
+  border-radius: var(--radius-pill);
+  color: var(--fg-faint, #a5a49e);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.04em;
+}
+
+.gallery-caption-note {
+  flex-basis: 100%;
+  color: var(--fg-muted, #b8b5ad);
+}
+
+.gallery-render-error {
+  margin: 0;
+  color: var(--danger-text, #f28376);
+  font-size: var(--text-sm);
+}
+
+/* What normally covers the window draws inside this box instead:
+   the transform makes it the containing block of `position: fixed`. */
+.gallery-overlay-stage {
+  position: relative;
+  transform: translateZ(0);
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--bg, #262624);
+}
+
+.gallery-overlay-stage > .shell {
+  height: 100%;
+}
+
+.gallery-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.gallery-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.gallery-col {
+  max-width: var(--col);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+/* Foundations */
+
+.gallery-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-4) var(--space-8);
+}
+
+.gallery-swatch {
+  display: grid;
+  grid-template-columns: 34px 34px 1fr;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+}
+
+.gallery-swatch-chip {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(128, 128, 128, 0.35);
+}
+
+.gallery-swatch-name {
+  font-family: var(--font-mono);
+  color: var(--fg, #f0efea);
+}
+
+.gallery-swatch-values {
+  font-family: var(--font-mono);
+  color: var(--fg-faint, #a5a49e);
+}
+
+.gallery-swatch-head {
+  display: grid;
+  grid-template-columns: 34px 34px 1fr;
+  gap: var(--space-4);
+  font-size: var(--text-2xs);
+  color: var(--fg-faint, #a5a49e);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: var(--space-4);
+}
+
+.gallery-token-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--text-xs);
+  color: var(--fg-faint, #a5a49e);
+  font-family: var(--font-mono);
+}
+
+.gallery-token-row > :first-child {
+  width: 130px;
+  flex-shrink: 0;
+}
+
+.gallery-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--space-4);
+}
+
+.gallery-icon-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface, #30302e);
+  color: var(--fg, #f0efea);
+  font-size: var(--text-2xs);
+  font-family: var(--font-mono);
+  text-align: center;
+  word-break: break-all;
+}
+
+.gallery-icon-cell span {
+  color: var(--fg-faint, #a5a49e);
+}
+
+/* The app locks the document (body overflow: hidden, html/body/#root at
+   100%); the gallery is a long document and scrolls itself. */
+html.gallery-scrolls,
+html.gallery-scrolls body,
+html.gallery-scrolls #root {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+
+html.gallery-scrolls {
+  overflow-y: auto;
+}
+
+/* The app's scrollers keep the wheel to themselves at their ends
+   (overscroll-behavior: contain). On this long page that traps the
+   pointer over every page frame and menu, so here a scroller hands the
+   wheel on to the page once it has reached its end. */
+.gallery-item-stage * {
+  overscroll-behavior: auto !important;
+}

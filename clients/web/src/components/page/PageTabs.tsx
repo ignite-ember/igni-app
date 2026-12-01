@@ -1,7 +1,8 @@
 /** A page header's one row: tabs with pill counts on the left, the
  *  page's icon controls ({@link PageHeaderControls}) on the right.
- *  Pass it as the frame's `headerExtras`; the active tab's count takes
- *  the orange gradient. */
+ *  Pass it as the frame's `headerExtras`; a tab's count is the same
+ *  quiet chip a section's count is, and it does not change shape
+ *  between tabs. */
 
 import type { ReactNode } from "react";
 

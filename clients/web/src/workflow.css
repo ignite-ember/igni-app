@@ -42,7 +42,7 @@
   gap: var(--space-3);
   min-width: 0;
   margin: 0 var(--space-7) var(--space-6);
-  color: var(--fg-muted);
+  color: var(--fg-muted, #b8b5ad);
   line-height: 1.5;
   white-space: nowrap;
 }
@@ -55,7 +55,7 @@
 
 .workflow-run-preview-more {
   flex-shrink: 0;
-  color: var(--fg-faint);
+  color: var(--fg-faint, #a5a49e);
   font-size: var(--text-sm);
 }
 
@@ -63,7 +63,7 @@
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--fg);
+  color: var(--fg, #f0efea);
 }
 
 /* Open: the forms, stacked as a team's are, inside the run. */
@@ -86,17 +86,17 @@
   align-items: baseline;
   gap: var(--space-4);
   margin-top: var(--space-3);
-  color: var(--fg-muted);
+  color: var(--fg-muted, #b8b5ad);
 }
 
 .workflow-run-phase-progress {
-  color: var(--fg-faint);
+  color: var(--fg-faint, #a5a49e);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
 .workflow-run-note {
-  color: var(--fg);
+  color: var(--fg, #f0efea);
 }
 
 /* The result's toggle: a thought's, as a bare button. */
@@ -109,11 +109,11 @@
 }
 
 .workflow-run-result .thinking-toggle:hover {
-  color: var(--fg-muted);
+  color: var(--fg-muted, #b8b5ad);
 }
 
 .workflow-run-result .thinking-toggle:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent, #ee6138);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
@@ -121,8 +121,8 @@
 .workflow-run-result-json {
   margin: var(--space-3) 0 0;
   padding-left: var(--space-6);
-  border-left: 2px solid var(--border);
-  color: var(--fg-muted);
+  border-left: 2px solid var(--border, #4a4a45);
+  color: var(--fg-muted, #b8b5ad);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   white-space: pre-wrap;
@@ -152,12 +152,12 @@
 /* The kit's quiet fill, made opaque: the chip floats over the text. */
 .workflow-live-chips .button.workflow-live-chip {
   max-width: 100%;
-  background: color-mix(in srgb, var(--fg) 7%, var(--bg-surface));
+  background: color-mix(in srgb, var(--fg, #f0efea) 7%, var(--bg-surface, #30302e));
   box-shadow: var(--shadow-pop);
 }
 
 .workflow-live-chips .button.workflow-live-chip:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--fg) 13%, var(--bg-surface));
+  background: color-mix(in srgb, var(--fg, #f0efea) 13%, var(--bg-surface, #30302e));
 }
 
 .workflow-live-chip .activity-live-dot {

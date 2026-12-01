@@ -4,6 +4,7 @@ import type { AuthPhase } from "../chat/useShellStatus";
 import type { Sidebar as SidebarModel } from "../clientState";
 import type { SessionStates } from "../chat/sessionStates";
 import type { AvatarLook } from "../chat/botAvatarLook";
+import type { ScheduledRunIndex } from "../chat/scheduledRunIndex";
 import type { Contributions } from "../extensions/contributions";
 import type { NotificationCounts } from "../notifications/model";
 import type { IgniClient } from "../protocol/client";
@@ -38,6 +39,8 @@ export interface AppSidebarProps {
   onLogOut: () => void;
   /** What the cat beside New chat shows. */
   avatar?: AvatarLook;
+  /** How each scheduled run ended. */
+  runs?: ScheduledRunIndex;
 }
 
 /** The window's sidebar: igni's and the extensions' destinations, each
@@ -64,6 +67,7 @@ export function AppSidebar({
   onLogIn,
   onLogOut,
   avatar,
+  runs,
 }: AppSidebarProps) {
   const openLink = (kind: string) => {
     const link = contributions.sidebar().find((l) => l.kind === kind);
@@ -92,6 +96,7 @@ export function AppSidebar({
       onLogIn={onLogIn}
       onLogOut={onLogOut}
       avatar={avatar}
+      runs={runs}
     />
   );
 }

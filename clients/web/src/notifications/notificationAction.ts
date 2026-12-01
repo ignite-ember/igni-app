@@ -7,6 +7,10 @@
 export const NAME_CHARS = 28;
 
 const ELLIPSIS = "…";
+/** What joins a run's task name and its time. */
+const RUN_TIME_JOIN = " · ";
+/** The least of a task's name worth keeping before a run's time. */
+const MIN_TASK_CHARS = 6;
 
 /** What the button reaches: a decision waiting on you, a chat, a page,
  *  or the update waiting to install. */
@@ -23,11 +27,31 @@ export class NotificationAction {
     private readonly go: () => void,
   ) {}
 
-  /** An action whose label is `before`, `name` in quotes, then `after`. */
-  static named(kind: ActionKind, before: string, name: string, after: string, go: () => void): NotificationAction {
+  /** An action whose label is `before`, `name` in quotes, then `after`.
+   *  `cut` shortens the name on the button. */
+  static named(
+    kind: ActionKind,
+    before: string,
+    name: string,
+    after: string,
+    go: () => void,
+    cut: (name: string) => string = NotificationAction.cut,
+  ): NotificationAction {
     const label = `${before}‘${name}’${after}`;
-    const text = `${before}‘${NotificationAction.cut(name)}’${after}`;
+    const text = `${before}‘${cut(name)}’${after}`;
     return new NotificationAction(kind, label, text, go);
+  }
+
+  /** A scheduled run's title ("nightly sync · 29 Nov 03:00") cut in its
+   *  task's name, so the time that tells the runs apart stays whole. */
+  static cutRun(title: string): string {
+    if (title.length <= NAME_CHARS) return title;
+    const at = title.lastIndexOf(RUN_TIME_JOIN);
+    if (at <= 0) return NotificationAction.cut(title);
+    const tail = title.slice(at);
+    const room = NAME_CHARS - tail.length;
+    if (room < MIN_TASK_CHARS) return NotificationAction.cut(title);
+    return title.slice(0, room - 1).trimEnd() + ELLIPSIS + tail;
   }
 
   /** An action whose label names its object without quotes. */

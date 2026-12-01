@@ -13,6 +13,7 @@ export type CategoryKey =
   | "people"
   | "update"
   | "extension"
+  | "connection"
   | "notice";
 
 export class NotificationCategory {

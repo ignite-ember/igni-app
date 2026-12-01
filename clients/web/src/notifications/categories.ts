@@ -29,6 +29,7 @@ export class NotificationCategories {
     new NotificationCategory("people", "Mentions"),
     new NotificationCategory("update", "Updates", "info"),
     new NotificationCategory("extension", "Extensions"),
+    new NotificationCategory("connection", "Connection"),
     new NotificationCategory("notice", "Notices"),
   ];
 

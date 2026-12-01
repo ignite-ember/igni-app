@@ -80,7 +80,7 @@ const GLYPHS: Record<string, readonly string[]> = {
 
 /** Every category name we have seen → a glyph key above. Synonyms fold
  *  onto one glyph. Unlisted categories use the tag fallback. */
-const CATEGORY_GLYPH: Record<string, keyof typeof GLYPHS> = {
+export const CATEGORY_GLYPH: Record<string, keyof typeof GLYPHS> = {
   // The categories the official marketplace actually tags.
   development: "code",
   productivity: "gauge",

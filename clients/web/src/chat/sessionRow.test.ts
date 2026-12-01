@@ -60,4 +60,24 @@ describe("SessionRow", () => {
     expect(SessionRow.parse({ session_id: "s1", updated_at: 10 }).toEntry().last_message_at).toBe(10_000);
     expect(SessionRow.parse({ session_id: "s1", last_message_at: "soon" }).lastMessageAt).toBe(0);
   });
+
+  it("tags a scheduled run's chat with its task and fire time", () => {
+    const entry = SessionRow.parse({
+      session_id: "run-1",
+      name: "nightly sync · 29 Nov 03:00",
+      scheduled_task_id: "a1b2c3d4",
+      scheduled_fired_at: "2026-11-29T02:00:00+00:00",
+    }).toEntry();
+    expect(entry.scheduled_task_id).toBe("a1b2c3d4");
+    expect(entry.scheduled_fired_at).toBe("2026-11-29T02:00:00+00:00");
+  });
+
+  it("leaves the person's chat, and an older backend's, untagged", () => {
+    for (const raw of [{ session_id: "c" }, { session_id: "c", scheduled_task_id: "", scheduled_fired_at: "" }]) {
+      const entry = SessionRow.parse(raw).toEntry();
+      expect("scheduled_task_id" in entry).toBe(false);
+      expect("scheduled_fired_at" in entry).toBe(false);
+    }
+    expect(SessionRow.parse({ session_id: "c", scheduled_task_id: 7 }).scheduledTaskId).toBe("");
+  });
 });

@@ -85,6 +85,9 @@ export class HistoryTurnMapper {
     if (!text) return null;
     const message = new UserMessageText(text);
     if (message.isLoopIteration()) return this.items.loop(text);
+    // A scheduled run's opening prompt reads as what the task asks.
+    const scheduled = message.scheduledRun();
+    if (scheduled !== null) return scheduled ? this.items.user(scheduled) : null;
     const posted = message.extensionMessage();
     return posted ? this.items.user(posted.body, posted.from) : this.items.user(text);
   }
