@@ -350,7 +350,7 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   },
   "components/panels/AgentsPanel.tsx": {
     data: ["agents"],
-    page: ["selectedName", "source", "sort"],
+    page: ["selectedName", "sort"],
     field: ["query"],
     pending: ["busy"],
   },
