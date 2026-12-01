@@ -180,6 +180,13 @@ describe("the terminal pane", () => {
     expect(screen.getByRole("tablist").getAttribute("aria-owns")).toBe(tabs()[0].id);
   });
 
+  it("draws no control with the old boxed icon button", async () => {
+    await mount();
+    expect(screen.getByRole("button", { name: /Close terminal/ }).className).toBe("files-tab-close");
+    expect(screen.getByRole("button", { name: "Hide terminal" }).className).toBe("files-dock-close");
+    expect(document.querySelector(".kb-icon-btn")).toBeNull();
+  });
+
   it("waits for the connection before opening", async () => {
     const { calls, state } = await mount({ connected: false });
     expect(calls.terminalOpen).not.toHaveBeenCalled();
