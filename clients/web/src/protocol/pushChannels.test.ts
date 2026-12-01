@@ -32,11 +32,31 @@ describe("parsePushChannel", () => {
       description: "nightly",
       result: "",
       taskId: "t1",
+      sessionId: "",
+      runId: "",
+      firedAt: "",
+      outcome: "",
     });
     expect(parse("scheduler_completed", { description: "x", result: " ok " })).toMatchObject({
       channel: "scheduler_completed",
       result: "ok",
     });
+  });
+
+  it("reads a run's own chat, id, fire time and outcome when the backend sends them", () => {
+    expect(
+      parse("scheduler_started", {
+        description: "nightly sync",
+        task_id: "t1",
+        session_id: "s-run",
+        run_id: "r1",
+        fired_at: "2026-11-29T02:00:00+00:00",
+      }),
+    ).toMatchObject({ sessionId: "s-run", runId: "r1", firedAt: "2026-11-29T02:00:00+00:00", outcome: "" });
+    for (const outcome of ["succeeded", "failed", "gave_up"]) {
+      expect(parse("scheduler_completed", { session_id: "s-run", outcome })).toMatchObject({ outcome });
+    }
+    expect(parse("scheduler_completed", { outcome: "exploded" })).toMatchObject({ outcome: "" });
   });
 
   it("reads open_external", () => {

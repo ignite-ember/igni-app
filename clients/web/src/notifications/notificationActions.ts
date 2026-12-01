@@ -27,6 +27,8 @@ export interface ChatEntry {
   session_id: string;
   name: string;
   has_paused_run?: boolean;
+  /** Set on a scheduled run's chat: its button says "Open run". */
+  scheduled_task_id?: string;
 }
 
 /** An open approval in the chat on screen. */
@@ -136,6 +138,7 @@ export class NotificationActions {
     const chat = this.world.chats.find((c) => c.session_id === chatId);
     if (!chat) return null;
     const name = chat.name || UNTITLED;
+    const cut = chat.scheduled_task_id ? NotificationAction.cutRun : NotificationAction.cut;
     const go = () => this.effects.openChat(chatId);
 
     if (chatId === this.world.currentChat) {
@@ -143,12 +146,12 @@ export class NotificationActions {
       if (waiting.length === 0) return null;
       if (open.length === 1) {
         const tool = open[0].friendly_name || open[0].tool_name;
-        return NotificationAction.named("decision", `Approve ${tool} in `, name, "", go);
+        return NotificationAction.named("decision", `Approve ${tool} in `, name, "", go, cut);
       }
-      return NotificationAction.named("decision", `Review ${open.length} approvals in `, name, "", go);
+      return NotificationAction.named("decision", `Review ${open.length} approvals in `, name, "", go, cut);
     }
     const paused = this.world.states.of(chatId).activity === "waiting" || chat.has_paused_run === true;
-    return paused ? NotificationAction.named("decision", "Answer the approval in ", name, "", go) : null;
+    return paused ? NotificationAction.named("decision", "Answer the approval in ", name, "", go, cut) : null;
   }
 
   /** The chat or page a target names, while it exists. `ownLabel` is
@@ -161,6 +164,16 @@ export class NotificationActions {
     if (CHAT_PAGES.has(page)) {
       const chat = this.world.chats.find((c) => c.session_id === params?.session_id);
       if (!chat) return null;
+      if (chat.scheduled_task_id) {
+        return NotificationAction.named(
+          "chat",
+          "Open run ",
+          chat.name || UNTITLED,
+          "",
+          () => this.effects.openChat(chat.session_id),
+          NotificationAction.cutRun,
+        );
+      }
       return NotificationAction.named("chat", "Open chat ", chat.name || UNTITLED, "", () =>
         this.effects.openChat(chat.session_id),
       );

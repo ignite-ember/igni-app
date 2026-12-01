@@ -33,6 +33,8 @@ export interface PageServices {
   compact: () => void;
   /** Back to the chat to watch a loop's next iteration stream. */
   resumeLoop: (prompt: string) => void;
+  /** Leave the page for a chat: a scheduled run's, from its task. */
+  openChat: (sessionId: string) => void;
   extensions: ExtensionSummary[];
   /** ``set_extension_settings`` answers with the whole list, so the
    *  panel hands it straight back. */
@@ -48,7 +50,7 @@ const BASE_PAGES: Record<BasePageKind, (s: PageServices) => ReactNode> = {
     <ExtensionsPanel client={s.client} extensions={s.extensions} onChanged={s.setExtensions} onClose={s.close} />
   ),
   agents: (s) => <AgentsPanel client={s.client} onClose={s.close} />,
-  schedule: (s) => <SchedulePanel client={s.client} onClose={s.close} />,
+  schedule: (s) => <SchedulePanel client={s.client} onClose={s.close} onOpenRun={s.openChat} />,
   watcher: (s) => <WatcherPanel client={s.client} onClose={s.close} />,
   hooks: (s) => <HooksPanel client={s.client} onClose={s.close} />,
   programs: (s) => <ProgramsPanel client={s.client} onClose={s.close} />,

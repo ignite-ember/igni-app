@@ -78,7 +78,9 @@ describe("the visual baselines' environment is pinned", () => {
     // line, which is every step in the job — so it read the wrong text
     // and failed on a workflow that was correct.
     const after = workflow.slice(workflow.indexOf("  web-e2e:"));
-    const nextKey = /\n {2}[a-z][\w-]*:\n/.exec(after.slice(1));
+    // CRLF too: a Windows checkout reads the workflow with \r\n, and an
+    // LF-only boundary ran on into the next job.
+    const nextKey = /\r?\n {2}[a-z][\w-]*:\r?\n/.exec(after.slice(1));
     const job = nextKey ? after.slice(0, nextKey.index + 1) : after;
     expect(job).toContain("container: mcr.microsoft.com/playwright");
     // Comments stripped: the only "playwright install" in this job is

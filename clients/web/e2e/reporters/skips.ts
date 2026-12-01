@@ -57,6 +57,11 @@ const DECLARED: Record<string, string> = {
   "@needs-decisions":
     "needs igni-core's decisions service and its model library (igni-core[decisions], " +
     "which `uv sync --all-extras` installs); skips only where the venv lacks it",
+  "@needs-server":
+    "needs a real igni server: the app signing in to a deployment over " +
+    "the network. e2e/fixtures/live-server.ts starts one with the " +
+    "server repository's own script, so this skips only where that " +
+    "checkout is not beside this one (IGNI_SERVER_DIR points elsewhere)",
 };
 
 type Skip = {

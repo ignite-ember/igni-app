@@ -1,4 +1,4 @@
-.PHONY: help install check typecheck test e2e tauri-test dmg-script-test release-scripts-test version
+.PHONY: help install check typecheck test e2e e2e-live-server tauri-test dmg-script-test release-scripts-test version
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
@@ -24,6 +24,9 @@ test: ## The web client's unit tests, with the coverage floor
 
 e2e: ## The browser suite (spawns igni-core's backend when its venv exists)
 	cd $(WEB) && npx playwright test
+
+e2e-live-server: ## The browser suite against a real igni server (starts one)
+	cd $(WEB) && npx playwright test live-server.spec
 
 tauri-test: ## The desktop shell's Rust tests
 	cd $(TAURI) && cargo test --no-default-features

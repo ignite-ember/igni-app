@@ -25,6 +25,15 @@ export function LoginPanel({
 }) {
   const [statusText, setStatusText] = useState("Starting login…");
 
+  /** The sign-in ended: on success, this window's session reads the new credentials back. */
+  const finish = async (success: boolean, detail: string): Promise<void> => {
+    // The login is igni-wide and writes the credentials for every session,
+    // but the window sits on a session of its own: without this it goes on
+    // saying nobody is signed in, and the wall stays up over a signed-in chat.
+    if (success) await client.rpc("reload_cloud_credentials").catch(() => undefined);
+    onDone(success, detail);
+  };
+
   useEffect(() => {
     const off = client.onEvent((m) => {
       if (m.type !== "push_notification") return;
@@ -32,7 +41,7 @@ export function LoginPanel({
       if (m.channel === "login_status") {
         setStatusText(p.text("text"));
       } else if (m.channel === "login_result") {
-        onDone(p.flag("success"), p.text("result"));
+        void finish(p.flag("success"), p.text("result"));
       }
     });
     client.calls.login().catch((e) => onDone(false, String(e)));

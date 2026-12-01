@@ -3,7 +3,11 @@ import { useState, type ReactNode } from "react";
 import type { BackendSnapshot } from "../cloud/backendState";
 import { noticeText, refusalText, unreachableText } from "../cloud/backendTexts";
 import { host } from "../lib/host";
+import { SeverityIcon } from "./Icons";
 import { Button } from "./page/Button";
+
+/** The badge each tone wears: its state is the icon and the words. */
+const TONE_ICON = { warn: "warning", bad: "error", info: "info" } as const;
 
 /** The shell calls the banner's buttons make; a test passes its own. */
 export interface BackendActions {
@@ -107,6 +111,9 @@ export function BackendBanner({
   if (!body) return null;
   return (
     <div className={`backend-banner tone-${body.tone}`} role="status" data-state={backend.state}>
+      <span className="backend-banner-badge" aria-hidden="true">
+        <SeverityIcon severity={TONE_ICON[body.tone]} size={16} />
+      </span>
       <span className="backend-banner-text">{body.text}</span>
       <span className="backend-banner-actions">{body.buttons}</span>
       {failure}

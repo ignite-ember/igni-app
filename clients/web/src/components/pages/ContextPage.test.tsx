@@ -1,14 +1,23 @@
 // @vitest-environment jsdom
 /**
  * The context page: the reading, a round refresh icon in the header
- * that reads it again, and Compact.
+ * that reads it again, the breakdown in the page's own detail rows,
+ * and Compact.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import * as path from "node:path";
 
 import { ContextPage } from "./ContextPage";
 
 afterEach(cleanup);
+
+const CSS = readFileSync(
+  path.join(path.dirname(fileURLToPath(import.meta.url)), "../../theme.css"),
+  "utf8",
+);
 
 function page(answer: () => unknown) {
   const rpc = vi.fn(async () => answer());
@@ -44,5 +53,42 @@ describe("the context page", () => {
     const { onCompact } = page(() => ({ total: 10, runs: 5, floor: 5 }));
     fireEvent.click(await screen.findByRole("button", { name: "Compact the conversation" }));
     expect(onCompact).toHaveBeenCalled();
+  });
+
+  it("breaks the split down in the page's own detail rows", async () => {
+    page(() => ({ total: 1000, runs: 750, floor: 250 }));
+    await screen.findByText("1,000");
+    const section = screen.getByRole("region", { name: "Breakdown" });
+    const rows = section.querySelectorAll(".detail-facts > .detail-fact");
+    expect(rows).toHaveLength(2);
+    expect(rows[0].querySelector("dt")?.textContent).toBe("Conversation");
+    expect(rows[0].querySelector("dd")?.textContent).toBe("750 · 75.0%");
+    expect(rows[1].querySelector("dt")?.textContent).toBe("Floor");
+    expect(rows[1].querySelector("dd")?.textContent).toBe("250 · 25.0%");
+    // The legacy strip and its colour swatches are gone: the bar
+    // above already carries the split.
+    expect(document.querySelector(".row")).toBeNull();
+    expect(document.querySelector(".ctx-key")).toBeNull();
+  });
+
+  it("still names both shares of the bar", async () => {
+    page(() => ({ total: 1000, runs: 750, floor: 250 }));
+    await screen.findByText("1,000");
+    const bar = document.querySelector(".ctx-bar")!;
+    expect(bar.getAttribute("role")).toBe("img");
+    expect(bar.getAttribute("aria-label")).toBe("Conversation 75%, floor 25%");
+  });
+});
+
+describe("the context page's stylesheet", () => {
+  it("draws the split in the app's data hue, not the brand hue", () => {
+    const runs = CSS.match(/\.ctx-bar-runs\s*\{([^}]*)\}/)![1];
+    expect(runs).toMatch(/background:\s*var\(--accent-blue(?:,\s*[^)]*)?\)/);
+    expect(runs).not.toMatch(/var\(--accent[,\s)]/);
+  });
+
+  it("has no legacy row strip left", () => {
+    expect(CSS).not.toMatch(/page-body\) \.row/);
+    expect(CSS).not.toMatch(/\.ctx-rows\s*\{/);
   });
 });

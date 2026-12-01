@@ -67,6 +67,8 @@ vi.mock("open-bot-avatar/dom", () => ({
 }));
 
 import { Sidebar, type SessionEntry } from "./Sidebar";
+import { ScheduledRunIndex } from "../chat/scheduledRunIndex";
+import { ScheduledRuns } from "../protocol/scheduledRuns";
 import { setCatShown } from "./catSetting";
 
 afterEach(() => {
@@ -474,5 +476,90 @@ describe("Sidebar — an extension's unread count", () => {
     render(<Sidebar {...defaultProps({ badges: { artifacts: 250 } })} />);
 
     expect(screen.getByText("99+")).toBeTruthy();
+  });
+});
+
+describe("Sidebar — scheduled runs under their task", () => {
+  const runEntry = (id: string, fired: string, extra: Partial<SessionEntry> = {}): SessionEntry => ({
+    session_id: id,
+    name: `nightly sync · ${fired}`,
+    scheduled_task_id: "t-nightly",
+    scheduled_fired_at: `2026-11-${fired}T02:00:00Z`,
+    ...extra,
+  });
+  const runs = [
+    runEntry("run-28", "28"),
+    runEntry("run-29", "29", { activity: "waiting" }),
+    runEntry("run-27", "27"),
+    runEntry("run-26", "26"),
+  ];
+  const index = new ScheduledRunIndex(
+    ScheduledRuns.listFrom([
+      { run_id: "a", session_id: "run-28", outcome: "succeeded" },
+      { run_id: "b", session_id: "run-27", outcome: "failed" },
+      { run_id: "c", session_id: "run-26", outcome: "gave_up" },
+    ]),
+  );
+  const rowNames = () => [...document.querySelectorAll(".session-item .session-name")].map((n) => n.textContent);
+  const toggle = () => screen.getByRole("button", { name: /nightly sync, scheduled task, 4 runs/ });
+
+  it("keeps run chats out of the chat list, under one collapsed group with its count", () => {
+    render(<Sidebar {...defaultProps({ sessions: [...sessions, ...runs], runs: index })} />);
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    expect(toggle().textContent).toContain("nightly sync");
+    expect(toggle().textContent).toContain("(4)");
+    expect(rowNames()).toEqual(["Alpha", "Beta"]);
+  });
+
+  it("says on the collapsed group that a run needs you", () => {
+    render(<Sidebar {...defaultProps({ sessions: runs, runs: index })} />);
+    expect(screen.getByRole("img", { name: /Needs you/ }).textContent).toBe("needs you");
+  });
+
+  it("lists the runs newest first, each with its outcome mark, when opened", () => {
+    render(<Sidebar {...defaultProps({ sessions: runs, runs: index, currentId: "" })} />);
+    fireEvent.click(toggle());
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    const rows = [...document.querySelectorAll(".session-item--run")];
+    expect(rows.map((r) => r.getAttribute("title"))).toEqual([
+      "nightly sync · 29",
+      "nightly sync · 28",
+      "nightly sync · 27",
+      "nightly sync · 26",
+    ]);
+    const marks = rows.map((r) => r.querySelector("[role=img]")?.getAttribute("aria-label"));
+    expect(marks).toEqual(["Needs you: waiting for your answer", "Finished", "Failed", "Gave up: nobody answered"]);
+    // Open, the header leaves the marks to the rows.
+    expect(rows[0].querySelector(".session-waiting")).toBeTruthy();
+    expect(document.querySelector(".session-group--runs .session-group-head [role=img]")).toBeNull();
+  });
+
+  it("opens a run's chat like any chat", () => {
+    const onPick = vi.fn();
+    render(<Sidebar {...defaultProps({ sessions: runs, runs: index, onPick, openRunGroups: ["t-nightly"] })} />);
+    fireEvent.click(document.querySelectorAll(".session-item--run")[1]);
+    expect(onPick).toHaveBeenCalledWith("run-28");
+  });
+
+  it("shows a running run as working, and an unread finished one with the dot", () => {
+    render(
+      <Sidebar
+        {...defaultProps({
+          sessions: [runEntry("run-29", "29", { activity: "running" }), runEntry("run-28", "28", { unread: true })],
+          currentId: "",
+          openRunGroups: ["t-nightly"],
+        })}
+      />,
+    );
+    const rows = document.querySelectorAll(".session-item--run");
+    expect(rows[0].querySelector(".session-running")).toBeTruthy();
+    expect(rows[1].className).toContain("unread");
+    expect(rows[1].querySelector(".session-unread")).toBeTruthy();
+  });
+
+  it("draws no group for a backend that tags no session", () => {
+    render(<Sidebar {...defaultProps()} />);
+    expect(document.querySelector(".session-group--runs")).toBeNull();
+    expect(rowNames()).toEqual(["Alpha", "Beta"]);
   });
 });

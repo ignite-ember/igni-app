@@ -514,7 +514,7 @@ export function RefreshIcon({ size = 14 }: IconProps) {
  *  ``Button``) can name. The visualizer agent picks the name, so an
  *  unknown one falls back to ``info``. The ``triangle*`` and ``dot``
  *  glyphs mark a ``Metric`` delta's direction. */
-const NAMED_ICON_PATHS: Record<string, string> = {
+export const NAMED_ICON_PATHS: Record<string, string> = {
   check: "M4 8l3 3 5-6",
   x: "M4 4l8 8M12 4l-8 8",
   info: "M8 5v3M8 11h.01M2 8a6 6 0 1 0 12 0 6 6 0 0 0-12 0",
@@ -577,6 +577,8 @@ const CATEGORY_PATHS: Record<CategoryKey, string> = {
   update: "M8 10.8V5.2M5.6 7.4L8 5l2.4 2.4M2 8a6 6 0 1 0 12 0 6 6 0 0 0-12 0",
   // Two blocks, one added: an extension.
   extension: "M2.5 6.5h4v7h-4zM6.5 9.5h4v4h-4zM9.5 2.5h4v4h-4z",
+  // An arrow coming round again: a request being retried.
+  connection: "M13.2 8a5.2 5.2 0 1 1-1.6-3.75M13.2 2.6v3.1h-3.1",
   // A bell: igni telling you something.
   notice: "M4.2 10.8V7.3a3.8 3.8 0 0 1 7.6 0v3.5l1.2 1.4H3zM6.7 14h2.6",
 };

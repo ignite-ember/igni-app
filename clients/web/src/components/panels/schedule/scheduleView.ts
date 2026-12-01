@@ -11,6 +11,14 @@ export interface ScheduledTask {
   result?: string;
   error?: string;
   created_at?: string;
+  /** The first occurrence's id, shared by every occurrence (igni-core #89). */
+  series_id?: string;
+  /** How its runs treat approvals; absent from a backend without run modes. */
+  permission_mode?: string;
+  /** The IANA zone `scheduled_at` is wall time in. */
+  time_zone?: string;
+  /** When it is due, ISO UTC. */
+  due_at?: string;
 }
 
 export const isLive = (s?: string) => s === "pending" || s === "running";
@@ -20,6 +28,13 @@ export function whenLabel(status: string): string {
   if (isLive(status)) return "Next run";
   return status === "cancelled" ? "Was due" : "Ran";
 }
+
+/** When a task is due: its UTC instant where the backend sends one (its
+ *  `scheduled_at` is then wall time in the task's zone), else `scheduled_at`. */
+export const dueOf = (t: ScheduledTask): string => t.due_at || t.scheduled_at || "";
+
+/** The task whose runs and mode the backend keeps: its series. */
+export const seriesOf = (t: ScheduledTask): string => t.series_id || t.id || "";
 
 export function formatWhen(iso: string): string {
   return new Date(iso).toLocaleString([], {
@@ -58,12 +73,12 @@ export const SORTS: { key: SortKey; label: string }[] = [
 ];
 
 export const COMPARE: Record<SortKey, (a: ScheduledTask, b: ScheduledTask) => number> = {
-  // Pending/running first, then the latest scheduled_at within each band.
+  // Pending/running first, then the latest due time within each band.
   live: (a, b) => {
     const band = (s?: string) => (isLive(s) ? 0 : 1);
-    return band(a.status) - band(b.status) || (b.scheduled_at || "").localeCompare(a.scheduled_at || "");
+    return band(a.status) - band(b.status) || dueOf(b).localeCompare(dueOf(a));
   },
   // A task with no time sinks to the bottom.
-  soonest: (a, b) => (a.scheduled_at || "￿").localeCompare(b.scheduled_at || "￿"),
+  soonest: (a, b) => (dueOf(a) || "￿").localeCompare(dueOf(b) || "￿"),
   name: (a, b) => (a.description || "").localeCompare(b.description || ""),
 };

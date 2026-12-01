@@ -30,6 +30,10 @@ export class SessionRow {
     /** When a message last went in or a reply came out, in milliseconds;
      *  ``0`` when the backend has not recorded one. */
     readonly lastMessageAt: number = 0,
+    /** The scheduled task whose run this chat is; empty for the person's own. */
+    readonly scheduledTaskId: string = "",
+    /** When that run fired, ISO UTC; empty for the person's own chat. */
+    readonly scheduledFiredAt: string = "",
   ) {}
 
   static parse(raw: unknown): SessionRow {
@@ -43,6 +47,8 @@ export class SessionRow {
       p.value("has_paused_run") === true,
       p.text("project_dir"),
       Number(p.value("last_message_at")) || 0,
+      p.string("scheduled_task_id"),
+      p.string("scheduled_fired_at"),
     );
   }
 
@@ -67,6 +73,9 @@ export class SessionRow {
       folder: this.folder,
       // The sidebar's order: the last message, else when the chat changed.
       last_message_at: this.lastMessageAt || this.updatedAt * 1000,
+      ...(this.scheduledTaskId
+        ? { scheduled_task_id: this.scheduledTaskId, scheduled_fired_at: this.scheduledFiredAt }
+        : {}),
     };
   }
 }
