@@ -197,15 +197,15 @@ describe("PageTabs", () => {
 
   it("draws the count as the app's quiet chip, in both tab states", () => {
     const count = CSS.match(/\.page-tab-count\s*\{([^}]*)\}/)![1];
-    expect(count).toMatch(/background:\s*var\(--bg-raised\)/);
-    expect(count).toMatch(/color:\s*var\(--fg\)/);
+    expect(count).toMatch(/background:\s*var\(--bg-raised(?:,\s*[^)]*)?\)/);
+    expect(count).toMatch(/color:\s*var\(--fg(?:,\s*[^)]*)?\)/);
     expect(count).toMatch(/font-weight:\s*600/);
     expect(count).toMatch(/font-size:\s*var\(--text-xs\)/);
     expect(count).toMatch(/font-variant-numeric:\s*tabular-nums/);
     // The chip a section's count is, exactly: a tab's count and a
     // section's count are one chip.
     const section = CSS.match(/\.detail-section-count\s*\{([^}]*)\}/)![1];
-    for (const declaration of ["background: var(--bg-raised)", "color: var(--fg)", "font-weight: 600", "padding: 0 6px", "border-radius: var(--radius-pill)"]) {
+    for (const declaration of ["background: var(--bg-raised, #3a3a37)", "color: var(--fg, #f0efea)", "font-weight: 600", "padding: 0 6px", "border-radius: var(--radius-pill)"]) {
       expect(count.replace(/\s+/g, " ")).toContain(declaration);
       expect(section.replace(/\s+/g, " ")).toContain(declaration);
     }
@@ -214,8 +214,8 @@ describe("PageTabs", () => {
     // sits on, and never disappears into the tab behind it.
     const activeTab = CSS.match(/\.page-tab\.active\s*\{([^}]*)\}/)![1];
     const activeCount = CSS.match(/\.page-tab\.active \.page-tab-count\s*\{([^}]*)\}/)![1];
-    expect(activeTab).toMatch(/background:\s*var\(--bg-raised\)/);
-    expect(activeCount).toMatch(/background:\s*var\(--bg-surface\)/);
+    expect(activeTab).toMatch(/background:\s*var\(--bg-raised(?:,\s*[^)]*)?\)/);
+    expect(activeCount).toMatch(/background:\s*var\(--bg-surface(?:,\s*[^)]*)?\)/);
     // No gradient is left anywhere in the tab strip.
     expect(CSS.match(/\.page-tab[^{]*\{[^}]*gradient[^}]*\}/)).toBeNull();
   });

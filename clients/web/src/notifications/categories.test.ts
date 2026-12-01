@@ -188,9 +188,9 @@ describe("every category can be drawn in both themes", () => {
 
   it("keeps a failure on the danger red, distinct from every other hue", () => {
     const value = (token: string) => blocks.dark.match(new RegExp(`${token}:\\s*([^;]+);`))?.[1];
-    expect(value("--notify-hue-failed")).toBe("var(--danger)");
+    expect(value("--notify-hue-failed")).toMatch(new RegExp(`^var\\(--danger(?:,\\s*[^)]*)?\\)$`));
     const values = NotificationCategories.ALL.map((c) => value(c.hueToken));
     expect(new Set(values).size).toBe(values.length);
-    expect(values).not.toContain("var(--warning)");
+    expect(values.join(" ")).not.toMatch(/var\(--warning(?:,|\))/);
   });
 });

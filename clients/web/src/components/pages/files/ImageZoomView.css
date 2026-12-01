@@ -9,7 +9,7 @@
   display: flex;
   overflow: hidden;
   background:
-    repeating-conic-gradient(var(--bg-surface) 0% 25%, transparent 0% 50%) 50% / 22px 22px;
+    repeating-conic-gradient(var(--bg-surface, #30302e) 0% 25%, transparent 0% 50%) 50% / 22px 22px;
 }
 
 .files-zoom-pane {
@@ -34,7 +34,7 @@
   top: 0;
   transform-origin: 0 0;
   border-radius: 6px;
-  box-shadow: 0 0 0 1px var(--border-soft);
+  box-shadow: 0 0 0 1px var(--border-soft, #3d3d39);
   user-select: none;
   -webkit-user-drag: none;
   /* A wheel gesture moves the picture at once, so it tracks the
@@ -65,14 +65,14 @@
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1);
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border-soft, #3d3d39);
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--bg-surface) 88%, transparent);
+  background: color-mix(in srgb, var(--bg-surface, #30302e) 88%, transparent);
   backdrop-filter: blur(10px);
 }
 
 .files-zoom-level {
   min-width: 54px;
-  color: var(--fg-muted);
+  color: var(--fg-muted, #b8b5ad);
   font-variant-numeric: tabular-nums;
 }

@@ -341,7 +341,8 @@ describe("the retry status and backend banner styles", () => {
     const ours = rules(".retry-status", ".backend-banner");
     expect(ours.length).toBeGreaterThan(8);
     for (const rule of ours) {
-      expect(rule).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+      /* A literal inside a token's own fallback is the token's value, not a colour chosen here. */
+      expect(rule.replace(/var\(--[\w-]+,\s*#[0-9a-f]{3,8}\b/gi, "var(--token")).not.toMatch(/#[0-9a-f]{3,8}\b/i);
       expect(rule).not.toMatch(/border-left/);
       expect(rule).not.toMatch(/gradient/);
       expect(rule).not.toMatch(/uppercase/);

@@ -83,7 +83,7 @@ describe("the context page", () => {
 describe("the context page's stylesheet", () => {
   it("draws the split in the app's data hue, not the brand hue", () => {
     const runs = CSS.match(/\.ctx-bar-runs\s*\{([^}]*)\}/)![1];
-    expect(runs).toMatch(/background:\s*var\(--accent-blue\)/);
+    expect(runs).toMatch(/background:\s*var\(--accent-blue(?:,\s*[^)]*)?\)/);
     expect(runs).not.toMatch(/var\(--accent[,\s)]/);
   });
 

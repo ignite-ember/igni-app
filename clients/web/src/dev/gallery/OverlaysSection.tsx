@@ -13,7 +13,6 @@ import { HostDialog } from "../../components/HostDialog";
 import { LoginDialog } from "../../components/LoginDialog";
 import { NotificationsPanel } from "../../components/NotificationsPanel";
 import { DirectoryPicker } from "../../components/panels/DirectoryPicker";
-import { InfoPanel } from "../../components/panels/InfoPanel";
 import { FileNavigator } from "../../components/pages/files/FileNavigator";
 import { FileViewer } from "../../components/pages/files/FileViewer";
 import { ImageZoomView } from "../../components/pages/files/ImageZoomView";
@@ -410,21 +409,6 @@ export function OverlaysSection() {
         <GalleryItem name="WorkspaceTrustDialog — policy refuses" path="components/WorkspaceTrustDialog.tsx">
           <OverlayStage height={380}>
             <WorkspaceTrustDialog client={fixtureClient()} status={TRUST_BLOCKED} onClose={NOOP} />
-          </OverlayStage>
-        </GalleryItem>
-        <GalleryItem
-          name="Drawer as a modal (InfoPanel)"
-          path="components/panels/Drawer.tsx · panels/InfoPanel.tsx"
-          note="A panel outside a page frame draws as this modal drawer, 82% of the window tall (fixed at 520 px here). InfoPanel itself is mounted nowhere today."
-          wide
-        >
-          <OverlayStage height={600}>
-            <DrawerHeightPin />
-            <InfoPanel
-              title="Agents"
-              markdown={"## Agents\n\n- **reviewer** — reviews a diff for correctness\n- **security** — looks for secrets and unsafe calls\n\n_Run one with `/agents run <name>`._"}
-              onClose={NOOP}
-            />
           </OverlayStage>
         </GalleryItem>
       </GalleryGroup>

@@ -26,8 +26,9 @@ const KEPT = new Set(["rgba(0, 0, 0, 0.28)"]);
 
 describe("the notifications' styles", () => {
   it("use tokens, not colour literals", () => {
+    /* A literal inside a token's own fallback is the token's value, not a colour chosen here. */
     const found = rules(OURS).flatMap((r) =>
-      (r.body.match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/gi) ?? []).filter((c) => !KEPT.has(c)).map((c) => `${r.selector}: ${c}`),
+      (r.body.replace(/var\(--[\w-]+,\s*(#[0-9a-f]{3,8}\b|rgba?\([^)]*\))/gi, "var(--token)").match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/gi) ?? []).filter((c) => !KEPT.has(c)).map((c) => `${r.selector}: ${c}`),
     );
     expect(rules(OURS).length).toBeGreaterThan(20);
     expect(found).toEqual([]);
@@ -50,10 +51,10 @@ describe("the notifications' styles", () => {
 
   it("draw a card in its category's hue, and what waits on you louder", () => {
     const of = (selector: string) => rules(new RegExp(`^${selector.replace(/[.]/g, "\\.")}$`)).map((r) => r.body).join("\n");
-    expect(of(".ncard-badge")).toMatch(/var\(--ncard-hue\)/);
-    expect(of(".ncard-dot")).toMatch(/background:\s*var\(--ncard-hue\)/);
+    expect(of(".ncard-badge")).toMatch(/var\(--ncard-hue(?:,\s*[^)]*)?\)/);
+    expect(of(".ncard-dot")).toMatch(/background:\s*var\(--ncard-hue(?:,\s*[^)]*)?\)/);
     expect(of(".ncard.is-prominent")).toMatch(/border-color:[^;]*--ncard-hue/);
-    expect(of(".ncard.is-prominent .ncard-badge")).toMatch(/background:\s*var\(--ncard-hue\)/);
+    expect(of(".ncard.is-prominent .ncard-badge")).toMatch(/background:\s*var\(--ncard-hue(?:,\s*[^)]*)?\)/);
   });
 
   it("let FadeScroll own the sheet's scrolling", () => {

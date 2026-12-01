@@ -24,7 +24,7 @@ describe("context ring colour", () => {
     ["warn", "--warning"],
     ["danger", "--danger"],
   ])("tone-%s strokes the arc with %s", (tone, token) => {
-    expect(rule(`.session-ctx.tone-${tone} .ctx-ring-fill`)).toContain(`stroke: var(${token})`);
+    expect(rule(`.session-ctx.tone-${tone} .ctx-ring-fill`)).toMatch(new RegExp(`stroke: var\\(${token}(?:,\\s*[^)]*)?\\)`));
   });
 
   it("no rule targets the class nothing carries", () => {

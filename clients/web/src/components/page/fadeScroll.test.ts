@@ -56,7 +56,6 @@ const PAGE_PLACES: { dir: string; name: RegExp }[] = [
 /** Named like a page, and not one. */
 const NOT_PAGES: Record<string, string> = {
   "components/panels/LoginPanel.tsx": "the sign-in dialog, drawn by LoginDialog as a modal",
-  "components/panels/InfoPanel.tsx": "a modal text panel with no page route",
 };
 
 function discoverPages(): string[] {
