@@ -246,4 +246,14 @@ export const APP_SCREENS: readonly AppScreen[] = [
     ready: { selector: '.activity-group', count: 5 },
     axeBothThemes: true,
   },
+  {
+    // A retried request's live status in each state (retrying, with Try
+    // now and Stop, answered, the error toast it becomes) and the
+    // backend banner's three tones: the state is the badge and the
+    // words, so both themes are checked.
+    name: '27-retry-and-banner-states',
+    demo: 'notifications&part=retry',
+    ready: { selector: '.retry-states-demo .backend-banner', count: 3 },
+    axeBothThemes: true,
+  },
 ]
