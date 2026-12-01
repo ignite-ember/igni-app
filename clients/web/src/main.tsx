@@ -2,9 +2,11 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { ActivityDemo } from "./dev/ActivityDemo";
+import { AgentsDemo } from "./dev/AgentsDemo";
 import { AttachmentsDemo } from "./dev/AttachmentsDemo";
 import { ChatScrollDemo } from "./dev/ChatScrollDemo";
 import { CloudSwitchDemo } from "./dev/CloudSwitchDemo";
+import { ComponentGallery } from "./dev/ComponentGallery";
 import { HitlDemo } from "./dev/HitlDemo";
 import { ImageZoomDemo } from "./dev/ImageZoomDemo";
 import { NotificationsDemo } from "./dev/NotificationsDemo";
@@ -68,6 +70,14 @@ document.documentElement.dataset.host = host.kind;
 //   ?demo=schedule       — scheduled runs: the sidebar's run groups, a
 //                          run's chat, the task page's run mode and runs,
 //                          and the toasts a run raises (&view=chat|task|toasts)
+//   ?demo=gallery        — every component the app uses today, on one
+//                          page with a table of contents — see
+//                          ``dev/ComponentGallery.tsx``.
+//   ?demo=agents        — the agents page: a panel per source, each a
+//                          row of cards that scrolls sideways, the
+//                          agents made this session, the empty pool
+//                          and an agent's own page — see
+//                          ``dev/AgentsDemo.tsx``.
 //   ?demo=app            — force-load the real app (otherwise
 //                          the dev Tauri shell, which has no
 //                          address bar to type a query into,
@@ -93,6 +103,8 @@ function pickRoot() {
   if (demo === "fade") return <FadeDemo />;
   if (demo === "notifications") return <NotificationsDemo />;
   if (demo === "schedule") return <ScheduleDemo />;
+  if (demo === "gallery") return <ComponentGallery />;
+  if (demo === "agents") return <AgentsDemo />;
   return <App />;
 }
 

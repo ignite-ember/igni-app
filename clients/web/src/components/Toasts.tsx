@@ -12,7 +12,7 @@
  * the decision is no longer waiting.
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import type { ModelToast } from "../clientState";
 import { NotificationActions } from "../notifications/notificationActions";
@@ -26,6 +26,7 @@ export function Toasts({
   onDismiss,
   actions = NotificationActions.NONE,
   sourceName,
+  status,
 }: {
   items: readonly ModelToast[];
   onDismiss: (id: string) => void;
@@ -33,9 +34,12 @@ export function Toasts({
   actions?: NotificationActions;
   /** An extension's name, for its id. */
   sourceName?: (id: string) => string;
+  /** A live status at the foot of the stack (a retried request): it
+   *  updates in place and is not one of the toasts. */
+  status?: ReactNode;
 }) {
   const stack = useRef<HTMLDivElement>(null);
-  useComposerClearance(stack, items.length > 0);
+  useComposerClearance(stack, items.length > 0 || Boolean(status));
   const resolved = items.map((toast) => ({ toast, action: actions.forToast(toast) }));
   const isSettled = ({ toast, action }: (typeof resolved)[number]) =>
     toast.category === "approval" && !action?.decides;
@@ -51,7 +55,7 @@ export function Toasts({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settled]);
 
-  if (shown.length === 0) return null;
+  if (shown.length === 0 && !status) return null;
   return (
     <div ref={stack} className="toasts" role="region" aria-label="Notifications">
       {shown.map(({ toast, action }) => (
@@ -63,6 +67,7 @@ export function Toasts({
           sourceName={sourceName}
         />
       ))}
+      {status}
     </div>
   );
 }

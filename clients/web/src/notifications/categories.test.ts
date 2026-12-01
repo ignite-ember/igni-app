@@ -28,6 +28,7 @@ describe("the registry", () => {
       "people",
       "update",
       "extension",
+      "connection",
       "notice",
     ]);
   });
@@ -53,6 +54,7 @@ describe("the registry", () => {
       people: "info",
       update: "info",
       extension: "info",
+      connection: "info",
       notice: "info",
     });
   });

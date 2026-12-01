@@ -57,7 +57,7 @@ const COMPLETED = `Done — I wrapped the helper into \`PendingMessageJournal.ma
 
 The wire schema mirrors the storage shape (see \`InterruptedRun.from_interrupted_row\`), and the schema migration is idempotent so a re-running BE never crashes.`;
 
-interface Scenario {
+export interface Scenario {
   key: string;
   title: string;
   subtitle: string;
@@ -67,7 +67,7 @@ interface Scenario {
   errorDetail?: string;
 }
 
-const SCENARIOS: Scenario[] = [
+export const SCENARIOS: Scenario[] = [
   {
     key: "cancelled",
     title: "User hit Esc mid-stream",
@@ -112,7 +112,7 @@ const SCENARIOS: Scenario[] = [
 ];
 
 /** Build a ChatItem with the right shape for the assistant render path. */
-function assistantItem(
+export function assistantItem(
   id: number,
   text: string,
   reason?: AssistantInterrupted,

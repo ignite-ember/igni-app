@@ -436,7 +436,7 @@ describe("a server's own page", () => {
   it("hides a tool from the agent at once and tells the backend", async () => {
     const { rpc } = panelWith();
     await openServer();
-    fireEvent.click(screen.getByTitle("Hide from agent"));
+    fireEvent.click(screen.getByRole("switch", { name: "Hide create_issue from the agent" }));
     expect(screen.getAllByText("off")).toHaveLength(2);
     expect(rpc).toHaveBeenCalledWith("set_mcp_tool_enabled", {
       server: "github",
@@ -448,7 +448,7 @@ describe("a server's own page", () => {
   it("turns a hidden tool back on", async () => {
     const { rpc } = panelWith();
     await openServer();
-    fireEvent.click(screen.getByTitle("Enable for agent"));
+    fireEvent.click(screen.getByRole("switch", { name: "Show search to the agent" }));
     expect(screen.queryByText("off")).toBeNull();
     expect(rpc).toHaveBeenCalledWith("set_mcp_tool_enabled", {
       server: "github",
@@ -464,7 +464,7 @@ describe("a server's own page", () => {
       },
     });
     await openServer();
-    fireEvent.click(screen.getByTitle("Enable for agent"));
+    fireEvent.click(screen.getByRole("switch", { name: "Show search to the agent" }));
     await waitFor(() =>
       expect(
         methods.filter((m) => m === "get_mcp_server_details"),

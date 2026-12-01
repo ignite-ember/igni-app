@@ -68,7 +68,7 @@ type LiveScenario = {
   kind: "live";
 };
 
-type Scenario = OrchestrateScenario | StreamScenario | LiveScenario;
+export type Scenario = OrchestrateScenario | StreamScenario | LiveScenario;
 
 /** Build a flood of tool events for a single agent — used by the
  *  ``wall-of-tools`` scenario so we can verify the body-scroll
@@ -157,7 +157,7 @@ function makeDiff(
 
 const newId = idFactory();
 
-const SCENARIOS: Scenario[] = [
+export const SCENARIOS: Scenario[] = [
   {
     id: "live",
     tab: "Live run",
@@ -1669,7 +1669,7 @@ function buildOrchestrateItem(events: OrchestrateEvent[]): OrchestrateItem {
   };
 }
 
-function renderItems(scenario: Scenario): ChatItem[] {
+export function renderItems(scenario: Scenario): ChatItem[] {
   if (scenario.kind === "orchestrate") {
     return [buildOrchestrateItem(scenario.events)];
   }
@@ -1677,14 +1677,14 @@ function renderItems(scenario: Scenario): ChatItem[] {
   return scenario.items;
 }
 
-function scenarioHitl(scenario: Scenario): HITLRequest[] | null {
+export function scenarioHitl(scenario: Scenario): HITLRequest[] | null {
   return scenario.kind === "stream" && scenario.hitl?.length
     ? scenario.hitl
     : null;
 }
 
 /** The demo's rows say what the app would do instead of doing it. */
-const DEMO_HANDLERS: ChatItemHandlers = {
+export const DEMO_HANDLERS: ChatItemHandlers = {
   user: {
     edit: (_, newText) =>
       alert(`(demo) Would edit user message to:\n\n${newText}`),
