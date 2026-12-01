@@ -57,8 +57,8 @@ describe("the footer's update", () => {
     const body = rule(".brand-update")!;
     expect(body).not.toMatch(/igni-orange/);
     expect(body).not.toMatch(/accent-orange/);
-    expect(body).toMatch(/color:\s*var\(--fg-muted\)/);
-    expect(body).toMatch(/border:\s*1px solid var\(--border-soft\)/);
+    expect(body).toMatch(/color:\s*var\(--fg-muted(?:,\s*[^)]*)?\)/);
+    expect(body).toMatch(/border:\s*1px solid var\(--border-soft(?:,\s*[^)]*)?\)/);
   });
 
   it("keeps the row in the app's face, and collapses it when it is empty", () => {
@@ -120,23 +120,23 @@ describe("a code block's controls", () => {
     expect(body).not.toMatch(/border:\s*1px/);
     expect(body).toMatch(/border-radius:\s*var\(--radius-circle\)/);
     expect(body).toMatch(/background:\s*transparent/);
-    expect(body).toMatch(/color:\s*var\(--fg-faint\)/);
+    expect(body).toMatch(/color:\s*var\(--fg-faint(?:,\s*[^)]*)?\)/);
   });
 });
 
 describe("the watcher's chip", () => {
   it("counts in the flat accent, not in a gradient", () => {
     const body = rule(".chip-status-count")!;
-    expect(body).toMatch(/background:\s*var\(--accent\)/);
+    expect(body).toMatch(/background:\s*var\(--accent(?:,\s*[^)]*)?\)/);
     expect(body).not.toMatch(/igni-gradient/);
     expect(body).toMatch(/border-radius:\s*var\(--radius-pill\)/);
   });
 
   it("wears the semantic green for a running process", () => {
     const body = rule(".chip-watcher-dot")!;
-    expect(body).toMatch(/background:\s*var\(--success\)/);
+    expect(body).toMatch(/background:\s*var\(--success(?:,\s*[^)]*)?\)/);
     expect(body).not.toMatch(/#34c759/);
-    expect(body).toMatch(/color-mix\(in srgb, var\(--success\) 25%, transparent\)/);
+    expect(body).toMatch(/color-mix\(in srgb, var\(--success(?:,\s*[^)]*)?\) 25%, transparent\)/);
     expect(body).toMatch(/animation:\s*pulse-dot/);
   });
 });
