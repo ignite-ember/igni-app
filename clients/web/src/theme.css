@@ -4477,6 +4477,16 @@ button.activity-file-chip:focus-visible {
   overflow-wrap: anywhere;
 }
 
+/* The shared .button comes later in the sheet and would put its one
+   nowrap line back: a long name wraps inside the card instead. */
+.button.ncard-action {
+  height: auto;
+  min-height: 28px;
+  padding-block: var(--space-2);
+  white-space: normal;
+  line-height: 1.35;
+}
+
 /* Waits on you: louder, but still one card among many. */
 .ncard.is-prominent {
   border-color: color-mix(in srgb, var(--ncard-hue) 34%, transparent);
@@ -6849,6 +6859,69 @@ button.activity-file-chip:focus-visible {
 .session-item.unread .session-name {
   color: var(--fg);
   font-weight: 600;
+}
+
+/* A scheduled task's runs: the folder header's look, with a clock before
+   the task's name and the count of runs it keeps after it. Collapsed, the
+   header carries the waiting pill or the working ring of a run inside. */
+.session-group--runs .session-group-clock {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--fg-faint);
+}
+
+.session-group--runs .session-group-count {
+  flex-shrink: 0;
+  color: var(--fg-faint);
+  font-weight: 400;
+}
+
+.session-group--runs .session-group-head .session-waiting,
+.session-item .session-run-gave-up {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.session-group--runs .session-group-head .session-waiting {
+  background: color-mix(in srgb, var(--warning) 18%, transparent);
+  color: var(--accent-orange-text, var(--warning));
+}
+
+.session-group--runs .session-group-head .session-running {
+  flex-shrink: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  border-top-color: var(--accent);
+  animation: igni-spin 0.9s linear infinite;
+}
+
+.session-item .session-run-gave-up {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger-text);
+}
+
+/* A run's row: its fire time in the mono figures the ids use. */
+.session-item--run .session-name {
+  font-variant-numeric: tabular-nums;
+}
+
+.session-item .session-run-mark {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.session-item .session-run-mark--succeeded {
+  color: var(--success);
+}
+
+.session-item .session-run-mark--failed {
+  color: var(--danger-text);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -13689,3 +13762,92 @@ button.activity-file-chip:focus-visible {
   cursor: pointer;
 }
 .demo-panels-switch button.active { background: var(--bg-surface); color: var(--fg); border-color: var(--border); }
+
+/* A scheduled task's run mode: the account menu's segmented control,
+   with every mode's one line under it, the chosen one brighter. */
+.run-mode {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.run-mode-help {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--space-6);
+  row-gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.run-mode-line {
+  display: contents;
+}
+
+.run-mode-line dt {
+  color: var(--fg-faint);
+  font-weight: 500;
+}
+
+.run-mode-line dd {
+  margin: 0;
+  color: var(--fg-faint);
+}
+
+.run-mode-line.is-current dt,
+.run-mode-line.is-current dd {
+  color: var(--fg);
+}
+
+/* A task's runs: one quiet row each, a link when its chat is kept. */
+.task-runs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.task-run-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.task-run-row.is-link {
+  cursor: pointer;
+}
+
+.task-run-row.is-link:hover {
+  background: var(--bg-raised);
+  color: var(--fg);
+}
+
+.task-run-when {
+  min-width: 7.5em;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-run-meta {
+  color: var(--fg-faint);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-run-clamp {
+  color: var(--accent-orange-text, var(--warning));
+  font-size: var(--text-xs);
+}

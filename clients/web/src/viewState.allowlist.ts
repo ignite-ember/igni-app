@@ -134,7 +134,7 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     measure: ["crumbSlot"],
   },
   "components/Sidebar.tsx": {
-    disclosure: ["collapsed"],
+    disclosure: ["collapsed", "expandedRuns"],
     menu: ["sessionMenu"],
   },
   "components/ComposerDock.tsx": {
@@ -419,7 +419,8 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     field: ["query"],
   },
   "components/panels/schedule/TaskDetail.tsx": {
-    pending: ["running", "runAnswer", "runError", "cancelling"],
+    data: ["runs"],
+    pending: ["running", "runAnswer", "runError", "cancelling", "modeBusy", "modeError", "modeSet"],
   },
   "components/panels/SkillsPanel.tsx": {
     data: ["skills"],
@@ -457,6 +458,10 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   },
   "chat/sessionStates.ts": {
     data: ["states"],
+  },
+  "chat/scheduledRunIndex.ts": {
+    data: ["index"],
+    pending: ["moved"],
   },
   "chat/botAvatarLook.ts": {
     animation: ["moment", "reaction", "tick"],

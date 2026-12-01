@@ -39,12 +39,24 @@ export interface BackgroundProcessDone {
   durationSeconds?: number;
 }
 
+/** How a scheduled run ended, as ``scheduler_completed`` says it. */
+export const SCHEDULER_OUTCOMES = ["succeeded", "failed", "gave_up"] as const;
+export type SchedulerOutcome = (typeof SCHEDULER_OUTCOMES)[number];
+
 export interface SchedulerEvent {
   channel: "scheduler_started" | "scheduler_completed";
   description: string;
   result: string;
   /** Opaque: forwarded back with the native notification's click. */
   taskId: unknown;
+  /** The run's own chat; empty from a backend without run chats. */
+  sessionId: string;
+  /** The run's id; empty from a backend without run chats. */
+  runId: string;
+  /** ISO UTC, on ``scheduler_started``; empty when not sent. */
+  firedAt: string;
+  /** On ``scheduler_completed``; empty from an older backend. */
+  outcome: SchedulerOutcome | "";
 }
 
 export interface OpenExternal {
@@ -315,6 +327,10 @@ function schedulerEvent(
     description: p.text("description").trim(),
     result: p.text("result").trim(),
     taskId: p.value("task_id"),
+    sessionId: p.string("session_id"),
+    runId: p.string("run_id"),
+    firedAt: p.string("fired_at"),
+    outcome: SCHEDULER_OUTCOMES.find((o) => o === p.value("outcome")) ?? "",
   };
 }
 
