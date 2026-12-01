@@ -6,6 +6,7 @@ import { AgentsDemo } from "./dev/AgentsDemo";
 import { AttachmentsDemo } from "./dev/AttachmentsDemo";
 import { ChatScrollDemo } from "./dev/ChatScrollDemo";
 import { CloudSwitchDemo } from "./dev/CloudSwitchDemo";
+import { ComponentGallery } from "./dev/ComponentGallery";
 import { HitlDemo } from "./dev/HitlDemo";
 import { ImageZoomDemo } from "./dev/ImageZoomDemo";
 import { NotificationsDemo } from "./dev/NotificationsDemo";
@@ -65,6 +66,9 @@ document.documentElement.dataset.host = host.kind;
 //   ?demo=notifications — the notifications sheet over a mock floor
 //                          and the toast stack in each severity — see
 //                          ``dev/NotificationsDemo.tsx``.
+//   ?demo=gallery        — every component the app uses today, on one
+//                          page with a table of contents — see
+//                          ``dev/ComponentGallery.tsx``.
 //   ?demo=agents        — the agents page: a panel per source, each a
 //                          row of cards that scrolls sideways, the
 //                          agents made this session, the empty pool
@@ -94,6 +98,7 @@ function pickRoot() {
   if (demo === "image-zoom") return <ImageZoomDemo />;
   if (demo === "fade") return <FadeDemo />;
   if (demo === "notifications") return <NotificationsDemo />;
+  if (demo === "gallery") return <ComponentGallery />;
   if (demo === "agents") return <AgentsDemo />;
   return <App />;
 }

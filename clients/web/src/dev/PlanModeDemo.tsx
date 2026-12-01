@@ -57,7 +57,7 @@ const SAMPLE_TASKS: PlanTask[] = [
   { content: "Refactor LoginPanel", status: "pending", activeForm: "Refactoring LoginPanel" },
 ];
 
-function makePlan(
+export function makePlan(
   state: CardState,
   tasks: PlanTask[] = SAMPLE_TASKS,
 ): PlanItem {
@@ -67,7 +67,7 @@ function makePlan(
 /** Mid-execution snapshot — first task done, second in flight,
  *  rest pending. Demos the live checklist state the user sees
  *  while the agent executes. */
-const TASKS_IN_FLIGHT: PlanTask[] = [
+export const TASKS_IN_FLIGHT: PlanTask[] = [
   { ...SAMPLE_TASKS[0], status: "completed" },
   { ...SAMPLE_TASKS[1], status: "in_progress" },
   SAMPLE_TASKS[2],
@@ -76,7 +76,7 @@ const TASKS_IN_FLIGHT: PlanTask[] = [
 ];
 
 /** Fully-executed snapshot — all tasks done. */
-const TASKS_DONE: PlanTask[] = SAMPLE_TASKS.map((t) => ({ ...t, status: "completed" as const }));
+export const TASKS_DONE: PlanTask[] = SAMPLE_TASKS.map((t) => ({ ...t, status: "completed" as const }));
 
 export function PlanModeDemo() {
   // The "live" card (top of the chat) — Approve / Refine actually

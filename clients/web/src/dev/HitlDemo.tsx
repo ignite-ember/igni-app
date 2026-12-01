@@ -44,7 +44,7 @@ function req(overrides: Partial<HITLRequest> = {}): HITLRequest {
   };
 }
 
-interface Scenario {
+export interface Scenario {
   key: string;
   label: string;
   description: string;
@@ -53,7 +53,7 @@ interface Scenario {
   withShortcut: boolean;
 }
 
-const SCENARIOS: Scenario[] = [
+export const SCENARIOS: Scenario[] = [
   {
     key: "single-edit-default",
     label: "Single edit · default mode",

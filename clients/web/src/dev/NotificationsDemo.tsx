@@ -371,7 +371,7 @@ function initialToasts(): ModelToast[] {
   return pick === "all" ? TOASTS : TOASTS.filter((t) => ids.has(t.id));
 }
 
-function floorClient(initial: FloorNotification[]): IgniClient {
+export function floorClient(initial: FloorNotification[]): IgniClient {
   let rows = initial.map((r) => ({ ...r }));
   const counts = () => {
     const by_source: Record<string, number> = {};
@@ -391,7 +391,7 @@ function floorClient(initial: FloorNotification[]): IgniClient {
 }
 
 const CLIENT = floorClient(params.get("empty") === "1" ? [] : ROWS);
-const UPDATE = UpdateInfo.parse({ available: true, current_version: "0.9.1", latest_version: "0.9.2" });
+export const UPDATE = UpdateInfo.parse({ available: true, current_version: "0.9.1", latest_version: "0.9.2" });
 
 export function NotificationsDemo() {
   if (params.get("part") === "retry") return <RetryAndBannerStates />;

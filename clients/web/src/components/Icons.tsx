@@ -514,7 +514,7 @@ export function RefreshIcon({ size = 14 }: IconProps) {
  *  ``Button``) can name. The visualizer agent picks the name, so an
  *  unknown one falls back to ``info``. The ``triangle*`` and ``dot``
  *  glyphs mark a ``Metric`` delta's direction. */
-const NAMED_ICON_PATHS: Record<string, string> = {
+export const NAMED_ICON_PATHS: Record<string, string> = {
   check: "M4 8l3 3 5-6",
   x: "M4 4l8 8M12 4l-8 8",
   info: "M8 5v3M8 11h.01M2 8a6 6 0 1 0 12 0 6 6 0 0 0-12 0",

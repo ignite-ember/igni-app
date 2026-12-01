@@ -79,7 +79,7 @@ class RenderErrorBoundary extends Component<
 //    run would emit. Small dataset so we can fit the whole prefix
 //    walk into a few seconds. ──────────────────────────────────────
 
-const AAPL_SPEC = {
+export const AAPL_SPEC = {
   root: "root",
   elements: {
     root: {
