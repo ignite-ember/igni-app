@@ -1,0 +1,58 @@
+/* The approval's arguments — and, in particular, the command the
+   approval is about.
+
+   Component-local, so ``theme.css`` (which other branches own) is left
+   alone. Every rule here carries its own classes, so it wins on
+   specificity rather than on the order the two files happen to be
+   bundled in. */
+
+/* The command belongs to the dialog: the folder it runs in, quietly,
+   above one monospace line of command. Not a grey box floating in the
+   card. */
+.hitl-args .hitl-command {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.hitl-args .hitl-command-dir {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  height: 22px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--fg, #f0efea) 7%, transparent);
+  color: var(--fg-faint, #a5a49e);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: 1;
+}
+
+.hitl-args .hitl-command-dir-path {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
+
+.hitl-args .hitl-shell {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-left: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--fg, #f0efea);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: none;
+  overflow: visible;
+}

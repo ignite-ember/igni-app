@@ -1,0 +1,41 @@
+/* The one-line transcript rows.
+
+   Component-local, so ``theme.css`` (which other branches own) is left
+   alone. Every rule here carries the row's own classes, so it wins on
+   specificity rather than on the order the two files happen to be
+   bundled in. */
+
+/* A failure is a mark and a sentence, not a slab of red. The hue sits
+   in the mark, on the wash the notifications use; the words are quiet. */
+.msg-error.error-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--fg-muted, #b8b5ad);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.msg-error.error-line .error-line-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--notify-hue-failed, #ef6a5a) 14%, transparent);
+  color: color-mix(in srgb, var(--notify-hue-failed, #ef6a5a) 88%, var(--fg, #f0efea));
+}
+
+.msg-error.error-line .error-line-text {
+  min-width: 0;
+}
