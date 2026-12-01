@@ -96,7 +96,7 @@ test("plugins marketplace grid", { tag: "@manual" }, async ({ page, backend, app
   await page.emulateMedia({ colorScheme: "light" });
   // Open the Plugins page from the sidebar.
   await page.locator(".sidebar-link", { hasText: "Plugins" }).click();
-  await expect(page.locator(".card-grid")).toBeVisible();
+  await expect(page.locator(".page-measure > .card-grid")).toBeVisible();
   await expect(page.locator(".entity-card").first()).toBeVisible();
   await page.waitForTimeout(300);
   await page.screenshot({ path: "account-shots/plugins-light.png" });
