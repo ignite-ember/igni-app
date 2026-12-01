@@ -27,7 +27,7 @@ test("header shows the watcher chip when processes are running", async ({
   // appears, in the header's status group.
   const chip = page.locator(".app-header .header-status-chips .chip-watcher");
   await expect(chip).toBeVisible({ timeout: 5_000 });
-  await expect(chip).toHaveAccessibleName("Watcher 1 background process running");
+  await expect(chip).toHaveAccessibleName("1 running background process");
   await expect(page.locator(".statusline .chip-watcher")).toHaveCount(0);
 
   // Screenshot the header.

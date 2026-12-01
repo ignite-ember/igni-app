@@ -12,6 +12,8 @@ import { AT_BOTTOM_THRESHOLD, type TranscriptScroll } from "../chat/useTranscrip
 import { ActivityGroupView } from "./chatItems/ActivityGroupView";
 import { ChatItemView } from "./chatItems/ChatItemView";
 import type { ChatItemHandlers } from "./chatItems/handlers";
+import { NamedIcon } from "./Icons";
+import { Button } from "./page/Button";
 import { WorkflowLiveChips, workflowInView } from "./WorkflowLiveChips";
 
 /** Room above the first message, so its edit/delete chip clears the
@@ -225,27 +227,16 @@ export function ConversationList({
         onJump={(row) => listRef.current?.scrollToIndex({ index: row, align: "start", behavior: "smooth" })}
       />
       {!scroll.stickToBottom && (
-        <button
-          type="button"
+        <Button
+          variant="icon"
+          size="sm"
           className="scroll-to-bottom"
+          label="Scroll to latest"
           title="Scroll to latest"
-          aria-label="Scroll to latest"
           onClick={scroll.scrollToBottom}
         >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M8 3v9.5M3.8 8.3L8 12.5l4.2-4.2" />
-          </svg>
-        </button>
+          <NamedIcon name="arrowDown" size={14} />
+        </Button>
       )}
     </>
   );

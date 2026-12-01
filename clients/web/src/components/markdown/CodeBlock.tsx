@@ -43,7 +43,7 @@ export function CodeBlock({ children }: { children?: ReactNode }) {
           the copy lands. */}
       <div className="code-block-tools">
         <CopyButton
-          className="button button--icon button--sm code-block-copy"
+          className="code-block-copy"
           idleLabel="Copy code"
           text={() => preRef.current?.textContent ?? ""}
         />
