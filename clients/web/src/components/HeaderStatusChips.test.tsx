@@ -78,11 +78,11 @@ describe("the header's status chips", () => {
     expect(onOpenPage).toHaveBeenLastCalledWith({ kind: "alpha-page", label: "Alpha page" });
   });
 
-  it("show the watcher's count as a badge, styled like the header's quiet chips", async () => {
+  it("show the watcher's count as plain text, styled like the header's quiet chips", async () => {
     render(<HeaderStatusChips status={status} extensions={[]} notificationCounts={counts} onOpenPage={() => {}} client={fakeClient([running(1)])} />);
     const chip = await screen.findByRole("button", { name: "1 running background process" });
     expect(chip.className).toBe("chip chip-status chip-watcher");
-    expect(chip.querySelector(".chip-status-count")?.textContent).toBe("1");
+    expect(chip.querySelector(".chip-label")?.textContent).toBe("1 running");
   });
 
   it("sit in the header right after the sidebar toggle and the breadcrumb", async () => {
