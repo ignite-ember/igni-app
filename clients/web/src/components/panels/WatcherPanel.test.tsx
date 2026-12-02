@@ -23,6 +23,22 @@ describe("the watcher panel", () => {
     expect(await screen.findByText(/Could not stop PID 9: no such process/)).toBeTruthy();
   });
 
+  it("puts a labelled red Kill on a running card, and it kills that process", async () => {
+    const calls: string[] = [];
+    const client = fakeClient((m) => {
+      calls.push(m);
+      if (m === "list_background_processes") return [running];
+      return null;
+    });
+    render(<WatcherPanel client={client} onClose={() => {}} />);
+    const kill = await screen.findByRole("button", { name: "Kill" });
+    expect(kill.textContent).toBe("Kill");
+    expect(kill.className).toContain("card-button--danger");
+    fireEvent.click(kill);
+    await waitFor(() => expect(calls.some((m) => m !== "list_background_processes")).toBe(true));
+    expect(screen.queryByRole("heading", { name: "sleep 600" })).toBeNull();
+  });
+
   it("says when the list cannot be read", async () => {
     const client = fakeClient(() => {
       throw new Error("offline");

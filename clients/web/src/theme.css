@@ -9530,6 +9530,45 @@ button.activity-file-chip:focus-visible {
   background: transparent;
 }
 
+/* A card's labelled action (``page/CardButton.tsx``): the v1.0.7 small
+   framed button — a hairline border on the surface, semibold text.
+   ``danger`` is the red-bordered Kill, ``approve`` the filled igni red.
+   Three classes, so it wins over the kit's secondary. */
+.button.button--sm.card-button {
+  height: auto;
+  min-height: 26px;
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--fg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: normal;
+}
+
+.button.button--sm.card-button:hover:not(:disabled) {
+  background: var(--bg-raised);
+  color: var(--fg);
+}
+
+.button.button--sm.card-button--danger,
+.button.button--sm.card-button--danger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+  color: var(--danger-text, var(--danger));
+}
+
+.button.button--sm.card-button--approve,
+.button.button--sm.card-button--approve:hover:not(:disabled) {
+  background: var(--igni-gradient);
+  border-color: transparent;
+  color: #fff;
+}
+
+.button.button--sm.card-button--approve:hover:not(:disabled) {
+  box-shadow: 0 6px 18px rgba(238, 97, 56, 0.3);
+}
+
 .detail-section {
   display: flex;
   flex-direction: column;

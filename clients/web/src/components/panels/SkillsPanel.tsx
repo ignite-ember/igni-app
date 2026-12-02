@@ -3,7 +3,7 @@ import type { IgniClient } from "../../protocol/client";
 import { countOf } from "../../lib/plural";
 import { Drawer } from "./Drawer";
 import { Button } from "../page/Button";
-import { CardAction } from "../page/CardAction";
+import { CardButton } from "../page/CardButton";
 import { CardGrid } from "../page/CardGrid";
 import { CardGridSkeleton } from "../page/CardGridSkeleton";
 import { EntityCard } from "../page/EntityCard";
@@ -148,7 +148,11 @@ export function SkillsPanel({
                       name={`/${name}`}
                       label={`Open /${name}`}
                       onOpen={() => open(s)}
-                      action={<CardAction label={`Run /${name}`} onClick={() => run(name)} />}
+                      action={
+                        <CardButton label={`Run /${name}`} onClick={() => run(name)}>
+                          Run
+                        </CardButton>
+                      }
                       description={s.description}
                       chips={
                         (s.category || s.argument_hint) && (
