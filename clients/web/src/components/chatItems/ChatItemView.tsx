@@ -35,7 +35,7 @@ const CHAT_ITEM_RENDERERS: ChatItemRenderers = {
   thinking: ({ item }) => <ThinkingBlock text={item.text} />,
   tool: ({ item }) => <ToolCard item={item} />,
   agent: AgentLine,
-  orchestrate: ({ item }) => <OrchestrateLog item={item} />,
+  orchestrate: ({ item, handlers }) => <OrchestrateLog item={item} handlers={handlers.team} />,
   workflow: ({ item, handlers }) => (
     <WorkflowRun run={item.run} onRerun={handlers.workflow?.rerun} onCancel={handlers.workflow?.cancel} />
   ),

@@ -3650,6 +3650,342 @@ button.activity-file-chip:focus-visible {
   gap: 18px;
 }
 
+/* The team's own controls and figures, as in v1.0.7, around the stacked
+   forms: a header with the team's totals and Stop team; over each
+   agent's form, its status word, tool counts, tokens, Stop and Retry
+   (with the prompt editor it opens). */
+.orch-team-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--text-md);
+  color: var(--fg);
+}
+
+.orch-agent-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.orch-agent-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  min-width: 0;
+}
+
+.orch-agent-bar .orch-agent-counts {
+  flex: 1;
+  min-width: 0;
+}
+
+.orch-agent-form .orch-agent-retry {
+  border: 1px solid color-mix(in srgb, var(--igni-orange) 25%, transparent);
+  border-radius: var(--radius);
+}
+
+.orch-retry-label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+@keyframes igni-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.orchestrate-title {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  font-size: var(--text-sm);
+  color: var(--fg-muted);
+}
+
+.orchestrate-meta {
+  color: var(--fg-faint);
+  font-size: var(--text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.orchestrate-spinner {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-circle);
+  border: 1.5px solid color-mix(in srgb, var(--accent-blue) 35%, transparent);
+  border-top-color: var(--accent-blue-text);
+  animation: igni-spin 0.9s linear infinite;
+  flex-shrink: 0;
+}
+
+.orch-agent-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-circle);
+  background: var(--fg-faint);
+  flex-shrink: 0;
+}
+
+.orch-agent-dot.status-running {
+  background: var(--accent-blue);
+  animation: igni-pulse 1.4s ease-in-out infinite;
+}
+
+.orch-agent-dot.status-done {
+  background: var(--accent-green, #4caf50);
+}
+
+.orch-agent-dot.status-error {
+  background: var(--accent-red, #e54848);
+}
+
+.orch-agent-dot.status-paused {
+  background: var(--igni-orange);
+}
+
+.orch-agent-name {
+  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.orch-agent-status {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+.orch-agent-status.status-running {
+  color: var(--accent-blue-text);
+  background: color-mix(in srgb, var(--accent-blue) 14%, transparent);
+}
+
+.orch-agent-status.status-done {
+  color: var(--accent-green-text);
+  background: color-mix(in srgb, var(--accent-green, #4caf50) 14%, transparent);
+}
+
+.orch-agent-status.status-error {
+  color: var(--accent-red-text);
+  background: color-mix(in srgb, var(--accent-red, #e54848) 14%, transparent);
+}
+
+.orch-agent-status.status-paused {
+  color: var(--accent-orange-text, #f5a088);
+  background: color-mix(in srgb, var(--igni-orange) 14%, transparent);
+}
+
+.orch-agent-counts {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
+.orch-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-inset);
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.orch-count-icon {
+  font-size: var(--text-2xs);
+  line-height: 1;
+}
+
+.orch-count.count-running {
+  color: var(--accent-blue-text);
+  background: color-mix(in srgb, var(--accent-blue) 14%, transparent);
+}
+
+.orch-count.count-running .orch-count-icon {
+  animation: igni-pulse 1.4s ease-in-out infinite;
+}
+
+.orch-count.count-done {
+  color: var(--accent-green-text);
+  background: color-mix(in srgb, var(--accent-green, #4caf50) 14%, transparent);
+}
+
+.orch-count.count-error {
+  color: var(--accent-red-text);
+  background: color-mix(in srgb, var(--accent-red, #e54848) 14%, transparent);
+}
+
+.orch-count.count-empty {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--fg-faint);
+  background: transparent;
+  padding: var(--space-1) 0;
+}
+
+.orch-count.count-tokens {
+  color: var(--fg-muted);
+  background: var(--bg-inset);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.orch-totals {
+  display: inline;
+  font-variant-numeric: tabular-nums;
+}
+
+.orch-totals-running {
+  color: var(--accent-blue-text);
+}
+
+.orch-totals-tokens {
+  color: var(--fg-muted);
+}
+
+.orch-stop-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: var(--space-4);
+  padding: var(--space-2) var(--space-5);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--accent-red, #e54848) 40%, transparent);
+  background: color-mix(in srgb, var(--accent-red, #e54848) 12%, transparent);
+  color: var(--accent-red-text);
+  flex-shrink: 0;
+}
+
+.orch-stop-btn:hover {
+  background: color-mix(in srgb, var(--accent-red, #e54848) 22%, transparent);
+  border-color: color-mix(in srgb, var(--accent-red, #e54848) 60%, transparent);
+}
+
+.orch-stop-btn:active {
+  transform: translateY(1px);
+}
+
+.orch-stop-agent {
+  /* Sits inline as the last child of .orch-agent-head, after the
+     counts cluster — flex layout keeps the buttons disjoint and
+     prevents the overlap we had with absolute positioning. */
+  padding: 3px 8px;
+  font-size: var(--text-xs);
+}
+
+.orch-retry-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: var(--space-3);
+  padding: 3px 8px;
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--igni-orange) 40%, transparent);
+  background: color-mix(in srgb, var(--igni-orange) 12%, transparent);
+  color: var(--accent-orange-text, #f5a088);
+  flex-shrink: 0;
+}
+
+.orch-retry-btn:hover {
+  background: color-mix(in srgb, var(--igni-orange) 22%, transparent);
+  border-color: color-mix(in srgb, var(--igni-orange) 60%, transparent);
+}
+
+.orch-retry-btn:active {
+  transform: translateY(1px);
+}
+
+.orch-agent-retry {
+  padding: var(--space-5) var(--space-7) var(--space-6);
+  background: color-mix(in srgb, var(--igni-orange) 5%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--igni-orange) 25%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.orch-retry-label {
+  font-size: var(--text-sm);
+  color: var(--fg-muted);
+}
+
+.orch-retry-label strong {
+  color: var(--accent-orange-text, #f5a088);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.orch-retry-textarea {
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  padding: var(--space-4) var(--space-5);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--fg);
+  resize: vertical;
+  min-height: 60px;
+}
+
+.orch-retry-textarea:focus {
+  outline: none;
+  border-color: var(--accent-orange-text, #f5a088);
+  background: var(--bg-raised);
+}
+
+.orch-retry-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.orch-retry-hint {
+  flex: 1;
+  font-size: var(--text-xs);
+  color: var(--fg-faint);
+  font-style: italic;
+}
+
 /* The safety check's description of a call is being written: a small
    turning ring in the dialog's muted ink. */
 .hitl-explaining {

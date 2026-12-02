@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 /**
  * A team run in the transcript: the conversation's own activity form,
- * once per sub-agent, stacked and drawn exactly as a single agent's is.
+ * once per sub-agent, stacked and drawn exactly as a single agent's is —
+ * with the v1.0.7 controls and figures back around it: Stop team in a
+ * header with the team's totals, and over each agent's form its status
+ * word, tool counts, tokens, Stop and Retry (with its prompt editor).
  */
 
-import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { activityDisclosure } from "../../chat/activityDisclosure";
 import type { ActivityGroup } from "../../chat/activityGroups";
@@ -54,16 +57,16 @@ const forms = (container: HTMLElement) => [...container.querySelectorAll<HTMLEle
 const shape = (el: Element) => el.outerHTML.replace(/_r_\w+_/g, "ID");
 
 describe("a team run", () => {
-  it("stacks the conversation's own form, once per agent, and nothing else", () => {
+  it("stacks the conversation's own form, once per agent, under the team's head", () => {
     const { container } = render(<ChatItemView item={teamOf(STARTED)} />);
     const stack = container.querySelector(".orchestrate-stack");
     expect([...(stack?.children ?? [])].map((child) => child.className)).toEqual([
+      "orchestrate-head orch-team-head",
       "orch-agent-form status-running",
       "orch-agent-form status-running",
     ]);
     expect(container.querySelectorAll(".activity-group")).toHaveLength(2);
-    // No head of its own: no title, no totals, no Stop.
-    expect(container.querySelector("button:not(.activity-head):not(.step-marker-btn):not(.activity-thinking-toggle)")).toBeNull();
+    expect(container.querySelector(".orch-totals")?.textContent).toBe("2 agents · 2 running · 1 tool");
   });
 
   it("draws an agent's form exactly as the chat draws the same group on its own", () => {
@@ -158,3 +161,80 @@ describe("a team run", () => {
   });
 });
 
+describe("a team run's controls and figures", () => {
+  const team = () => ({ stopTeam: vi.fn(), stopAgent: vi.fn(), retryAgent: vi.fn() });
+
+  const FAILED: OrchestrateEvent[] = [
+    ...STARTED,
+    { type: "tool_completed", agent_path: "secrets", tool: "rg", tool_call_id: "s-1", result: "Error", is_error: true },
+    { type: "agent_completed", agent_path: "secrets", is_error: true, input_tokens: 3200, output_tokens: 410 },
+  ];
+
+  it("offers Stop team while the team runs, and it stops the team", () => {
+    const h = team();
+    render(<ChatItemView item={teamOf(STARTED)} handlers={{ team: h }} />);
+    const stop = screen.getByRole("button", { name: "Stop team" });
+    fireEvent.click(stop);
+    expect(h.stopTeam).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no Stop team once the run has ended", () => {
+    const item = teamOf([...DONE, { type: "agent_completed", agent_path: "deps", is_error: false }]);
+    render(<ChatItemView item={item} handlers={{ team: team() }} />);
+    expect(screen.queryByRole("button", { name: /^Stop/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Stop team" })).toBeNull();
+  });
+
+  it("offers each running agent its own Stop, which stops that agent only", () => {
+    const h = team();
+    render(<ChatItemView item={teamOf(STARTED)} handlers={{ team: h }} />);
+    const stop = screen.getByRole("button", { name: "Stop secrets" });
+    expect(stop.textContent).toBe("Stop");
+    fireEvent.click(stop);
+    expect(h.stopAgent).toHaveBeenCalledWith("run-secrets");
+    expect(h.stopTeam).not.toHaveBeenCalled();
+  });
+
+  it("says each agent's status in words", () => {
+    const { container } = render(<ChatItemView item={teamOf(FAILED)} handlers={{ team: team() }} />);
+    const words = [...container.querySelectorAll(".orch-agent-status")].map((el) => [el.textContent, el.className]);
+    expect(words).toEqual([
+      ["error", "orch-agent-status status-error"],
+      ["running", "orch-agent-status status-running"],
+    ]);
+  });
+
+  it("counts an agent's tools and shows its tokens in and out", () => {
+    const { container } = render(<ChatItemView item={teamOf(FAILED)} handlers={{ team: team() }} />);
+    const bar = forms(container)[0].querySelector(".orch-agent-bar") as HTMLElement;
+    expect(bar.querySelector(".count-error")?.textContent).toBe("1✗");
+    expect(bar.querySelector(".count-tokens")?.textContent).toBe("↓ 3.2k · ↑ 410");
+    const running = render(<ChatItemView item={teamOf(STARTED)} />).container;
+    expect(forms(running)[0].querySelector(".count-running")?.textContent).toBe("1●");
+  });
+
+  it("offers Retry on a failed agent, with the prompt editor, and retries with the edited task", () => {
+    const h = team();
+    render(<ChatItemView item={teamOf(FAILED)} handlers={{ team: h }} />);
+    expect(screen.queryByRole("button", { name: "Stop secrets" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry deps" })).toBeNull();
+    const retry = screen.getByRole("button", { name: "Retry secrets" });
+    expect(retry.textContent).toBe("Retry");
+    fireEvent.click(retry);
+    const box = screen.getByRole("textbox") as HTMLTextAreaElement;
+    expect(box.value).toContain("Find any live keys");
+    fireEvent.change(box, { target: { value: "Only check .env" } });
+    fireEvent.click(screen.getByRole("button", { name: "Retry secrets with this prompt" }));
+    expect(h.retryAgent).toHaveBeenCalledWith("secrets", "Only check .env");
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("closes the retry editor on Cancel without retrying", () => {
+    const h = team();
+    render(<ChatItemView item={teamOf(FAILED)} handlers={{ team: h }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retry secrets" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(h.retryAgent).not.toHaveBeenCalled();
+  });
+});
