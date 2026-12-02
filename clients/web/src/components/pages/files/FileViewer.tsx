@@ -12,7 +12,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { FileIcon } from "../../Icons";
 import { FileMarkdown } from "../../markdown/FileMarkdown";
 import { scrollToAnchor } from "../../markdown/headingSlugs";
-import { classify, kindLabel, looksBinary } from "./fileKind";
+import { classify, imageDataUrl, kindLabel, looksBinary } from "./fileKind";
 import { parentDir } from "./fileTree";
 import { ImageZoomView } from "./ImageZoomView";
 import { PdfFrame } from "./PdfFrame";
@@ -117,7 +117,7 @@ export function FileViewer({
     if (bytesLoading && !bytes.data) return <div className="files-code-state msg-info">Loading…</div>;
     if (bytes.data && isImage) {
       return (
-        <ImageZoomView src={`data:${bytes.mediaType};base64,${bytes.data}`} alt={path} />
+        <ImageZoomView src={imageDataUrl(path, bytes.mediaType, bytes.data)} alt={path} />
       );
     }
     if (bytes.data && isPdf) return <PdfFrame data={bytes.data} />;

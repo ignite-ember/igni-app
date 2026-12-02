@@ -5,6 +5,7 @@ mod browser_args;
 mod focus;
 pub(crate) mod fullscreen;
 mod label;
+pub(crate) mod native_files;
 mod new_window;
 mod pick;
 pub(crate) mod title;

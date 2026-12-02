@@ -69,7 +69,7 @@ fn a_remembered_cloud_waits_for_discovery_and_falls_back_to_local_if_not_allowed
     assert_eq!(board.side, Side::Local);
     assert!(board.want_cloud);
     let effects = board.discovered(Ok(available("local_and_cloud")), Instant::now());
-    assert_eq!(effects, vec![F::PointWindows(WindowTarget::Relay), F::LabelMenu(Side::Cloud)]);
+    assert_eq!(effects, vec![F::PointWindows(WindowTarget::Relay), F::LabelMenu(Side::Cloud), F::UseAccountOnlyBackend]);
     assert_eq!((board.side, board.state.clone()), (Side::Cloud, BackendState::Dialing));
 
     let mut refused = Switchboard::launch(GroupMode::LocalAndCloud, Some(account("p1")), Some((Side::Cloud, None)), false, None);
@@ -96,7 +96,12 @@ fn flipping_to_cloud_and_back() {
     let mut board = both();
     assert_eq!(board.may_switch(Side::Cloud), Ok(()));
     let effects = board.switch(Side::Cloud);
-    assert_eq!(effects, vec![F::Remember(Side::Cloud), F::PointWindows(WindowTarget::Relay), F::LabelMenu(Side::Cloud)]);
+    assert_eq!(
+        effects,
+        vec![F::Remember(Side::Cloud), F::PointWindows(WindowTarget::Relay), F::LabelMenu(Side::Cloud), F::UseAccountOnlyBackend],
+        "the cloud side runs nothing on this computer"
+    );
+    assert!(!board.full_backend);
     assert_eq!(board.state, BackendState::Dialing);
     assert!(board.snapshot().backend_key.starts_with("cloud-"));
     board.relay(RelayEvent::Upgraded);
@@ -112,10 +117,12 @@ fn flipping_to_cloud_and_back() {
             F::PutEventsOwner(EventsOwner::Local),
             F::CloseUpstreams(1001),
             F::StopPageOrigins,
+            F::SpawnFullBackend,
             F::PointWindows(WindowTarget::Local),
             F::LabelMenu(Side::Local),
         ]
     );
+    assert!(board.full_backend);
     assert_eq!((board.side, board.state.clone()), (Side::Local, BackendState::Local));
     assert_eq!(board.snapshot().backend_key, "local");
 }
@@ -201,6 +208,7 @@ fn a_refusal_returns_to_local_when_local_is_allowed() {
             F::StopPageOrigins,
             F::PutEventsOwner(EventsOwner::Local),
             F::CloseUpstreams(1001),
+            F::SpawnFullBackend,
             F::PointWindows(WindowTarget::Local),
             F::LabelMenu(Side::Local),
             F::RecheckDiscovery,
@@ -229,6 +237,7 @@ fn a_kick_for_group_local_only_moves_to_local_and_hides_the_switch() {
     assert_eq!(
         effects,
         vec![
+            F::SpawnFullBackend,
             F::CloseUpstreams(1001),
             F::StopPageOrigins,
             F::PointWindows(WindowTarget::Local),
@@ -307,18 +316,20 @@ fn moving_to_cloud_with_nothing_running_is_immediate() {
 }
 
 #[test]
-fn local_and_cloud_to_cloud_while_on_the_cloud_only_stops_the_full_backend() {
+fn local_and_cloud_to_cloud_while_on_the_cloud_changes_no_backend() {
     let mut board = on_cloud();
-    assert_eq!(board.pack_mode(GroupMode::Cloud, Instant::now()), vec![F::UseAccountOnlyBackend]);
+    assert!(!board.full_backend, "the manual switch already stopped the full backend");
+    assert!(board.pack_mode(GroupMode::Cloud, Instant::now()).is_empty());
     assert_eq!(board.side, Side::Cloud);
 }
 
 #[test]
-fn leaving_cloud_mode_spawns_a_full_backend() {
+fn leaving_cloud_mode_spawns_a_full_backend_once_back_on_this_computer() {
     let mut board = cloud_mode();
-    assert_eq!(board.pack_mode(GroupMode::LocalAndCloud, Instant::now()), vec![F::SpawnFullBackend]);
+    assert!(board.pack_mode(GroupMode::LocalAndCloud, Instant::now()).is_empty(), "the cloud side starts nothing local");
     assert_eq!(board.side, Side::Cloud, "local_and_cloud stays on the cloud");
     assert!(board.snapshot().switch_visible);
+    assert!(board.switch(Side::Local).contains(&F::SpawnFullBackend));
 
     let mut board = cloud_mode();
     let effects = board.pack_mode(GroupMode::Local, Instant::now());
@@ -354,6 +365,7 @@ fn another_account_starts_from_its_own_choice() {
         vec![
             F::StopPageOrigins,
             F::CloseUpstreams(1001),
+            F::SpawnFullBackend,
             F::PointWindows(WindowTarget::Local),
             F::LabelMenu(Side::Local),
             F::RecheckDiscovery,

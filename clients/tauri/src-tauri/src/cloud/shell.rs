@@ -89,7 +89,7 @@ impl ShellPort for TauriShell {
 
     fn label_menu(&self, side: Side) {
         let app = self.app.clone();
-        let _ = self.app.run_on_main_thread(move || MenuAction::relabel_for_side(&app, side == Side::Cloud));
+        let _ = self.app.run_on_main_thread(move || MenuAction::show_for_side(&app, side == Side::Cloud));
     }
 
     fn local_conn(&self) -> Option<BackendConn> {

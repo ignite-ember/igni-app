@@ -11,7 +11,23 @@
 export type FileKind = "markdown" | "text" | "image" | "pdf" | "binary";
 
 const MARKDOWN = new Set(["md", "markdown", "mdx", "mdown", "mkd"]);
-const IMAGE = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "avif", "apng"]);
+// SVG is shown as the picture: an `<img>` from a data URL runs none of
+// its scripts.
+const IMAGE = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "avif", "apng", "svg"]);
+
+/** An image's media type by extension, for a backend that named none. */
+const IMAGE_MEDIA: Record<string, string> = {
+  png: "image/png",
+  apng: "image/apng",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  bmp: "image/bmp",
+  ico: "image/x-icon",
+  avif: "image/avif",
+  svg: "image/svg+xml",
+};
 const BINARY = new Set([
   // archives
   "zip", "gz", "tgz", "tar", "bz2", "xz", "7z", "rar", "jar", "war",
@@ -41,6 +57,14 @@ export function classify(path: string): FileKind {
   if (ext === "pdf") return "pdf";
   if (BINARY.has(ext)) return "binary";
   return "text";
+}
+
+/** The data URL an image at ``path`` is drawn from: the media type the
+ *  backend named, else the one its extension says — a `data:;base64,`
+ *  URL draws nothing. */
+export function imageDataUrl(path: string, mediaType: string, base64: string): string {
+  const type = mediaType || IMAGE_MEDIA[extensionOf(path)] || "application/octet-stream";
+  return `data:${type};base64,${base64}`;
 }
 
 /** A kind the viewer reads and shows as text or markdown. */

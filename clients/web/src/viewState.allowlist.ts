@@ -140,6 +140,9 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   "components/ComposerDock.tsx": {
     menu: ["open"],
   },
+  "components/composer/ComposerBar.tsx": {
+    menu: ["open"],
+  },
   "cloud/useBackendState.ts": {
     data: ["snapshot"],
   },

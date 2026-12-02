@@ -19,26 +19,26 @@
   }
 })();
 
-window.__IGNI_PICK_DIR__ = (start) =>
-  window.__TAURI__.core.invoke('plugin:dialog|open', {
-    options: {
-      directory: true,
-      multiple: false,
-      defaultPath: start || undefined
-    }
-  });
+// A window on the cloud side works in the VM's files, never this
+// computer's: it gets no folder picker and no way to open or reveal a
+// local file (the shell refuses those commands from it as well).
+const onCloudSide = new URLSearchParams(window.location.search).get('side') === 'cloud';
+
+if (!onCloudSide) {
+  window.__IGNI_PICK_DIR__ = (start) =>
+    window.__TAURI__.core.invoke('igni_pick_dir', { start: start || null });
+}
 
 function openExternalUrl(url) {
   return window.__TAURI__.core.invoke('plugin:opener|open_url', { url });
 }
 
-window.__IGNI_HOST__ = Object.assign(window.__IGNI_HOST__ || {}, {
-  openFile: (path) => window.__TAURI__.core.invoke(
-    'plugin:opener|open_path', { path }
-  ),
-  revealInFolder: (path) => window.__TAURI__.core.invoke(
-    'plugin:opener|reveal_item_in_dir', { path }
-  ),
+const localFiles = onCloudSide ? {} : {
+  openFile: (path) => window.__TAURI__.core.invoke('igni_open_path', { path }),
+  revealInFolder: (path) => window.__TAURI__.core.invoke('igni_reveal_in_folder', { path }),
+};
+
+window.__IGNI_HOST__ = Object.assign(window.__IGNI_HOST__ || {}, localFiles, {
   notify: (payload) => window.__TAURI__.core.invoke(
     'plugin:notification|notify',
     { options: { title: payload.title, body: payload.body || '' } }

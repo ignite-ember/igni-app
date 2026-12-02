@@ -152,6 +152,20 @@ export class ComposerController implements KeymapContext {
     editor.caretToEndSoon();
   }
 
+  /** "Attach from your workspace": an `@` at the end of the draft opens
+   *  the mention menu, which lists the workspace's files (on the cloud
+   *  side, the VM's); the one picked joins the draft by its path, like
+   *  any mention. */
+  startMention(): void {
+    const { binding, editor } = this.deps;
+    const { text } = binding.current();
+    const sep = text && !text.endsWith(" ") && !text.endsWith("\n") ? " " : "";
+    const next = binding.current().withText(`${text}${sep}@`);
+    binding.write(next);
+    editor.focusAtEnd();
+    this.refreshMenu(next.menuProbe(next.text.length));
+  }
+
   /** The host put text in the draft: hand the person the caret to add
    *  arguments and send. */
   prepareForPrefill(): void {

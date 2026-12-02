@@ -115,10 +115,12 @@ impl<'a> Bootstrap<'a> {
         if let Err(e) = tauri::async_runtime::block_on(controller.start()) {
             eprintln!("igni: the cloud relay could not start: {e}");
         }
-        // `cloud` mode (from the verified pack): the account-only backend,
-        // never the full one (§6.3, §6.4).
+        // The side the account last chose, if igni server still allows it,
+        // is decided first: the cloud side, by mode or by choice, runs the
+        // account-only backend and never the full one (§6.3, §6.4).
+        controller.launch();
         let supervisor = self.app.state::<BackendSupervisor>();
-        let conn = if controller.starts_in_cloud_mode() {
+        let conn = if controller.runs_account_only_backend() {
             progress("Starting igni's account service…");
             supervisor.connect_account_only(&progress)?
         } else {
@@ -127,8 +129,6 @@ impl<'a> Bootstrap<'a> {
         if let Some(generation) = supervisor.owned_generation() {
             watch_for_crash(self.app, self.launch, generation);
         }
-        // The side the account last chose, if igni server still allows it.
-        controller.launch();
         let cloud_url = match controller.target() {
             WindowTarget::Relay => controller.window_url(None),
             WindowTarget::Local | WindowTarget::SignIn => None,
@@ -137,7 +137,7 @@ impl<'a> Bootstrap<'a> {
         if let Some(main) = self.app.get_webview_window(WindowLabel::MAIN) {
             // The FE replaces this on its first status update; it covers a
             // backend that never connects.
-            main.set_title(&WindowTitle::for_dir(self.launch.project_dir()))
+            main.set_title(&WindowTitle::first(cloud_url.is_some(), self.launch.project_dir()))
                 .log_on_error("setting the main window title");
             WindowManager::navigate(&main, cloud_url.as_deref().unwrap_or(&conn.app_url(None)));
         }
@@ -208,6 +208,7 @@ fn failure_script(message: &str) -> String {
 /// Reinstall Backend (Clean).
 #[tauri::command]
 pub(crate) fn reinstall_backend(app: AppHandle) -> Result<(), ShellError> {
+    refuse_on_cloud(&app)?;
     app.state::<BackendSupervisor>().release_for_reinstall()?;
     ManagedRuntime::locate()?.reset()?;
     if let Some(main) = app.get_webview_window(WindowLabel::MAIN) {
@@ -224,6 +225,7 @@ pub(crate) fn reinstall_backend(app: AppHandle) -> Result<(), ShellError> {
 /// socket, so the old backend kept running and the window waited on
 /// "Connecting to backend…" for good (R619).
 pub(crate) fn restart_backend(app: AppHandle) -> Result<(), ShellError> {
+    refuse_on_cloud(&app)?;
     app.state::<BackendSupervisor>().check_restartable()?;
     if let Some(main) = app.get_webview_window(WindowLabel::MAIN) {
         WindowManager::navigate(&main, RESTART_ROUTE);
@@ -233,6 +235,17 @@ pub(crate) fn restart_backend(app: AppHandle) -> Result<(), ShellError> {
         app.state::<BackendSupervisor>().release_for_restart()
     });
     Ok(())
+}
+
+/// The cloud side runs igni on the VM: nothing here is restarted or
+/// reinstalled for it (the menu hides both items there).
+fn refuse_on_cloud(app: &AppHandle) -> Result<(), ShellError> {
+    let on_cloud = app.try_state::<CloudController>().is_some_and(|c| c.target() == WindowTarget::Relay);
+    if on_cloud {
+        Err(ShellError::OnCloud)
+    } else {
+        Ok(())
+    }
 }
 
 /// Watch backend number `generation`, which this app spawned. If it dies

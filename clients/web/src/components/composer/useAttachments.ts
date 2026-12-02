@@ -4,6 +4,11 @@
  * session's attachments folder and returns the path; the landed path
  * joins the draft as an `@<path>` reference, so the @-mention pipeline
  * resolves it. Until then it shows as a placeholder chip.
+ *
+ * On the desktop's cloud side the backend is the VM's, so each file the
+ * person picks, drops or pastes is copied into the cloud workspace; the
+ * chip says so while it uploads and a toast once it is there. Nothing is
+ * read from this computer but what the person hands over.
  */
 
 import { useRef, useState } from "react";
@@ -16,6 +21,9 @@ export interface PendingUpload {
   key: string;
   name: string;
 }
+
+/** The toast a file copied into the cloud workspace shows. */
+export const UPLOADED_TO_CLOUD = "Uploaded to your cloud workspace";
 
 export interface AttachmentsApi {
   uploads: PendingUpload[];
@@ -33,10 +41,16 @@ export interface AttachmentsApi {
 export function useAttachments({
   client,
   onLanded,
+  cloud = false,
+  onUploadedToCloud,
 }: {
   client: { calls: Pick<BackendCalls, "uploadAttachment"> };
   /** A file reached the project at `path`. */
   onLanded: (path: string) => void;
+  /** The backend is the cloud VM's: each file is copied there. */
+  cloud?: boolean;
+  /** Files reached the cloud workspace, by name. */
+  onUploadedToCloud?: (names: string[]) => void;
 }): AttachmentsApi {
   const [uploads, setUploads] = useState<PendingUpload[]>([]);
   const [dragHot, setDragHot] = useState(false);
@@ -50,6 +64,7 @@ export function useAttachments({
       name: f.name,
     }));
     setUploads((prev) => [...prev, ...pending]);
+    const landed: string[] = [];
     for (const [i, file] of list.entries()) {
       const result = await client.calls.uploadAttachment(file);
       setUploads((prev) => prev.filter((u) => u.key !== pending[i].key));
@@ -58,8 +73,10 @@ export function useAttachments({
         // kept here, for the block under the message to draw.
         uploadRegistry.remember(result.path, { name: file.name, size: result.size });
         onLanded(result.path);
+        landed.push(file.name);
       } else console.warn("Attachment not uploaded:", file.name, result.reason);
     }
+    if (cloud && landed.length) onUploadedToCloud?.(landed);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
