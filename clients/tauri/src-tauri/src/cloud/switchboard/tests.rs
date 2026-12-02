@@ -469,3 +469,40 @@ fn the_snapshot_names_the_group_and_the_vm() {
     assert_eq!(json["side"], "cloud");
     assert_eq!(json["mode"], "local_and_cloud");
 }
+
+#[test]
+fn a_new_server_address_drops_what_the_old_one_said_and_asks_again() {
+    let mut board = both();
+    assert!(board.snapshot().switch_visible);
+    let effects = board.server_changed();
+    assert_eq!(effects, vec![F::RecheckDiscovery]);
+    let snap = board.snapshot();
+    assert_eq!((snap.cloud, snap.cloud_reason, snap.switch_visible), ("unknown", None, false));
+    assert_eq!(snap.group_name, None);
+}
+
+#[test]
+fn an_unknown_cloud_says_why_when_the_board_knows() {
+    let nobody = Switchboard::launch(GroupMode::LocalAndCloud, None, None, false, None);
+    assert_eq!(nobody.snapshot().cloud_reason.as_deref(), Some("no_session"));
+
+    let mut board = Switchboard::launch(GroupMode::LocalAndCloud, Some(account("p1")), None, false, None);
+    assert_eq!(board.snapshot().cloud_reason, None, "not asked yet");
+    board.discovered(Err(DiscoveryError::NoServer), Instant::now());
+    assert_eq!(board.snapshot().cloud_reason.as_deref(), Some("no_server"));
+    board.discovered(Err(DiscoveryError::Network("refused".into())), Instant::now());
+    assert_eq!(board.snapshot().cloud_reason.as_deref(), Some("unreachable"));
+    board.discovered(Err(DiscoveryError::Unauthorized), Instant::now());
+    assert_eq!(board.snapshot().cloud_reason.as_deref(), Some("no_session"));
+    board.discovered(Ok(available("local_and_cloud")), Instant::now());
+    assert_eq!((board.snapshot().cloud, board.snapshot().cloud_reason), ("available", None));
+
+    // Offline after an answer: what was known stays known, reason and all.
+    board.discovered(Err(DiscoveryError::Status(502)), Instant::now());
+    assert_eq!((board.snapshot().cloud, board.snapshot().cloud_reason), ("available", None));
+
+    board.credentials(None, None);
+    assert_eq!(board.snapshot().cloud_reason.as_deref(), Some("no_session"));
+    board.credentials(Some(account("p2")), None);
+    assert_eq!(board.snapshot().cloud_reason, None, "a new account is being asked about");
+}

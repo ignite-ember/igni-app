@@ -24,6 +24,13 @@ use super::state::{BackendState, CredentialPush, Event, LocalActivity, Side};
 /// local run to end before it goes anyway (§6.6).
 pub(crate) const CLOUD_MOVE_WAIT: Duration = Duration::from_secs(10 * 60);
 
+/// `cloud_reason` while unknown: nobody is signed in on this computer.
+pub(crate) const NO_SESSION: &str = "no_session";
+/// `cloud_reason` while unknown: igni server's address is not set.
+pub(crate) const NO_SERVER: &str = "no_server";
+/// `cloud_reason` while unknown: igni server did not answer.
+pub(crate) const UNREACHABLE: &str = "unreachable";
+
 /// Who is signed in, as the board needs it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Account {
@@ -130,6 +137,9 @@ pub(crate) struct Switchboard {
     pub want_cloud: bool,
     /// When a move to the cloud the organisation asked for started waiting.
     pub cloud_move_since: Option<Instant>,
+    /// Why the availability is unknown, when the board knows
+    /// (`no_session`, `no_server`, `unreachable`); sent as `cloud_reason`.
+    pub unknown_why: Option<&'static str>,
     allow_insecure: bool,
     gateway_pin: Option<String>,
 }
@@ -145,6 +155,7 @@ impl Switchboard {
         gateway_pin: Option<String>,
     ) -> Self {
         let cloud_mode = pack_mode == GroupMode::Cloud && account.is_some();
+        let unknown_why = account.is_none().then_some(NO_SESSION);
         let (remembered_side, remembered_gateway) = remembered.unwrap_or((Side::Local, None));
         let gateway = remembered_gateway
             .and_then(|u| GatewayUrl::parse(&u, allow_insecure).ok())
@@ -162,6 +173,7 @@ impl Switchboard {
             group_name: None,
             want_cloud: !cloud_mode && remembered_side == Side::Cloud,
             cloud_move_since: None,
+            unknown_why,
             allow_insecure,
             gateway_pin,
         }
@@ -205,7 +217,7 @@ impl Switchboard {
 
     pub fn snapshot(&self) -> BackendSnapshot {
         let (cloud, cloud_reason) = match &self.policy.availability {
-            CloudAvailability::Unknown => ("unknown", None),
+            CloudAvailability::Unknown => ("unknown", self.unknown_why.map(str::to_string)),
             CloudAvailability::Available => ("available", None),
             CloudAvailability::Unavailable(reason) => ("unavailable", Some(reason.clone())),
         };
@@ -300,19 +312,32 @@ impl Switchboard {
             Ok(d) => d,
             Err(DiscoveryError::Unauthorized) => {
                 self.policy.availability = CloudAvailability::Unknown;
+                self.unknown_why = Some(NO_SESSION);
                 return if self.side == Side::Cloud { self.desktop_signed_out() } else { Vec::new() };
             }
             Err(DiscoveryError::NotSupported) => {
                 self.policy.availability = CloudAvailability::Unavailable("not_supported".into());
                 return self.after_availability();
             }
-            Err(DiscoveryError::NoSession | DiscoveryError::NoServer) => {
+            Err(DiscoveryError::NoSession) => {
                 self.policy.availability = CloudAvailability::Unknown;
+                self.unknown_why = Some(NO_SESSION);
+                return Vec::new();
+            }
+            Err(DiscoveryError::NoServer) => {
+                self.policy.availability = CloudAvailability::Unknown;
+                self.unknown_why = Some(NO_SERVER);
                 return Vec::new();
             }
             // Offline or a server error: what was known stays known.
-            Err(_) => return Vec::new(),
+            Err(_) => {
+                if self.policy.availability == CloudAvailability::Unknown {
+                    self.unknown_why = Some(UNREACHABLE);
+                }
+                return Vec::new();
+            }
         };
+        self.unknown_why = None;
         self.group_name = discovery.group.as_ref().map(|g| g.name.clone()).filter(|n| !n.is_empty());
         self.policy.availability = discovery.availability.clone();
         if let Some(url) = &discovery.gateway_url {
@@ -335,6 +360,15 @@ impl Switchboard {
         self.vm = status;
     }
 
+    /// igni server's address changed (`set_server`, or the config file):
+    /// what the last server said no longer holds, so it is asked again.
+    pub fn server_changed(&mut self) -> Vec<Effect> {
+        self.policy.availability = CloudAvailability::Unknown;
+        self.unknown_why = None;
+        self.group_name = None;
+        vec![Effect::RecheckDiscovery]
+    }
+
     /// The verified pack's mode changed (the backend's pack sync rewrote
     /// `pack.jws`).
     pub fn pack_mode(&mut self, mode: GroupMode, now: Instant) -> Vec<Effect> {
@@ -349,6 +383,7 @@ impl Switchboard {
         match (previous, account) {
             (_, None) => {
                 self.policy.availability = CloudAvailability::Unknown;
+                self.unknown_why = Some(NO_SESSION);
                 self.want_cloud = false;
                 if self.side == Side::Cloud {
                     self.desktop_signed_out()
@@ -371,6 +406,7 @@ impl Switchboard {
                 // Another account (or the first sign-in): nothing of the
                 // last account's cloud carries over.
                 self.policy.availability = CloudAvailability::Unknown;
+                self.unknown_why = None;
                 self.gateway = None;
                 self.vm = None;
                 self.group_name = None;

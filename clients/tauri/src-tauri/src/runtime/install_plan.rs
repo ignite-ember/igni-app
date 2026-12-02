@@ -52,7 +52,7 @@ pub(super) struct InstallPlan {
     pub fetch_uv: bool,
     /// Wipe and recreate the venv (installs the Python first).
     pub rebuild_venv: bool,
-    /// ``uv pip install igni-core==X`` into the venv, then prefetch.
+    /// ``uv pip install igni-core==X`` into the venv.
     pub install_ignite: bool,
     /// The interpreter reports an igni-core other than the one wanted.
     pub venv_version_mismatch: bool,

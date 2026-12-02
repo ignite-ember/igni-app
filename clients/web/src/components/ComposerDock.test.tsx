@@ -41,6 +41,16 @@ describe("the composer dock's environment control", () => {
     expect(screen.queryByTitle("Where igni runs")).toBeNull();
   });
 
+  it("says on the read-only chip why there is no switch", () => {
+    const backend = BackendSnapshot.parse(
+      shellSnapshot({ cloud: "unavailable", cloud_reason: "fleet_not_configured", switch_visible: false, chip_visible: false }),
+    )!;
+    const { container } = dock(backend);
+    expect(container.querySelector(".dock-static")?.getAttribute("title")).toBe(
+      "igni is running on this computer. Your server has no cloud workspaces set up.",
+    );
+  });
+
   it("still shows Cloud · offline read-only while the cloud is away", () => {
     const backend = BackendSnapshot.parse(
       shellSnapshot({

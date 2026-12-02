@@ -39,8 +39,7 @@ const MESSAGES: [string, number, string][] = [
   ["Creating backend venv…", 4, "Creating backend venv…"],
   ["Installing igni-core (one-time)…", 5, "Installing igni-core (one-time)…"],
   ["Updating igni-core…", 5, "Updating igni-core…"],
-  ["Checking igni's decision model (~1.7 GB on first install)…", 6, "Checking igni's decision model (~1.7 GB on first install)…"],
-  ["Starting the igni backend…", 7, "Starting the igni backend…"],
+  ["Starting the igni backend…", 6, "Starting the igni backend…"],
 ];
 
 function stageOf(text: string): number {
@@ -48,8 +47,13 @@ function stageOf(text: string): number {
 }
 
 describe("the loading page's stages", () => {
-  it("has the seven stages the page counts", () => {
-    expect(STAGES).toHaveLength(7);
+  it("has the six stages the page counts", () => {
+    expect(STAGES).toHaveLength(6);
+  });
+
+  it("has no decision-model stage: the shell fetches it after the backend is up", () => {
+    expect(STAGES.some((s) => s.re.test("igni's decision model"))).toBe(false);
+    expect(RUST).not.toMatch(/progress\([^)]*decision model/);
   });
 
   for (const [text, stage, source] of MESSAGES) {

@@ -12,7 +12,7 @@ import { AT_BOTTOM_THRESHOLD, type TranscriptScroll } from "../chat/useTranscrip
 import { ActivityGroupView } from "./chatItems/ActivityGroupView";
 import { ChatItemView } from "./chatItems/ChatItemView";
 import type { ChatItemHandlers } from "./chatItems/handlers";
-import { NamedIcon } from "./Icons";
+import { ArrowDownIcon } from "./Icons";
 import { Button } from "./page/Button";
 import { WorkflowLiveChips, workflowInView } from "./WorkflowLiveChips";
 
@@ -235,7 +235,7 @@ export function ConversationList({
           title="Scroll to latest"
           onClick={scroll.scrollToBottom}
         >
-          <NamedIcon name="arrowDown" size={14} />
+          <ArrowDownIcon size={14} />
         </Button>
       )}
     </>

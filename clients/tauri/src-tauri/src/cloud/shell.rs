@@ -13,6 +13,7 @@ use crate::backend::{BackendConn, BackendSupervisor};
 use crate::events::broadcast_backend_state;
 use crate::launch_args::LaunchArgs;
 use crate::menu::MenuAction;
+use crate::runtime::ModelPrefetch;
 use crate::windows::{WindowLabel, WindowManager};
 
 pub(crate) struct TauriShell {
@@ -20,11 +21,13 @@ pub(crate) struct TauriShell {
     /// Each window's own folder (New Window's `dir`), kept while it is on
     /// the cloud, which has no folders, so it comes back to it.
     folders: Mutex<HashMap<String, String>>,
+    /// igni's decision model, fetched on the first local run.
+    prefetch: ModelPrefetch,
 }
 
 impl TauriShell {
     pub fn new(app: AppHandle) -> Self {
-        TauriShell { app, folders: Mutex::new(HashMap::new()) }
+        TauriShell { app, folders: Mutex::new(HashMap::new()), prefetch: ModelPrefetch::default() }
     }
 
     fn folders(&self) -> std::sync::MutexGuard<'_, HashMap<String, String>> {
@@ -95,6 +98,10 @@ impl ShellPort for TauriShell {
 
     fn focused(&self) -> bool {
         self.app.webview_windows().values().any(|w| w.is_focused().unwrap_or(false))
+    }
+
+    fn prefetch_decision_model(&self) {
+        self.prefetch.start();
     }
 }
 

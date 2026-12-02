@@ -55,11 +55,18 @@ impl ShellPort for FakeShell {
     fn stop_page_origins(&self) {
         self.calls.lock().unwrap().push("stop_pages".into());
     }
+    fn prefetch_decision_model(&self) {
+        self.calls.lock().unwrap().push("prefetch".into());
+    }
 }
 
 impl FakeShell {
     fn last(&self) -> BackendSnapshot {
         self.snapshots.lock().unwrap().last().cloned().expect("a broadcast")
+    }
+
+    fn prefetches(&self) -> usize {
+        self.calls.lock().unwrap().iter().filter(|c| *c == "prefetch").count()
     }
 }
 
@@ -228,6 +235,36 @@ async fn local_mode_never_dials() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn the_decision_model_is_fetched_on_the_first_local_run() {
+    let w = world("prefetch-local", GroupMode::LocalAndCloud, None).await;
+    let c = w.controller.clone();
+    blocking(move || c.launch()).await;
+    assert_eq!(w.shell.prefetches(), 1, "the launch opened on this computer");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_decision_model_is_never_fetched_in_cloud_mode() {
+    let w = world("prefetch-cloudmode", GroupMode::Cloud, None).await;
+    let c = w.controller.clone();
+    blocking(move || c.launch()).await;
+    assert_eq!(w.controller.target(), WindowTarget::Relay);
+    assert_eq!(w.shell.prefetches(), 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_launch_on_the_cloud_fetches_it_only_once_the_person_switches_to_this_computer() {
+    let w = world("prefetch-switch", GroupMode::LocalAndCloud, Some(Side::Cloud)).await;
+    let c = w.controller.clone();
+    blocking(move || c.launch()).await;
+    assert_eq!(w.controller.target(), WindowTarget::Relay);
+    assert_eq!(w.shell.prefetches(), 0, "the full backend may run, but the person is on the cloud");
+
+    let c = w.controller.clone();
+    blocking(move || c.switch(Side::Local)).await.unwrap();
+    until("the switch to this computer fetched it", || w.shell.prefetches() == 1).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_live_mode_change_from_the_pack_moves_the_app() {
     let w = world("livemode", GroupMode::LocalAndCloud, None).await;
     let c = w.controller.clone();
@@ -310,6 +347,113 @@ async fn cloud_page_origin_answers_only_on_the_cloud_and_keeps_its_port() {
     blocking(move || c.switch(Side::Local)).await.unwrap();
     until("the page port closed", || std::net::TcpStream::connect(("127.0.0.1", port)).is_err()).await;
     assert_eq!(w.controller.page_origin("acme.reviewer").await.unwrap_err(), "not in cloud mode");
+}
+
+/// A controller signed in or not, whose settings source the test
+/// rewrites the way `set_server` rewrites the config file.
+async fn settable(name: &str, api_url: Option<String>, signed_in: bool) -> (CloudController, Arc<FakeShell>, Arc<StdMutex<CloudSettings>>, PathBuf) {
+    let home = std::env::temp_dir().join(format!("igni-ctl-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&home);
+    std::fs::create_dir_all(home.join(".igni")).unwrap();
+    if signed_in {
+        std::fs::write(home.join(".igni/credentials.json"), credentials("https://igni.example", "o1", "p1", SECRET)).unwrap();
+    }
+    let settings = CloudSettings { api_url, pack_mode: GroupMode::LocalAndCloud, gateway_pin: None };
+    let source = Arc::new(StdMutex::new(settings.clone()));
+    let read = source.clone();
+    let shell = Arc::new(FakeShell::default());
+    let controller = CloudController::with_settings_source(
+        home.clone(),
+        home.join("state"),
+        settings,
+        shell.clone(),
+        true,
+        Box::new(move || read.lock().unwrap().clone()),
+    );
+    controller.start_with(CloudHttp::direct()).await.unwrap();
+    (controller, shell, source, home)
+}
+
+fn settings_for(url: &str) -> CloudSettings {
+    CloudSettings { api_url: Some(url.to_string()), pack_mode: GroupMode::LocalAndCloud, gateway_pin: None }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sign_in_right_after_set_server_asks_the_new_server() {
+    let gw = gateway().await;
+    let server = FakeHttp::routes(vec![("GET /v1/me/cloud ", 200, discovery_body(&gw, "local_and_cloud", "local"))]);
+    let (c, shell, source, home) = settable("signin-new-server", None, false).await;
+    let launcher = c.clone();
+    blocking(move || launcher.launch()).await;
+    assert_eq!(shell.last().cloud_reason.as_deref(), Some("no_session"));
+
+    // `set_server` wrote the address, then the sign-in wrote the
+    // credentials, both before the 5 s settings poll came round.
+    *source.lock().unwrap() = settings_for(&server.url());
+    std::fs::write(home.join(".igni/credentials.json"), credentials("https://igni.example", "o1", "p1", SECRET)).unwrap();
+    let changed = c.clone();
+    blocking(move || changed.credentials_changed()).await;
+    until("the new server was asked and said available", || c.snapshot().switch_visible).await;
+    assert!(server.requests().iter().any(|r| r.starts_with("GET /v1/me/cloud ")));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_server_address_resets_the_cloud_and_asks_the_new_server() {
+    let w = world("new-server", GroupMode::LocalAndCloud, None).await;
+    let c = w.controller.clone();
+    blocking(move || c.launch()).await;
+    assert!(w.shell.last().switch_visible);
+
+    let other = FakeHttp::routes(vec![(
+        "GET /v1/me/cloud ",
+        200,
+        r#"{"cloud":"unavailable","reason":"fleet_not_configured","mode":"local_and_cloud"}"#.to_string(),
+    )]);
+    let before = w.shell.snapshots.lock().unwrap().len();
+    w.controller.recheck_pack(settings_for(&other.url()));
+    let first = w.shell.snapshots.lock().unwrap()[before].clone();
+    assert_eq!((first.cloud, first.switch_visible), ("unknown", false), "what the old server said is dropped at once");
+    until("the new server's answer", || w.controller.snapshot().cloud_reason.as_deref() == Some("fleet_not_configured")).await;
+    assert!(other.requests().iter().any(|r| r.starts_with("GET /v1/me/cloud ")));
+
+    // The same address again asks nobody.
+    let asked = other.requests().len();
+    w.controller.recheck_pack(settings_for(&other.url()));
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(other.requests().len(), asked);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_that_did_not_answer_is_asked_again_sooner() {
+    let dead = format!("http://127.0.0.1:{}", FakeHttp::dead_port());
+    let (c, _shell, _source, _home) = settable("retry-sooner", Some(dead), true).await;
+    let asker = c.clone();
+    blocking(move || asker.recheck_discovery()).await;
+    assert!(c.discovery_failed(), "offline is worth a retry");
+    assert_eq!(c.snapshot().cloud_reason.as_deref(), Some("unreachable"));
+    assert!(discovery_due(DISCOVERY_RETRY, true) && !discovery_due(DISCOVERY_RETRY, false));
+
+    let gw = gateway().await;
+    let server = FakeHttp::routes(vec![("GET /v1/me/cloud ", 200, discovery_body(&gw, "local_and_cloud", "local"))]);
+    c.recheck_pack(settings_for(&server.url()));
+    until("the answer came", || c.snapshot().switch_visible).await;
+    assert!(!c.discovery_failed(), "an answer goes back to every five minutes");
+
+    // No address at all is not worth a retry: only a new address helps.
+    let (bare, _shell, _source, _home) = settable("retry-no-server", None, true).await;
+    let asker = bare.clone();
+    blocking(move || asker.recheck_discovery()).await;
+    assert!(!bare.discovery_failed());
+    assert_eq!(bare.snapshot().cloud_reason.as_deref(), Some("no_server"));
+}
+
+#[test]
+fn discovery_is_due_every_five_minutes_or_30_s_after_a_failure() {
+    assert!(!discovery_due(Duration::from_secs(29), true));
+    assert!(discovery_due(Duration::from_secs(30), true));
+    assert!(!discovery_due(Duration::from_secs(30), false));
+    assert!(!discovery_due(Duration::from_secs(299), false));
+    assert!(discovery_due(Duration::from_secs(300), false));
 }
 
 mod live;

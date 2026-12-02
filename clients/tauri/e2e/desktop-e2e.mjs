@@ -600,8 +600,8 @@ async function firstLaunch() {
     // The runtime install goes to the organisation's own index, never PyPI.
     UV_INDEX_URL: index,
     UV_DEFAULT_INDEX: index,
-    // No 1.7 GB model download in CI: the prefetch fails fast and is not
-    // fatal (igni_core.prefetch_models), which is the documented contract.
+    // No model download in CI: the background prefetch fails fast and is
+    // not fatal (igni_core.prefetch_models), which is the documented contract.
     HF_HUB_OFFLINE: "1",
   });
   linkEnv = env;

@@ -35,12 +35,55 @@ export function chipTone(s: BackendSnapshot): ChipTone {
 }
 
 export function chipTitle(s: BackendSnapshot): string {
-  if (s.side === "local") return "igni is running on this computer";
+  if (s.side === "local") {
+    const why = switchHiddenText(s);
+    return why ? `igni is running on this computer. ${why}` : "igni is running on this computer";
+  }
   if (s.credentialWarning) {
     return "Your cloud igni can't reach igni server right now. Runs that need it will fail until it can.";
   }
   if (s.mode === "cloud") return "Your organisation runs igni for you in the cloud";
   return "igni is running in your cloud";
+}
+
+/** Why there is no This computer / Cloud switch, in words, or "" when
+ *  the switch shows (or the app is on the cloud, where the chip says
+ *  more). */
+export function switchHiddenText(s: BackendSnapshot): string {
+  if (s.switchVisible || s.side === "cloud" || s.mode === "cloud") return "";
+  if (s.mode === "local") return "Your group runs igni on this computer only.";
+  if (s.cloud === "unavailable") {
+    switch (s.cloudReason) {
+      case "fleet_not_configured":
+        return "Your server has no cloud workspaces set up.";
+      case "not_licensed":
+      case "licence":
+        return "Cloud workspaces aren't in your licence.";
+      case "inactive":
+        return "Your account isn't active for cloud workspaces.";
+      case "group_local_only":
+        return "Your group runs igni on this computer only.";
+      case "not_supported":
+        return "Your server is too old for cloud workspaces.";
+      case "gateway_refused":
+        return "Your server named a cloud gateway this computer may not use.";
+      default:
+        return "Cloud workspaces aren't available to you.";
+    }
+  }
+  if (s.cloud === "unknown") {
+    switch (s.cloudReason) {
+      case "no_session":
+        return "Sign in to use cloud workspaces.";
+      case "no_server":
+        return "Connect to an igni server to use cloud workspaces.";
+      case "unreachable":
+        return "Your server can't be reached to check for cloud workspaces.";
+      default:
+        return "Checking your server for cloud workspaces…";
+    }
+  }
+  return "";
 }
 
 /** Why a refusal happened, in words. */

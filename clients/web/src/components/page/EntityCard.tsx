@@ -33,9 +33,6 @@ export interface EntityCardProps {
   onOpen?: () => void;
   /** Accessible name when the card is a button and `name` is not text. */
   label?: string;
-  /** How the card is laid out: `row` (the default) puts the glyph
-   *  beside the name, `stacked` puts it above, for a shelf of cards. */
-  layout?: "row" | "stacked";
   className?: string;
   /** Anything else the card holds, under the footer. */
   children?: ReactNode;
@@ -51,7 +48,6 @@ export function EntityCard({
   footer,
   onOpen,
   label,
-  layout = "row",
   className,
   children,
 }: EntityCardProps) {
@@ -67,11 +63,7 @@ export function EntityCard({
   };
   return (
     <div
-      className={
-        ["entity-card", layout === "stacked" && "entity-card--stacked", className]
-          .filter(Boolean)
-          .join(" ")
-      }
+      className={className ? `entity-card ${className}` : "entity-card"}
       {...(onOpen
         ? { role: "button", tabIndex: 0, "aria-label": label, onClick: onOpen, onKeyDown }
         : {})}
