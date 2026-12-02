@@ -13,7 +13,6 @@ import { Button, buttonClass } from "../page/Button";
 import { DetailSection } from "../page/DetailSection";
 import { EntityCard } from "../page/EntityCard";
 import { EntityHero } from "../page/EntityHero";
-import { HeroChip } from "../page/HeroChip";
 import { PageEmpty } from "../page/PageEmpty";
 
 type ExtSort = "default" | "name-asc" | "name-desc";
@@ -80,6 +79,14 @@ function sameValues(
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
   for (const key of keys) if (a[key] !== b[key]) return false;
   return true;
+}
+
+/** The card's state badge, as in v1.0.7: green READY, red FAILED,
+ *  amber for anything between (BUSY, starting). */
+function stateClass(state: string): string {
+  if (state === "ready") return "ext-state ext-state-ready";
+  if (state === "failed") return "ext-state ext-state-failed";
+  return "ext-state ext-state-busy";
 }
 
 /** The hero's status dot: lit when ready, red when failed, dim between. */
@@ -274,8 +281,9 @@ function Problems({ entries }: { entries: string[] }) {
 
 /** A compact extension card. The whole card is one control: clicking it
  *  opens the extension's own page, the way a plugin card does. Collapsed,
- *  it is just name, version, state and a one-line summary, so the grid
- *  reads as a row of cards rather than a stack of open forms. */
+ *  it is just name, version, a coloured state badge, a one-line summary
+ *  and a chevron, as in v1.0.7, so the grid reads as a row of cards
+ *  rather than a stack of open forms. */
 function ExtensionCard({
   extension,
   onOpen,
@@ -289,15 +297,23 @@ function ExtensionCard({
   return (
     <EntityCard
       className="ext-card"
-      name={extension.name}
+      name={
+        <>
+          {extension.name}
+          {extension.version && <span className="meta"> · {extension.version}</span>}
+        </>
+      }
+      glyph={extension.name}
       label={extension.name}
       onOpen={onOpen}
+      action={<span className={stateClass(extension.state)}>{extension.state}</span>}
       description={desc}
-      chips={<HeroChip>{extension.state}</HeroChip>}
       footer={
         <>
-          <span className="entity-meta">{extension.version}</span>
-          <span className="entity-meta">{extension.id}</span>
+          <span className="entity-meta ext-card-id">{extension.id}</span>
+          <span className="plugins-chevron-end" aria-hidden="true">
+            ›
+          </span>
         </>
       }
     />

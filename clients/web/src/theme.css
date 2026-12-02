@@ -11610,6 +11610,26 @@ button.activity-file-chip:focus-visible {
   color: var(--fg-muted, #b8b5ad);
 }
 
+.ext-state-ready {
+  color: var(--success);
+  border-color: var(--success);
+}
+
+.ext-state-failed {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.ext-state-busy {
+  color: var(--warning);
+  border-color: var(--warning);
+}
+
+.ext-card .plugins-chevron-end {
+  margin-left: auto;
+  color: var(--fg-faint);
+}
+
 /* The settings form is a ui-card now, which owns its own padding and the
    gap between fields; this just keeps the controls a readable width
    rather than letting a text input run the whole page. */

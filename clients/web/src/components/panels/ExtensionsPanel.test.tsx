@@ -136,6 +136,20 @@ describe("what is installed", () => {
     expect(screen.getByText(/could not be started/)).toBeTruthy();
   });
 
+  it("badges each card's state in its colour, with a chevron, as in v1.0.7", () => {
+    panelWith([
+      extension({ id: "a", name: "Alpha", state: "ready" }),
+      extension({ id: "b", name: "Beta", state: "failed" }),
+      extension({ id: "c", name: "Gamma", state: "busy" }),
+    ]);
+    const card = (name: string) => screen.getByRole("button", { name }) as HTMLElement;
+    expect(card("Alpha").querySelector(".ext-state")?.className).toBe("ext-state ext-state-ready");
+    expect(card("Beta").querySelector(".ext-state")?.className).toBe("ext-state ext-state-failed");
+    expect(card("Gamma").querySelector(".ext-state")?.className).toBe("ext-state ext-state-busy");
+    expect(card("Alpha").querySelector(".plugins-chevron-end")?.textContent).toBe("›");
+    expect(card("Alpha").querySelector(".entity-card-name")?.textContent).toBe("Alpha · 1.0.0");
+  });
+
   it("offers no form for an extension that declares no settings", () => {
     panelWith([extension()]);
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
