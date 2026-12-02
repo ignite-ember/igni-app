@@ -68,6 +68,10 @@ export class BackendSnapshot {
     readonly notice: BackendNotice | null,
     readonly retryInMs: number | null,
     readonly groupName: string,
+    /** Why the cloud is unavailable (the server's reason) or unknown
+     *  (`no_session`, `no_server`, `unreachable`); empty when nobody
+     *  said. */
+    readonly cloudReason: string = "",
   ) {}
 
   static parse(raw: unknown): BackendSnapshot | null {
@@ -92,6 +96,7 @@ export class BackendSnapshot {
       notice,
       p.optionalNumber("retry_in_ms") ?? null,
       p.string("group_name"),
+      p.string("cloud_reason"),
     );
   }
 

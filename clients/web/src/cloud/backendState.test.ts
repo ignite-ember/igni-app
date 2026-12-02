@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { BackendSnapshot, windowBackendKey, windowSide } from "./backendState";
-import { badgeText, chipLabel, chipTone, noticeText, refusalText, unreachableText } from "./backendTexts";
+import {
+  badgeText,
+  chipLabel,
+  chipTitle,
+  chipTone,
+  noticeText,
+  refusalText,
+  switchHiddenText,
+  unreachableText,
+} from "./backendTexts";
 import { shellSnapshot } from "./testing";
 
 const parse = (o: Record<string, unknown> = {}) => BackendSnapshot.parse(shellSnapshot(o))!;
@@ -115,5 +124,51 @@ describe("what the chip and banners say", () => {
     );
     expect(badgeText(parse({ side: "cloud", local_activity: { runs: 1, approvals: 0 } }))).toBe("1 waiting on this computer");
     expect(badgeText(parse({ side: "cloud" }))).toBe("");
+  });
+});
+
+describe("why the switch is hidden", () => {
+  const hidden = (o: Record<string, unknown>) => parse({ switch_visible: false, chip_visible: false, ...o });
+
+  it("reads the shell's cloud_reason, empty when it sent none", () => {
+    expect(hidden({ cloud: "unavailable", cloud_reason: "inactive" }).cloudReason).toBe("inactive");
+    expect(parse().cloudReason).toBe("");
+  });
+
+  it("names each reason the server gives in plain words", () => {
+    const why = (reason: string) => switchHiddenText(hidden({ cloud: "unavailable", cloud_reason: reason }));
+    expect(why("fleet_not_configured")).toBe("Your server has no cloud workspaces set up.");
+    expect(why("not_licensed")).toBe("Cloud workspaces aren't in your licence.");
+    expect(why("licence")).toBe("Cloud workspaces aren't in your licence.");
+    expect(why("inactive")).toBe("Your account isn't active for cloud workspaces.");
+    expect(why("group_local_only")).toBe("Your group runs igni on this computer only.");
+    expect(why("not_supported")).toBe("Your server is too old for cloud workspaces.");
+    expect(why("gateway_refused")).toBe("Your server named a cloud gateway this computer may not use.");
+    expect(why("brand_new_reason")).toBe("Cloud workspaces aren't available to you.");
+  });
+
+  it("says why the cloud is not known yet", () => {
+    const why = (reason: string | null) => switchHiddenText(hidden({ cloud: "unknown", cloud_reason: reason }));
+    expect(why("no_session")).toBe("Sign in to use cloud workspaces.");
+    expect(why("no_server")).toBe("Connect to an igni server to use cloud workspaces.");
+    expect(why("unreachable")).toBe("Your server can't be reached to check for cloud workspaces.");
+    expect(why(null)).toBe("Checking your server for cloud workspaces…");
+  });
+
+  it("says the group runs on this computer only in local mode", () => {
+    expect(switchHiddenText(hidden({ mode: "local" }))).toBe("Your group runs igni on this computer only.");
+  });
+
+  it("says nothing when the switch shows, on the cloud, or in cloud mode", () => {
+    expect(switchHiddenText(parse())).toBe("");
+    expect(switchHiddenText(hidden({ side: "cloud", state: "cloud_ready", cloud: "unknown" }))).toBe("");
+    expect(switchHiddenText(hidden({ mode: "cloud", cloud: "unavailable", cloud_reason: "inactive" }))).toBe("");
+  });
+
+  it("puts the reason in the chip's tooltip", () => {
+    expect(chipTitle(hidden({ cloud: "unavailable", cloud_reason: "not_licensed" }))).toBe(
+      "igni is running on this computer. Cloud workspaces aren't in your licence.",
+    );
+    expect(chipTitle(parse())).toBe("igni is running on this computer");
   });
 });
