@@ -293,7 +293,6 @@ const workflowsClient = fixtureClient({ list_workflows: WORKFLOWS });
 const contextClient = fixtureClient({ get_context_breakdown: { total: 48_200, runs: 39_800, floor: 8_400 } });
 
 const CARD = ".entity-card[role=button]";
-const AGENT_ROW = ".agent-head[role=button]";
 
 export function PagesSection() {
   return (
@@ -308,13 +307,13 @@ export function PagesSection() {
             <AgentsPanel client={agentsClient} onClose={NOOP} />
           </PageFrame>
         </GalleryItem>
-        <GalleryItem name="AgentDetailPage" path="components/panels/agents/AgentDetailPage.tsx" wide>
-          <PageFrame kind="agents" label="Agents" open={AGENT_ROW} openText="code-reviewer">
+        <GalleryItem name="AgentDetailPage" path="components/panels/agents/AgentDetailPage.tsx · agents/AgentChips.tsx" wide>
+          <PageFrame kind="agents" label="Agents" open={CARD} openText="code-reviewer">
             <AgentsPanel client={agentsClient} onClose={NOOP} />
           </PageFrame>
         </GalleryItem>
         <GalleryItem name="AgentDetailPage — unsaved agent" path="components/panels/agents/AgentKeepActions.tsx" wide>
-          <PageFrame kind="agents" label="Agents" open={AGENT_ROW} openText="triage-bot">
+          <PageFrame kind="agents" label="Agents" open={CARD} openText="triage-bot">
             <AgentsPanel client={agentsClient} onClose={NOOP} />
           </PageFrame>
         </GalleryItem>

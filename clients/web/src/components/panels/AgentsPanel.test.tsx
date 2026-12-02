@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * The Agents page: a vertical list, one row per agent under a plain
- * heading per source, a search and a sort over it, each agent's own
+ * The Agents page: a panel per source, each holding that source's
+ * agents in a row, a search and a sort over them, each agent's own
  * page one level down, and keep or discard for the agents made during
  * this session.
  *
@@ -88,59 +88,59 @@ function mount(rows: AgentRow[] | (() => Promise<AgentRow[]>) = ROWS, asPage = f
   };
 }
 
-const rowNames = () =>
-  Array.from(document.querySelectorAll(".agent-head[role=button] .agent-head-name")).map(
-    (n) => n.firstChild?.textContent,
+const cardNames = () =>
+  Array.from(document.querySelectorAll(".entity-card[role=button] .entity-card-name")).map(
+    (n) => n.textContent,
   );
-/** The sections, each with its heading and its rows. */
-const sections = () =>
-  Array.from(document.querySelectorAll(".agent-section")).map((p) => ({
-    label: p.querySelector(".agent-section-title")?.firstChild?.textContent,
-    count: p.querySelector(".agent-section-count")?.textContent,
-    rows: Array.from(p.querySelectorAll(".agent-head-name")).map((n) => n.firstChild?.textContent),
+/** The panels, each with its heading and the cards in its own row. */
+const panels = () =>
+  Array.from(document.querySelectorAll(".agent-group")).map((p) => ({
+    label: p.querySelector(".agent-group-title")?.textContent,
+    count: p.querySelector(".agent-group-count")?.textContent,
+    cards: Array.from(p.querySelectorAll(".entity-card-name")).map((n) => n.textContent),
   }));
-const tags = (row: Element) => Array.from(row.querySelectorAll(".mini-tag")).map((m) => m.textContent);
+const foot = (card: Element) =>
+  Array.from(card.querySelectorAll(".entity-card-foot > .entity-meta")).map((m) => m.textContent);
+const chips = (card: Element) =>
+  Array.from(card.querySelectorAll(".entity-card-chips > .hero-chip")).map((m) => m.textContent);
 
 describe("the agents list", () => {
-  it("shows the list's shape while the first read is in flight", () => {
+  it("shows the panels' shape while the first read is in flight", () => {
     mount(() => new Promise(() => {}));
-    expect(document.querySelector(".agent-list .agent-head.is-placeholder")).toBeTruthy();
-    expect(document.querySelector(".agent-head[role=button]")).toBeNull();
+    expect(document.querySelector(".agent-group")).toBeTruthy();
+    expect(document.querySelector(".entity-card[role=button]")).toBeNull();
   });
 
-  it("lists the agents one under the other, under a plain heading per source", async () => {
+  it("gives every source a panel of its own, with its agents in a row", async () => {
     mount();
     await screen.findByText("reviewer");
-    expect(sections()).toEqual([
-      { label: "Unsaved", count: "1 agent", rows: ["migrator"] },
-      { label: "Project", count: "3 agents", rows: ["reviewer", "tester", "writer"] },
-      { label: "Plugin", count: "1 agent", rows: ["acme:linter"] },
-      { label: "Built-in", count: "1 agent", rows: ["architect"] },
+    expect(panels()).toEqual([
+      { label: "Unsaved", count: "1 agent", cards: ["migrator"] },
+      { label: "Project", count: "3 agents", cards: ["reviewer", "tester", "writer"] },
+      { label: "Plugin", count: "1 agent", cards: ["acme:linter"] },
+      { label: "Built-in", count: "1 agent", cards: ["architect"] },
     ]);
-    // A flat list: no cards, no boxes, no row scrolling sideways.
-    expect(document.querySelector(".entity-card, .agent-group, .agent-group-row")).toBeNull();
-    for (const row of document.querySelectorAll(".agent-head")) {
-      expect(row.parentElement?.className).toBe("agent-section");
-    }
   });
 
   it("leaves out a source with no agents", async () => {
     mount([ROWS[0]]);
     await screen.findByText("reviewer");
-    expect(sections().map((p) => p.label)).toEqual(["Project"]);
+    expect(panels().map((p) => p.label)).toEqual(["Project"]);
   });
 
-  it("draws one row per agent: name, its tags, what it says, and a chevron", async () => {
+  it("draws one card per agent, the shared card: neutral chips, source in the faint footer", async () => {
     mount();
     await screen.findByText("reviewer");
     const reviewer = screen.getByRole("button", { name: "reviewer" });
-    expect(tags(reviewer)).toEqual(["orchestrates", "opus"]);
-    expect(reviewer.querySelector(".agent-head-desc")?.textContent).toBe("Reviews code for bugs");
-    expect(reviewer.querySelector(".agent-open-chevron svg")).toBeTruthy();
-    expect(tags(screen.getByRole("button", { name: "architect" }))).toEqual([]);
-    const migrator = screen.getByRole("button", { name: "migrator" });
-    expect(tags(migrator)).toEqual(["ephemeral"]);
-    expect(migrator.querySelector(".mini-tag.ephemeral")).toBeTruthy();
+    expect(chips(reviewer)[0]).toBe("orchestrates");
+    expect(foot(reviewer)).toEqual(["Project", "opus", "3 tools", "1 MCP server"]);
+    expect(reviewer.querySelector(".entity-glyph")?.textContent).toBe("RE");
+    const architect = screen.getByRole("button", { name: "architect" });
+    expect(foot(architect)).toEqual(["Built-in", "Default model", "All tools"]);
+    const linter = screen.getByRole("button", { name: "acme:linter" });
+    expect(foot(linter)[0]).toBe("Plugin · acme");
+    expect(linter.querySelector(".entity-glyph")?.textContent).toBe("LI");
+    expect(foot(screen.getByRole("button", { name: "migrator" }))[0]).toBe("Unsaved");
   });
 
   it("searches names and descriptions across the panels, and says when nothing matches", async () => {
@@ -149,26 +149,26 @@ describe("the agents list", () => {
     fireEvent.click(screen.getByRole("button", { name: "Search agents" }));
     const box = screen.getByRole("textbox", { name: "Search agents" });
     fireEvent.change(box, { target: { value: "SCHEMA" } });
-    expect(rowNames()).toEqual(["migrator"]);
-    expect(sections().map((p) => p.label)).toEqual(["Unsaved"]);
+    expect(cardNames()).toEqual(["migrator"]);
+    expect(panels().map((p) => p.label)).toEqual(["Unsaved"]);
     fireEvent.change(box, { target: { value: "lint" } });
-    expect(rowNames()).toEqual(["acme:linter"]);
+    expect(cardNames()).toEqual(["acme:linter"]);
     fireEvent.change(box, { target: { value: "nothing like this" } });
     expect(screen.getByText("No agents match")).toBeTruthy();
   });
 
-  it("sorts the agents of a section by model", async () => {
+  it("sorts the agents of a panel by model", async () => {
     mount();
     await screen.findByText("reviewer");
     fireEvent.click(screen.getByRole("button", { name: "Sort" }));
     const options = screen.getAllByRole("menuitemradio").map((o) => o.textContent);
     expect(options).toEqual(["Name", "Model"]);
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Model" }));
-    const project = sections().find((p) => p.label === "Project");
-    expect(project?.rows).toEqual(["writer", "reviewer", "tester"]);
+    const project = panels().find((p) => p.label === "Project");
+    expect(project?.cards).toEqual(["writer", "reviewer", "tester"]);
   });
 
-  it("has no source filter: the sections are the filter", async () => {
+  it("has no source filter: the panels are the filter", async () => {
     mount();
     await screen.findByText("reviewer");
     expect(screen.queryByRole("button", { name: "Source" })).toBeNull();
@@ -230,7 +230,7 @@ describe("keeping an ephemeral agent", () => {
 });
 
 describe("an agent's own page", () => {
-  it("opens from a row by Enter, with the agent in a hero", async () => {
+  it("opens from a card by click or Enter, with the agent in a hero", async () => {
     mount();
     fireEvent.keyDown(await screen.findByRole("button", { name: "reviewer" }), { key: "Enter" });
     expect(screen.getByRole("heading", { name: "reviewer" })).toBeTruthy();

@@ -1,10 +1,10 @@
-/** The agents as a vertical list: one row per agent, under a plain
- *  heading per source. Each row opens the agent's own page, and an
- *  agent made this session carries its keep and discard actions. */
+/** The agents as panels: one per source, each a quiet heading and a
+ *  row of cards. Each card opens the agent's own page, and an agent
+ *  made this session carries its keep and discard actions. */
 
 import { PageEmpty } from "../../page/PageEmpty";
-import { AgentSection } from "./AgentSection";
-import { AgentsListSkeleton } from "./AgentsListSkeleton";
+import { AgentGroupPanel } from "./AgentGroupPanel";
+import { AgentGroupsSkeleton } from "./AgentGroupsSkeleton";
 import type { KeepChoice } from "./AgentKeepActions";
 import type { AgentGroups } from "./agentGroups";
 import type { AgentRow } from "./agentRecord";
@@ -25,7 +25,7 @@ export function AgentsList({
   onOpen: (agent: AgentRow) => void;
   onKeep: (agent: AgentRow, choice: KeepChoice) => void;
 }) {
-  if (agents === null) return <AgentsListSkeleton />;
+  if (agents === null) return <AgentGroupsSkeleton />;
   if (agents.length === 0) {
     return (
       <PageEmpty
@@ -38,9 +38,15 @@ export function AgentsList({
     return <PageEmpty title="No agents match" hint="Try another search." />;
   }
   return (
-    <div className="agent-list">
+    <div className="agent-groups">
       {groups.list.map((group) => (
-        <AgentSection key={group.source} group={group} busy={busy} onOpen={onOpen} onKeep={onKeep} />
+        <AgentGroupPanel
+          key={group.source}
+          group={group}
+          busy={busy}
+          onOpen={onOpen}
+          onKeep={onKeep}
+        />
       ))}
     </div>
   );
