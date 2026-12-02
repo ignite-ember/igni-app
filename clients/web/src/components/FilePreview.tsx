@@ -4,11 +4,15 @@
  * Only ever instantiated when no native host bridge is available
  * (the desktop app routes the open through the OS). For a regular browser there's nothing better we can do,
  * so we read the file via `read_file` and render it in a code block
- * with a path / copy / close affordance.
+ * with a path / copy / close affordance. An image is read as bytes
+ * (`read_file_bytes`) and shown as the picture. On the desktop's cloud
+ * side both reads go to the VM, whose file it is.
  */
 
 import { useEffect, useState } from "react";
 import type { IgniClient } from "../protocol/client";
+import { classify, imageDataUrl } from "./pages/files/fileKind";
+import { useFileBytes } from "./pages/files/useFileBytes";
 
 interface ReadFileResp {
   path: string;
@@ -29,8 +33,11 @@ export function FilePreview({
 }) {
   const [data, setData] = useState<ReadFileResp | null>(null);
   const [loading, setLoading] = useState(true);
+  const isImage = classify(path) === "image";
+  const image = useFileBytes(client, isImage ? path : "");
 
   useEffect(() => {
+    if (isImage) return;
     let cancelled = false;
     setLoading(true);
     setData(null);
@@ -55,7 +62,7 @@ export function FilePreview({
     return () => {
       cancelled = true;
     };
-  }, [client, path]);
+  }, [client, path, isImage]);
 
   // Esc closes
   useEffect(() => {
@@ -89,7 +96,19 @@ export function FilePreview({
           </button>
         </div>
         <div className="drawer-body file-preview-body">
-          {loading ? (
+          {isImage ? (
+            image.error ? (
+              <div className="msg-error">{image.error}</div>
+            ) : image.bytes.data ? (
+              <img
+                className="file-preview-image"
+                src={imageDataUrl(path, image.bytes.mediaType, image.bytes.data)}
+                alt={displayPath}
+              />
+            ) : (
+              <div className="msg-info">Loading…</div>
+            )
+          ) : loading ? (
             <div className="msg-info">Loading…</div>
           ) : data?.error ? (
             <div className="msg-error">{data.error}</div>

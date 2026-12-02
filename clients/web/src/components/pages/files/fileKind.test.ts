@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { classify, isReadable, kindLabel, looksBinary } from "./fileKind";
+import { classify, imageDataUrl, isReadable, kindLabel, looksBinary } from "./fileKind";
 
 describe("classify", () => {
   it("names markdown, image, pdf and binary by extension", () => {
@@ -18,6 +18,13 @@ describe("classify", () => {
     expect(classify("a/report.pdf")).toBe("pdf");
     expect(classify("a/bundle.zip")).toBe("binary");
     expect(classify("a/font.woff2")).toBe("binary");
+    expect(classify("a/icon.svg")).toBe("image");
+  });
+
+  it("draws an image from the media type named, else its extension's", () => {
+    expect(imageDataUrl("a.png", "image/png", "QQ==")).toBe("data:image/png;base64,QQ==");
+    expect(imageDataUrl("a.svg", "", "QQ==")).toBe("data:image/svg+xml;base64,QQ==");
+    expect(imageDataUrl("a.JPG", "", "QQ==")).toBe("data:image/jpeg;base64,QQ==");
   });
 
   it("treats code and unknown extensions as text", () => {

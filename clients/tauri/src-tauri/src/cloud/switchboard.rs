@@ -61,16 +61,17 @@ pub(crate) enum Effect {
     /// Close every relay connection with this code.
     CloseUpstreams(u16),
     RecheckDiscovery,
-    /// Start a full local backend (leaving `cloud` mode).
+    /// Start a full local backend (back on this computer's side).
     SpawnFullBackend,
-    /// Stop the full local backend and start the account-only one
-    /// (entering `cloud` mode).
+    /// Stop the full local backend and start the account-only one (on the
+    /// cloud side, whether the person or the group chose it).
     UseAccountOnlyBackend,
     /// Clear the relay's backoff and dial now.
     RetryNow,
     /// Stop every extension page origin (§15.4).
     StopPageOrigins,
-    /// Label File › Restart/Reinstall Backend for the side.
+    /// Show File › Restart/Reinstall Backend on this computer's side
+    /// only.
     LabelMenu(Side),
 }
 
@@ -262,7 +263,10 @@ impl Switchboard {
                 if self.state == BackendState::Local {
                     self.state = BackendState::Dialing;
                 }
-                vec![Effect::Remember(Side::Cloud), Effect::PointWindows(WindowTarget::Relay), Effect::LabelMenu(Side::Cloud)]
+                let mut effects =
+                    vec![Effect::Remember(Side::Cloud), Effect::PointWindows(WindowTarget::Relay), Effect::LabelMenu(Side::Cloud)];
+                effects.extend(self.account_only_backend());
+                effects
             }
             Side::Local => {
                 let was_cloud = self.side == Side::Cloud;
@@ -275,6 +279,9 @@ impl Switchboard {
                         Effect::PutEventsOwner(EventsOwner::Local),
                         Effect::CloseUpstreams(CLOSE_GOING_AWAY),
                         Effect::StopPageOrigins,
+                    ]);
+                    effects.extend(self.full_backend());
+                    effects.extend([
                         Effect::PointWindows(WindowTarget::Local),
                         Effect::LabelMenu(Side::Local),
                     ]);
@@ -420,8 +427,9 @@ impl Switchboard {
                     if self.side == Side::Cloud {
                         self.side = Side::Local;
                         self.state = BackendState::Local;
+                        effects.push(Effect::CloseUpstreams(CLOSE_GOING_AWAY));
+                        effects.extend(self.full_backend());
                         effects.extend([
-                            Effect::CloseUpstreams(CLOSE_GOING_AWAY),
                             Effect::PointWindows(WindowTarget::Local),
                             Effect::LabelMenu(Side::Local),
                         ]);
@@ -519,9 +527,9 @@ impl Switchboard {
         if self.policy.may_use_local() {
             // Back to this computer, the banner naming why.
             self.side = Side::Local;
+            effects.extend([Effect::PutEventsOwner(EventsOwner::Local), Effect::CloseUpstreams(CLOSE_GOING_AWAY)]);
+            effects.extend(self.full_backend());
             effects.extend([
-                Effect::PutEventsOwner(EventsOwner::Local),
-                Effect::CloseUpstreams(CLOSE_GOING_AWAY),
                 Effect::PointWindows(WindowTarget::Local),
                 Effect::LabelMenu(Side::Local),
             ]);
@@ -537,7 +545,9 @@ impl Switchboard {
             if self.may_switch(Side::Cloud).is_ok() {
                 self.side = Side::Cloud;
                 self.state = BackendState::Dialing;
-                return vec![Effect::PointWindows(WindowTarget::Relay), Effect::LabelMenu(Side::Cloud)];
+                let mut effects = vec![Effect::PointWindows(WindowTarget::Relay), Effect::LabelMenu(Side::Cloud)];
+                effects.extend(self.account_only_backend());
+                return effects;
             }
             return Vec::new();
         }
@@ -567,10 +577,7 @@ impl Switchboard {
                 if matches!(self.notice, Some(Notice::MovingToCloud { .. })) {
                     self.notice = None;
                 }
-                if !self.full_backend {
-                    self.full_backend = true;
-                    effects.push(Effect::SpawnFullBackend);
-                }
+                effects.extend(self.full_backend());
                 if self.side == Side::Cloud || matches!(self.state, BackendState::Refused(_)) {
                     self.side = Side::Local;
                     self.state = BackendState::Local;
@@ -588,9 +595,8 @@ impl Switchboard {
                     self.cloud_move_since = Some(now);
                     self.notice = Some(Notice::MovingToCloud { approvals: self.local_activity().approvals });
                     effects.extend(self.maybe_move_to_cloud(now));
-                } else if self.full_backend {
-                    self.full_backend = false;
-                    effects.push(Effect::UseAccountOnlyBackend);
+                } else {
+                    effects.extend(self.account_only_backend());
                 }
             }
             GroupMode::LocalAndCloud => {
@@ -598,9 +604,9 @@ impl Switchboard {
                 if matches!(self.notice, Some(Notice::MovingToCloud { .. })) {
                     self.notice = None;
                 }
-                if !self.full_backend {
-                    self.full_backend = true;
-                    effects.push(Effect::SpawnFullBackend);
+                // On the cloud side this computer keeps running nothing.
+                if self.side == Side::Local {
+                    effects.extend(self.full_backend());
                 }
             }
         }
@@ -630,11 +636,21 @@ impl Switchboard {
             Effect::PointWindows(WindowTarget::Relay),
             Effect::LabelMenu(Side::Cloud),
         ];
-        if self.full_backend {
-            self.full_backend = false;
-            effects.push(Effect::UseAccountOnlyBackend);
-        }
+        effects.extend(self.account_only_backend());
         effects
+    }
+
+    /// The cloud side runs nothing on this computer: the full backend
+    /// gives way to the account-only one, when it has not already.
+    fn account_only_backend(&mut self) -> Option<Effect> {
+        let was_full = std::mem::replace(&mut self.full_backend, false);
+        was_full.then_some(Effect::UseAccountOnlyBackend)
+    }
+
+    /// Back on this computer: the full backend, when it is not running.
+    fn full_backend(&mut self) -> Option<Effect> {
+        let was_full = std::mem::replace(&mut self.full_backend, true);
+        (!was_full).then_some(Effect::SpawnFullBackend)
     }
 }
 

@@ -75,7 +75,7 @@ export const EXCLUDED: Record<string, string> = {
  * otherwise.
  */
 export const MODEL_NAMES =
-  /^(route|pages?|panel|sidebar\w*|preview\w*|selection|highlight\w*|composer\w*|toasts?|dialog|scroll\w*|stickToBottom|focus|focused|session|sessionId|searchOpen|projectDir|draft|attachments|mode)$/i;
+  /^(route|pages?|panel|sidebar\w*|preview\w*|selection|highlight\w*|composer\w*|toasts?|dialog|scroll\w*|stickToBottom|focus|focused|session|sessionId|searchOpen|projectDir|draft|attachments|mode|workspace|openFiles|tabs|activePath)$/i;
 
 /** Why a state named like the model's is not the model's, by file. */
 export const BECAUSE: Record<string, Record<string, string>> = {
@@ -138,6 +138,9 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     menu: ["sessionMenu"],
   },
   "components/ComposerDock.tsx": {
+    menu: ["open"],
+  },
+  "components/composer/ComposerBar.tsx": {
     menu: ["open"],
   },
   "cloud/useBackendState.ts": {
@@ -339,10 +342,6 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   "components/pages/files/useProjectFiles.ts": {
     data: ["index"],
     pending: ["loading", "error"],
-  },
-  "components/pages/files/useFilesSession.ts": {
-    page: ["tabs", "activePath"],
-    field: ["query"],
   },
   "components/pages/WorkflowsPage.tsx": {
     data: ["workflows"],

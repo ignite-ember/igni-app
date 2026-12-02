@@ -531,7 +531,7 @@ export function ChromeSection() {
         <GalleryItem name="ProjectChip" path="components/ProjectChip.tsx" note="Not mounted anywhere in the app today; the composer dock's folder menu does its job.">
           <div className="gallery-row">
             <ProjectChip projectDir="/work/igni-app" onPick={NOOP} />
-            <ProjectChip projectDir="/home/igni/workspace" onPick={NOOP} readOnly />
+            <ProjectChip projectDir="/home/igni/workspace" onPick={NOOP} cloud />
             <ProjectChip projectDir="" onPick={NOOP} />
           </div>
         </GalleryItem>

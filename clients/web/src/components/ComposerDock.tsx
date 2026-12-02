@@ -42,8 +42,9 @@ export function ComposerDock({
   /** A reply is running in the open chat. */
   busy?: boolean;
 }) {
-  // The folder is the VM's on the cloud side; there is no dialog for it.
-  const folderReadOnly = backend?.side === "cloud";
+  // On the cloud side the folder is the VM's, picked in the in-app
+  // picker that lists the VM's folders.
+  const onCloud = backend?.side === "cloud";
   const folderName = projectDir ? projectDir.split("/").filter(Boolean).pop() || projectDir : "";
   const ctxPct = status ? Math.round((status.context_tokens / Math.max(status.max_context, 1)) * 100) : 0;
 
@@ -65,43 +66,37 @@ export function ComposerDock({
             <span className="dock-btn-label">{chipLabel(backend)}</span>
           </span>
         ))}
-      {folderReadOnly ? (
-        <button
-          type="button"
-          className="dock-btn"
-          disabled
-          title={`Your cloud igni's workspace${projectDir ? `: ${projectDir}` : ""}`}
-        >
-          <FolderIcon size={14} />
-          <span className="dock-btn-label">{folderName || "workspace"}</span>
-        </button>
-      ) : (
-        <DockMenu
-          label={folderName || "Choose folder"}
-          title={projectDir ? `Session locked to ${projectDir}` : "Lock this session to a project folder"}
-          icon={<FolderIcon size={14} />}
-        >
-          {(close) => (
-            <>
-              <div className="popup-item dock-current" title={projectDir || undefined}>
-                <span className="dock-check">{projectDir && <CheckIcon size={11} />}</span>
-                <span className="dock-current-label">{projectDir ? folderName : "No folder"}</span>
-              </div>
-              <button
-                type="button"
-                className="popup-item dock-action"
-                onClick={() => {
-                  close();
-                  onPickProject();
-                }}
-              >
-                <span className="dock-check" />
-                <span>Open folder…</span>
-              </button>
-            </>
-          )}
-        </DockMenu>
-      )}
+      <DockMenu
+        label={folderName || (onCloud ? "workspace" : "Choose folder")}
+        title={
+          onCloud
+            ? `Your cloud igni's workspace${projectDir ? `: ${projectDir}` : ""}`
+            : projectDir
+              ? `Session locked to ${projectDir}`
+              : "Lock this session to a project folder"
+        }
+        icon={<FolderIcon size={14} />}
+      >
+        {(close) => (
+          <>
+            <div className="popup-item dock-current" title={projectDir || undefined}>
+              <span className="dock-check">{projectDir && <CheckIcon size={11} />}</span>
+              <span className="dock-current-label">{projectDir ? folderName : "No folder"}</span>
+            </div>
+            <button
+              type="button"
+              className="popup-item dock-action"
+              onClick={() => {
+                close();
+                onPickProject();
+              }}
+            >
+              <span className="dock-check" />
+              <span>Open folder…</span>
+            </button>
+          </>
+        )}
+      </DockMenu>
       <span className="composer-dock-end">
         <ModeChip permissionMode={permissionMode} onPickMode={onPickMode} />
         {status && (

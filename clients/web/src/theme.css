@@ -10166,6 +10166,14 @@ button.activity-file-chip:focus-visible {
   white-space: nowrap;
 }
 
+/* An image, drawn whole within the drawer. */
+.file-preview-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
 .file-preview-pre {
   margin: 0;
   font-family: var(--font-mono);
@@ -11824,12 +11832,6 @@ button.activity-file-chip:focus-visible {
 .backend-switch-error {
   color: var(--danger-text, #f28376);
   font-size: var(--text-xs);
-}
-
-/* The project chip on the cloud: the VM's workspace, not a picker. */
-.chip.chip-readonly {
-  cursor: default;
-  opacity: 0.85;
 }
 
 /* One banner per error state, above the composer: the quiet surface the

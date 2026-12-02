@@ -5,8 +5,8 @@
  *
  * The dock owns what the two share: its width (dragged on the left
  * edge), full screen, and the split between them, each remembered per
- * device with the files' other preferences. The terminals themselves
- * are the window's: closing the dock only hides them.
+ * device with the files' other preferences. The files and terminals
+ * shown are the shown chat's: closing the dock only hides them.
  */
 
 import { useRef, useState } from "react";
@@ -36,7 +36,7 @@ export function SideDock({
   client: IgniClient;
   connected: boolean;
   filesSession: FilesSession;
-  /** The window's terminals, which outlive the dock. */
+  /** The shown chat's terminals, which outlive the dock. */
   terminals: TerminalManager;
   filesOpen: boolean;
   terminalOpen: boolean;

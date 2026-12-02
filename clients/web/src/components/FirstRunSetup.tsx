@@ -22,12 +22,15 @@ import { Button } from "./page/Button";
 export function FirstRunSetup({
   onLogin,
   signedInAs = "",
+  cloud = false,
 }: {
   onLogin: () => void;
   /** The account already signed in, if any. Someone signed in is not
    *  offered "Sign in" again: it only started a second sign-in, which
    *  changed nothing (R639). */
   signedInAs?: string;
+  /** On Cloud the models come from the cloud workspace and its group, never this computer's config. */
+  cloud?: boolean;
 }) {
   return (
     <div className="welcome-setup">
@@ -50,11 +53,13 @@ export function FirstRunSetup({
           away on first start, so it sent people to a file nothing reads.
           And "igni Cloud" is gone: Ignite Ember hosts nothing, and the
           models come from the organisation's own igni server. */}
-      <p className="welcome-setup-note">
-        {signedInAs ? "" : "Signing in finds the models your organisation's igni server routes to. "}
-        To bring your own, add an entry to <code>models.registry</code> in{" "}
-        <code>~/.igni/config.yaml</code>.
-      </p>
+      {!cloud && (
+        <p className="welcome-setup-note">
+          {signedInAs ? "" : "Signing in finds the models your organisation's igni server routes to. "}
+          To bring your own, add an entry to <code>models.registry</code> in{" "}
+          <code>~/.igni/config.yaml</code>.
+        </p>
+      )}
     </div>
   );
 }

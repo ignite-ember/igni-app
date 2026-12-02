@@ -187,36 +187,67 @@ describe("the chat-side calls", () => {
 });
 
 describe("terminal calls", () => {
-  it("opens a terminal at a size and reads what igni started", async () => {
-    const { client, rpc } = clientAnswering(async () => ({
-      terminal_id: "t1",
-      shell: "/bin/zsh",
-      cwd: "/repo",
-    }));
+  /** Calls over a transport that can address a session, as the real client does. */
+  function sessionClient(answer: unknown) {
+    const rpc = vi.fn<Rpc>(async () => answer);
+    const rpcInSession = vi.fn(async (_session: string, _method: string, _args?: Record<string, unknown>) => answer);
+    return { client: new BackendCalls({ rpc, rpcInSession }), rpc, rpcInSession };
+  }
 
-    const opened = await client.terminalOpen(80, 24);
+  it("opens a terminal for a chat at a size and reads what igni started", async () => {
+    const { client, rpc, rpcInSession } = sessionClient({ terminal_id: "t1", shell: "/bin/zsh", cwd: "/repo" });
 
-    expect(rpc).toHaveBeenCalledExactlyOnceWith("terminal_open", { cols: 80, rows: 24 });
+    const opened = await client.terminalOpen("chat-a", 80, 24);
+
+    expect(rpcInSession).toHaveBeenCalledExactlyOnceWith("chat-a", "terminal_open", { cols: 80, rows: 24 });
+    expect(rpc).not.toHaveBeenCalled();
     expect(opened).toMatchObject({ terminalId: "t1", shell: "/bin/zsh", cwd: "/repo" });
   });
 
   it("reads a malformed open answer as empty fields", async () => {
     const { client } = clientAnswering(async () => null);
 
-    expect(await client.terminalOpen(1, 1)).toMatchObject({ terminalId: "", shell: "", cwd: "" });
+    expect(await client.terminalOpen("chat-a", 1, 1)).toMatchObject({ terminalId: "", shell: "", cwd: "" });
   });
 
-  it("sends input, a resize and a close by the terminal's id", async () => {
+  it("lists a chat's terminals and reattaches with the scrollback", async () => {
+    const { client, rpcInSession } = sessionClient({
+      terminals: [
+        { terminal_id: "t1", shell: "/bin/zsh", cwd: "/repo" },
+        { shell: "no id" },
+        { terminal_id: "t2", shell: "/bin/bash", cwd: "/repo/sub" },
+      ],
+    });
+    const listed = await client.terminalList("chat-a");
+    expect(listed.terminals.map((t) => t.terminalId)).toEqual(["t1", "t2"]);
+    expect(rpcInSession).toHaveBeenLastCalledWith("chat-a", "terminal_list", {});
+
+    const attaching = sessionClient({ terminal_id: "t1", shell: "/bin/zsh", cwd: "/repo", scrollback: "$ ls\r\n" });
+    const attached = await attaching.client.terminalAttach("chat-a", "t1");
+    expect(attaching.rpcInSession).toHaveBeenCalledExactlyOnceWith("chat-a", "terminal_attach", { terminal_id: "t1" });
+    expect(attached).toMatchObject({ terminalId: "t1", shell: "/bin/zsh", cwd: "/repo", scrollback: "$ ls\r\n" });
+    expect((await clientAnswering(async () => null).client.terminalList("x")).terminals).toEqual([]);
+  });
+
+  it("sends input, a resize and a close by the chat and the terminal's id", async () => {
+    const { client, rpcInSession } = sessionClient(null);
+
+    await client.terminalInput("chat-a", "t1", "ls\r");
+    await client.terminalResize("chat-a", "t1", 100, 30);
+    await client.terminalClose("chat-a", "t1");
+
+    expect(rpcInSession.mock.calls).toEqual([
+      ["chat-a", "terminal_input", { terminal_id: "t1", data: "ls\r" }],
+      ["chat-a", "terminal_resize", { terminal_id: "t1", cols: 100, rows: 30 }],
+      ["chat-a", "terminal_close", { terminal_id: "t1" }],
+    ]);
+  });
+
+  it("falls back to the bound session on a transport that cannot address one", async () => {
     const { client, rpc } = clientAnswering(async () => null);
 
-    await client.terminalInput("t1", "ls\r");
-    await client.terminalResize("t1", 100, 30);
-    await client.terminalClose("t1");
+    await client.terminalClose("chat-a", "t1");
 
-    expect(rpc.mock.calls).toEqual([
-      ["terminal_input", { terminal_id: "t1", data: "ls\r" }],
-      ["terminal_resize", { terminal_id: "t1", cols: 100, rows: 30 }],
-      ["terminal_close", { terminal_id: "t1" }],
-    ]);
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("terminal_close", { terminal_id: "t1" });
   });
 });

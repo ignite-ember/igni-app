@@ -2,6 +2,7 @@ import { useRef, type ReactNode, type Ref } from "react";
 
 import type { RunPhase } from "../../chat/runPhase";
 import type { WindowModel } from "../../clientState";
+import { host } from "../../lib/host";
 import type { IgniClient } from "../../protocol/client";
 import { EditableInput, type EditableInputHandle } from "../EditableInput";
 import { ComposerBar } from "./ComposerBar";
@@ -76,6 +77,9 @@ export function Composer({
   const keymap = controller.keymap();
   const { draft } = controller;
   const ui = MODE_UI[draft.mode];
+  // On the cloud side a file is uploaded into the VM's workspace, and one
+  // already there is attached through the mention menu.
+  const cloud = host.onCloud;
 
   return (
     <div {...attachments.dropZoneProps}>
@@ -89,7 +93,7 @@ export function Composer({
           completion={completion}
           onChoose={(entry) => controller.applyChoice(entry)}
         />
-        <UploadChips uploads={attachments.uploads} />
+        <UploadChips uploads={attachments.uploads} cloud={cloud} />
         <input {...attachments.fileInputProps} />
         <EditableInput
           ref={editorRef}
@@ -111,6 +115,7 @@ export function Composer({
           draftMode={draft.mode}
           popups={popups}
           onAttach={attachments.pick}
+          onAttachFromWorkspace={cloud ? () => controller.startMention() : undefined}
           model={model}
           runPhase={runPhase}
           sessionActive={sessionActive}

@@ -3,9 +3,10 @@
  * or the cloud VM the connection is relayed to — as tabs in the dock,
  * below the files or on their own.
  *
- * The shells and their xterms are the window's ({@link TerminalManager},
- * held in the App); this pane only shows them. Hiding it leaves every
- * shell running, and showing it again brings the tabs back as they were.
+ * The shells and their xterms are each chat's ({@link TerminalManager},
+ * one per chat, held in the App); this pane only shows the shown chat's.
+ * Hiding it, or showing another chat, leaves every shell running, and
+ * coming back brings the tabs back as they were.
  */
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
@@ -40,9 +41,15 @@ export function TerminalPane({
   const active = snap.tabs.find((t) => t.key === snap.activeKey) ?? null;
   const hasActive = active !== null;
 
-  // The first showing opens a terminal; later ones show what is there.
+  // Showing the pane opens a terminal in a chat that has none yet; a
+  // chat shown while the pane is open shows what it has, even nothing.
   // Before paint, so the empty state never flashes.
-  useLayoutEffect(() => terminals.ensureStarted(), [terminals]);
+  const shown = useRef(false);
+  useLayoutEffect(() => {
+    if (shown.current) return;
+    shown.current = true;
+    terminals.ensureStarted();
+  }, [terminals]);
 
   // Put the active tab's screen in the host, fitted, with the keyboard.
   useLayoutEffect(() => {

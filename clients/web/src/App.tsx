@@ -41,6 +41,7 @@ import { ChatSearchBar } from "./components/ChatSearchBar";
 import { ConversationFrame } from "./components/ConversationFrame";
 import { SideDock } from "./components/SideDock";
 import { useTerminalToggle } from "./components/terminal/useTerminalToggle";
+import { terminalWorkspaceHooks } from "./components/terminal/terminalWorkspaces";
 import { useTerminals } from "./components/terminal/useTerminals";
 import { useFilesSession } from "./components/pages/files/useFilesSession";
 import { FileViewerContext } from "./components/pages/files/viewerContext";
@@ -117,15 +118,16 @@ export default function App() {
 
   const { groupName, groupMark } = useGroupBranding(status?.theme);
 
-  // The Files viewer's open tabs, active file and per-file scroll — held
-  // here, above the dock, so closing it keeps them; a different project
-  // starts over.
-  const filesSession = useFilesSession(projectDir);
+  // The Files viewer's open tabs, active file and per-file scroll — the
+  // shown chat's workspace, held here, above the dock, so closing it
+  // keeps them; each chat has its own.
+  const filesSession = useFilesSession(windowModel);
   const filesOpen = panel?.kind === "files";
   // The terminal opens beside the files, so it is not a panel. Its
-  // shells are the window's: hiding the dock leaves them running.
+  // shells are each chat's: hiding the dock or showing another chat
+  // leaves them running, and the tab shown is the chat's workspace's.
   const { terminalOpen, toggleTerminal, closeTerminal } = useTerminalToggle();
-  const terminals = useTerminals(client, connected);
+  const terminals = useTerminals(client, connected, sessionId, terminalWorkspaceHooks(windowModel));
 
   // Opening a file in the read-only viewer from a chat pill, wherever it
   // is. It docks the Files split open at that file, over whichever

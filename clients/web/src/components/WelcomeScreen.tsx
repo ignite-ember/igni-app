@@ -1,3 +1,4 @@
+import { onCloud } from "../cloud/backendState";
 import type { StatusUpdate } from "../protocol/messages";
 import { BrandMark } from "./BrandMark";
 import { FirstRunSetup } from "./FirstRunSetup";
@@ -48,7 +49,7 @@ export function WelcomeScreen({
           <h1>{groupName}</h1>
           <p>Your AI agent, in this project.</p>
           {status && !status.model_configured ? (
-            <FirstRunSetup onLogin={onLogin} signedInAs={status.cloud_email ?? ""} />
+            <FirstRunSetup onLogin={onLogin} signedInAs={status.cloud_email ?? ""} cloud={onCloud()} />
           ) : null}
           <CardGrid className="welcome-caps">
             {/* The app's own card, so the tiles are the ones every other

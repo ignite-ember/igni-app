@@ -122,23 +122,36 @@ impl MenuAction {
         }
     }
 
-    /// The label on the cloud side: the backend items act on this
-    /// computer's backend, which keeps running (§5).
-    pub fn label_on_side(self, cloud: bool) -> String {
-        match self {
-            MenuAction::RestartBackend | MenuAction::ReinstallBackend if cloud => {
-                format!("{} (this computer)", self.label())
-            }
-            _ => self.label().to_string(),
-        }
+    /// Whether the action acts on this computer's backend, which the
+    /// cloud side does not use: File › Restart and Reinstall Backend.
+    fn local_backend_only(self) -> bool {
+        matches!(self, MenuAction::RestartBackend | MenuAction::ReinstallBackend)
     }
 
-    /// Relabel the backend items for the side the app is on.
-    pub fn relabel_for_side(app: &AppHandle, cloud: bool) {
+    /// Show the backend items on this computer's side only: on the cloud
+    /// side igni runs on the VM, and nothing here restarts or reinstalls
+    /// it.
+    pub fn show_for_side(app: &AppHandle, cloud: bool) {
         let Some(menu) = app.menu() else { return };
-        for action in [MenuAction::RestartBackend, MenuAction::ReinstallBackend] {
-            if let Some(item) = menu.get(action.as_id()).and_then(|kind| kind.as_menuitem().cloned()) {
-                item.set_text(action.label_on_side(cloud)).log_on_error("relabelling the backend menu");
+        let Some(file) = menu.items().ok().into_iter().flatten().find_map(|kind| {
+            let submenu = kind.as_submenu()?.clone();
+            submenu.get(MenuAction::DiagnoseBackend.as_id()).map(|_| submenu)
+        }) else {
+            return;
+        };
+        for action in MenuAction::ALL.into_iter().filter(|a| a.local_backend_only()) {
+            if let Some(item) = file.get(action.as_id()) {
+                file.remove(&item).log_on_error("hiding a backend menu item");
+            }
+        }
+        for (position, slot) in MenuLayout::current().file_menu(cloud).into_iter().enumerate() {
+            if let Slot::Action(action) = slot {
+                if action.local_backend_only() {
+                    match action.item(app) {
+                        Ok(item) => file.insert(&item, position).log_on_error("showing a backend menu item"),
+                        Err(e) => eprintln!("igni: building {}: {e}", action.as_id()),
+                    }
+                }
             }
         }
     }
@@ -310,17 +323,15 @@ impl MenuLayout {
         }
     }
 
-    fn file_menu(&self) -> Vec<Slot> {
-        vec![
-            Slot::Action(MenuAction::NewChat),
-            Slot::Action(MenuAction::NewWindow),
-            Slot::Separator,
-            Slot::Action(MenuAction::RestartBackend),
-            Slot::Action(MenuAction::ReinstallBackend),
-            Slot::Action(MenuAction::DiagnoseBackend),
-            Slot::Separator,
-            self.close_window(),
-        ]
+    /// On the cloud side the backend items that act on this computer
+    /// are left out.
+    fn file_menu(&self, cloud: bool) -> Vec<Slot> {
+        let mut slots = vec![Slot::Action(MenuAction::NewChat), Slot::Action(MenuAction::NewWindow), Slot::Separator];
+        if !cloud {
+            slots.extend([Slot::Action(MenuAction::RestartBackend), Slot::Action(MenuAction::ReinstallBackend)]);
+        }
+        slots.extend([Slot::Action(MenuAction::DiagnoseBackend), Slot::Separator, self.close_window()]);
+        slots
     }
 
     /// The webview undoes and redoes typing itself (Ctrl+Z, Ctrl+Shift+Z);
@@ -437,7 +448,7 @@ impl AppMenu {
         // On Linux and Windows the app menu folds into the window's.
         let layout = MenuLayout::current();
         let app_menu = Self::submenu(app, "igni", layout.app_menu())?;
-        let file_menu = Self::submenu(app, "File", layout.file_menu())?;
+        let file_menu = Self::submenu(app, "File", layout.file_menu(false))?;
         let edit_menu = Self::submenu(app, "Edit", layout.edit_menu())?;
         let view_menu = Self::submenu(app, "View", layout.view_menu())?;
         let window_menu = Self::submenu(app, "Window", layout.window_menu())?;
@@ -459,11 +470,19 @@ mod tests {
     }
 
     #[test]
-    fn the_backend_items_say_this_computer_on_the_cloud_side() {
-        assert_eq!(MenuAction::RestartBackend.label_on_side(true), "Restart Backend (this computer)");
-        assert_eq!(MenuAction::ReinstallBackend.label_on_side(true), "Reinstall Backend (Clean) (this computer)");
-        assert_eq!(MenuAction::RestartBackend.label_on_side(false), "Restart Backend");
-        assert_eq!(MenuAction::NewChat.label_on_side(true), MenuAction::NewChat.label());
+    fn the_cloud_side_s_file_menu_has_no_restart_or_reinstall() {
+        for (macos, gtk) in [(true, false), (false, true), (false, false)] {
+            let layout = MenuLayout { macos, gtk, debug: false };
+            let cloud = layout.file_menu(true);
+            assert!(!cloud.contains(&Slot::Action(MenuAction::ReinstallBackend)));
+            assert!(!cloud.contains(&Slot::Action(MenuAction::RestartBackend)));
+            assert!(cloud.contains(&Slot::Action(MenuAction::NewWindow)));
+            let local = layout.file_menu(false);
+            assert!(local.contains(&Slot::Action(MenuAction::ReinstallBackend)));
+            assert!(local.contains(&Slot::Action(MenuAction::RestartBackend)));
+        }
+        assert!(MenuAction::ReinstallBackend.local_backend_only() && MenuAction::RestartBackend.local_backend_only());
+        assert!(!MenuAction::DiagnoseBackend.local_backend_only());
     }
 
     #[test]
@@ -563,7 +582,7 @@ mod tests {
         };
         let all: Vec<Slot> = [
             linux.app_menu(),
-            linux.file_menu(),
+            linux.file_menu(false),
             linux.edit_menu(),
             linux.view_menu(),
             linux.window_menu(),
@@ -573,7 +592,7 @@ mod tests {
             assert!(!all.contains(&dead), "{dead:?} is drawn disabled on GTK");
         }
         assert!(linux
-            .file_menu()
+            .file_menu(false)
             .contains(&Slot::Action(MenuAction::CloseWindow)));
         assert_eq!(
             linux.window_menu(),
@@ -599,7 +618,7 @@ mod tests {
                 debug: false,
             };
             assert!(layout.edit_menu().starts_with(&[Slot::Undo, Slot::Redo]));
-            assert!(layout.file_menu().contains(&Slot::NativeCloseWindow));
+            assert!(layout.file_menu(false).contains(&Slot::NativeCloseWindow));
             assert!(layout.window_menu().contains(&Slot::NativeMinimize));
             assert!(!layout
                 .window_menu()

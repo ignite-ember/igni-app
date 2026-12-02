@@ -174,7 +174,7 @@ async fn switching_to_the_cloud_and_back_through_the_relay() {
     let first = window.next().await.unwrap().unwrap();
     assert_eq!(first.into_text().unwrap().as_str(), r#"{"type":"welcome","client_id":"vm-1"}"#);
     until("cloud_ready", || w.controller.snapshot().state == "cloud_ready").await;
-    assert!(!w.shell.calls.lock().unwrap().iter().any(|c| c == "account_only"), "the local backend keeps running");
+    assert!(w.shell.calls.lock().unwrap().iter().any(|c| c == "account_only"), "the cloud side runs nothing on this computer");
     assert_eq!(ChoiceStore::in_dir(&w.state_dir).get("https://igni.example|o1|p1").unwrap().side, Side::Cloud);
 
     let c = w.controller.clone();
@@ -182,6 +182,7 @@ async fn switching_to_the_cloud_and_back_through_the_relay() {
     until("the windows went back", || w.shell.pointed.lock().unwrap().last().map(|(t, _)| *t) == Some(WindowTarget::Local)).await;
     until("the owner went back", || w.server.requests().iter().any(|r| r.ends_with(r#"{"owner":"local"}"#))).await;
     assert!(w.shell.calls.lock().unwrap().contains(&"stop_pages".to_string()));
+    assert!(w.shell.calls.lock().unwrap().contains(&"spawn_full".to_string()), "this computer's backend comes back");
     assert_eq!(ChoiceStore::in_dir(&w.state_dir).get("https://igni.example|o1|p1").unwrap().side, Side::Local);
     // The relay closed the cloud window for good.
     let closed = tokio::time::timeout(Duration::from_secs(5), async {
@@ -204,13 +205,14 @@ async fn a_remembered_cloud_opens_on_the_cloud() {
     let c = w.controller.clone();
     blocking(move || c.launch()).await;
     assert_eq!(w.controller.target(), WindowTarget::Relay);
+    assert!(w.controller.runs_account_only_backend(), "a launch on the cloud starts no full backend here");
     assert!(w.controller.window_url(Some("/ignored")).unwrap().contains("side=cloud"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn cloud_mode_starts_without_a_full_backend_and_offers_no_switch() {
     let w = world("cloudmode", GroupMode::Cloud, None).await;
-    assert!(w.controller.starts_in_cloud_mode());
+    assert!(w.controller.runs_account_only_backend());
     let c = w.controller.clone();
     blocking(move || c.launch()).await;
     let snap = w.shell.last();

@@ -16,6 +16,7 @@ import {
 } from "react";
 
 import type { WindowModel } from "../../clientState";
+import { host } from "../../lib/host";
 import type { IgniClient } from "../../protocol/client";
 import type { EditableInputHandle } from "../EditableInput";
 import { CodePillRegistry } from "./CodePillRegistry";
@@ -24,7 +25,7 @@ import { ComposerController, type SentMessage } from "./ComposerController";
 import { ComposerEditor } from "./ComposerEditor";
 import { InputHistory } from "./InputHistory";
 import { PasteHandler } from "./PasteHandler";
-import { useAttachments, type AttachmentsApi } from "./useAttachments";
+import { UPLOADED_TO_CLOUD, useAttachments, type AttachmentsApi } from "./useAttachments";
 import { useCompletionMenu, type CompletionMenuApi } from "./useCompletionMenu";
 import { useComposerDraft } from "./useComposerDraft";
 
@@ -68,6 +69,8 @@ export function useComposerController({
   const attachments = useAttachments({
     client,
     onLanded: (path) => controllerRef.current?.landMention(path),
+    cloud: host.onCloud,
+    onUploadedToCloud: (names) => windowModel.toast({ text: UPLOADED_TO_CLOUD, kind: "success", body: names.join(", ") }),
   });
 
   const controller = new ComposerController({

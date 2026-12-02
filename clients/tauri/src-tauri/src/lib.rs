@@ -70,6 +70,9 @@ pub fn run() {
     builder
         .invoke_handler(tauri::generate_handler![
             windows::title::set_app_title,
+            windows::native_files::igni_pick_dir,
+            windows::native_files::igni_open_path,
+            windows::native_files::igni_reveal_in_folder,
             bootstrap::reinstall_backend,
             windows::fullscreen::igni_is_fullscreen,
             updater::igni_check_update,

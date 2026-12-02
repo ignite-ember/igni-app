@@ -32,6 +32,17 @@ impl WindowTitle {
             .unwrap_or_else(|| Self::FALLBACK.to_string())
     }
 
+    /// A window's first title, before the web UI names its folder: the
+    /// launch folder on this computer, the fallback on the cloud side,
+    /// whose folder is the VM's and arrives with its first status.
+    pub fn first(on_cloud: bool, launch_dir: &str) -> String {
+        if on_cloud {
+            Self::FALLBACK.to_string()
+        } else {
+            Self::for_dir(launch_dir)
+        }
+    }
+
     /// The basename of `dir` once resolved, so `.` names its folder.
     pub fn for_dir(dir: &str) -> String {
         Path::new(dir)
@@ -83,6 +94,14 @@ mod tests {
             "my repo"
         );
         assert_eq!(WindowTitle::of_path(Path::new("/")), "igni");
+    }
+
+    #[test]
+    fn the_first_title_on_the_cloud_never_names_the_launch_folder() {
+        let here = std::env::current_dir().unwrap();
+        let dir = here.to_str().unwrap();
+        assert_eq!(WindowTitle::first(true, dir), "igni");
+        assert_eq!(WindowTitle::first(false, dir), WindowTitle::of_path(&here.canonicalize().unwrap()));
     }
 
     #[test]
