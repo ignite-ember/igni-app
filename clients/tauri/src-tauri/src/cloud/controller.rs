@@ -31,8 +31,9 @@ use crate::backend::{cloud_app_url, BackendConn};
 use crate::desktop_settings::CloudSettings;
 
 /// How often igni server is asked again while the app is focused.
-#[cfg_attr(test, allow(dead_code))]
 const DISCOVERY_EVERY: Duration = Duration::from_secs(5 * 60);
+/// How soon igni server is asked again after it did not answer.
+const DISCOVERY_RETRY: Duration = Duration::from_secs(30);
 /// How often the watcher looks at `credentials.json` and the pack.
 #[cfg_attr(test, allow(dead_code))]
 const WATCH_EVERY: Duration = Duration::from_secs(1);
@@ -76,6 +77,11 @@ struct Inner {
     shell: Arc<dyn ShellPort>,
     effects: Mutex<Option<mpsc::Sender<Vec<Effect>>>>,
     launched: std::sync::atomic::AtomicBool,
+    /// Where the settings are read again from (`CloudSettings::load`).
+    load_settings: Box<dyn Fn() -> CloudSettings + Send + Sync>,
+    /// The last discovery failed in a way a retry may fix (offline, a
+    /// server error).
+    discovery_failed: std::sync::atomic::AtomicBool,
 }
 
 /// Managed in `setup`; cheap to clone.
@@ -86,6 +92,18 @@ pub(crate) struct CloudController {
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Whether igni server is due to be asked again: every five minutes, or
+/// after 30 s when the last answer did not come.
+#[cfg_attr(test, allow(dead_code))]
+fn discovery_due(since_last: Duration, last_failed: bool) -> bool {
+    since_last >= if last_failed { DISCOVERY_RETRY } else { DISCOVERY_EVERY }
+}
+
+/// Whether a discovery error is one a later retry may clear.
+fn transient(error: &DiscoveryError) -> bool {
+    matches!(error, DiscoveryError::Network(_) | DiscoveryError::Status(_) | DiscoveryError::BadAnswer)
 }
 
 fn account_of(session: &Session) -> Account {
@@ -116,6 +134,26 @@ impl RelayHooks for Hooks {
 impl CloudController {
     /// A controller for `home`, keeping its choices in `state_dir`.
     pub fn new(home: PathBuf, state_dir: PathBuf, settings: CloudSettings, shell: Arc<dyn ShellPort>, allow_insecure: bool) -> Self {
+        // Under test the settings never come from this computer's files.
+        #[cfg(not(test))]
+        let load: Box<dyn Fn() -> CloudSettings + Send + Sync> = Box::new(CloudSettings::load);
+        #[cfg(test)]
+        let load: Box<dyn Fn() -> CloudSettings + Send + Sync> = {
+            let fixed = settings.clone();
+            Box::new(move || fixed.clone())
+        };
+        Self::with_settings_source(home, state_dir, settings, shell, allow_insecure, load)
+    }
+
+    /// [`CloudController::new`], reading the settings again from `load`.
+    pub(crate) fn with_settings_source(
+        home: PathBuf,
+        state_dir: PathBuf,
+        settings: CloudSettings,
+        shell: Arc<dyn ShellPort>,
+        allow_insecure: bool,
+        load_settings: Box<dyn Fn() -> CloudSettings + Send + Sync>,
+    ) -> Self {
         let session = Session::read(&home);
         let account = session.as_ref().map(account_of);
         let choices = ChoiceStore::in_dir(&state_dir);
@@ -139,6 +177,8 @@ impl CloudController {
                 shell,
                 effects: Mutex::new(None),
                 launched: std::sync::atomic::AtomicBool::new(false),
+                load_settings,
+                discovery_failed: std::sync::atomic::AtomicBool::new(false),
             }),
         }
     }
@@ -389,9 +429,9 @@ impl CloudController {
                 }
                 if last_pack.elapsed() >= PACK_EVERY {
                     last_pack = Instant::now();
-                    me.recheck_pack(CloudSettings::load());
+                    me.recheck_pack((me.inner.load_settings)());
                 }
-                if last_discovery.elapsed() >= DISCOVERY_EVERY && me.inner.shell.focused() {
+                if discovery_due(last_discovery.elapsed(), me.discovery_failed()) && me.inner.shell.focused() {
                     last_discovery = Instant::now();
                     me.recheck_discovery();
                 }
@@ -404,23 +444,32 @@ impl CloudController {
         });
     }
 
-    /// `credentials.json` changed: who is signed in now.
+    /// `credentials.json` changed: who is signed in now. The settings are
+    /// read first, so a sign-in right after `set_server` asks the new
+    /// server, not the one read up to 5 s ago.
     pub fn credentials_changed(&self) {
+        self.recheck_pack((self.inner.load_settings)());
         let session = Session::read(&self.inner.home);
         let account = session.as_ref().map(account_of);
         let remembered = account.as_ref().and_then(|a| self.inner.choices.get(&a.key)).map(|r| r.side);
         self.apply(|board| board.credentials(account, remembered));
     }
 
-    /// The verified pack's mode, read again.
+    /// The settings read again: the verified pack's mode, and igni
+    /// server's address.
     pub fn recheck_pack(&self, settings: CloudSettings) {
         let mode = settings.pack_mode;
-        let changed = {
+        let (changed, server_changed) = {
             let mut current = lock(&self.inner.settings);
             let changed = current.pack_mode != mode;
+            let server_changed = current.api_url != settings.api_url;
             *current = settings;
-            changed
+            (changed, server_changed)
         };
+        if server_changed {
+            log::line("cloud", "igni server's address changed; asking it about the cloud");
+            self.apply(|board| board.server_changed());
+        }
         if changed {
             log::line("cloud", format!("the group's mode is now {}", mode.as_str()));
             self.apply(|board| board.pack_mode(mode, Instant::now()));
@@ -473,8 +522,21 @@ impl CloudController {
         Ok((DiscoveryClient::new(&api_url), session))
     }
 
-    /// `/v1/me/cloud`, and the gateway's `/v1/me` when there is a cloud.
+    /// Whether the last discovery failed in a way a retry may fix.
+    fn discovery_failed(&self) -> bool {
+        self.inner.discovery_failed.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// `/v1/me/cloud`, and the gateway's `/v1/me` when there is a cloud;
+    /// notes whether it failed in a way a retry may fix.
     fn discover(&self) -> (Result<super::discovery::CloudDiscovery, DiscoveryError>, Option<super::discovery::VmStatus>) {
+        let (answer, vm) = self.ask_server();
+        let failed = answer.as_ref().err().is_some_and(transient);
+        self.inner.discovery_failed.store(failed, std::sync::atomic::Ordering::SeqCst);
+        (answer, vm)
+    }
+
+    fn ask_server(&self) -> (Result<super::discovery::CloudDiscovery, DiscoveryError>, Option<super::discovery::VmStatus>) {
         let session = match Session::read(&self.inner.home) {
             Some(s) => s,
             None => return (Err(DiscoveryError::NoSession), None),
