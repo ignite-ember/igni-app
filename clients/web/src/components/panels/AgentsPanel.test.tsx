@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 /**
- * The Agents page: a panel per source, each holding that source's
- * agents in a row, a search and a sort over them, each agent's own
- * page one level down, and keep or discard for the agents made during
- * this session.
+ * The Agents page: a card grid you search, narrow by source and sort,
+ * each agent's own page one level down, and keep or discard for the
+ * agents made during this session.
  *
  * "Keep" used to be the only way to keep one, and it always wrote to
  * `.igni/agents/` — committed, shared with everybody on the project.
@@ -31,18 +30,6 @@ const ROWS: AgentRow[] = [
     model: "opus",
     system_prompt: "# Be strict\nCheck everything.",
     source_path: "/work/proj/.igni/agents/reviewer.md",
-  },
-  {
-    name: "tester",
-    description: "Writes the tests",
-    model: "sonnet",
-    source_path: "/work/proj/.igni/agents/tester.md",
-  },
-  {
-    name: "writer",
-    description: "Keeps the docs true",
-    model: "haiku",
-    source_path: "/work/proj/.igni/agents/writer.md",
   },
   {
     name: "architect",
@@ -89,48 +76,23 @@ function mount(rows: AgentRow[] | (() => Promise<AgentRow[]>) = ROWS, asPage = f
 }
 
 const cardNames = () =>
-  Array.from(document.querySelectorAll(".entity-card[role=button] .entity-card-name")).map(
-    (n) => n.textContent,
-  );
-/** The panels, each with its heading and the cards in its own row. */
-const panels = () =>
-  Array.from(document.querySelectorAll(".agent-group")).map((p) => ({
-    label: p.querySelector(".agent-group-title")?.textContent,
-    count: p.querySelector(".agent-group-count")?.textContent,
-    cards: Array.from(p.querySelectorAll(".entity-card-name")).map((n) => n.textContent),
-  }));
+  Array.from(document.querySelectorAll(".entity-card[role=button] .entity-card-name")).map((n) => n.textContent);
 const foot = (card: Element) =>
   Array.from(card.querySelectorAll(".entity-card-foot > .entity-meta")).map((m) => m.textContent);
 const chips = (card: Element) =>
   Array.from(card.querySelectorAll(".entity-card-chips > .hero-chip")).map((m) => m.textContent);
 
 describe("the agents list", () => {
-  it("shows the panels' shape while the first read is in flight", () => {
+  it("shows a skeleton while the first read is in flight", () => {
     mount(() => new Promise(() => {}));
-    expect(document.querySelector(".agent-group")).toBeTruthy();
+    expect(document.querySelector(".card-grid .entity-card")).toBeTruthy();
     expect(document.querySelector(".entity-card[role=button]")).toBeNull();
   });
 
-  it("gives every source a panel of its own, with its agents in a row", async () => {
+  it("draws one card per agent, by name, the shared card: neutral chips, source in the faint footer", async () => {
     mount();
     await screen.findByText("reviewer");
-    expect(panels()).toEqual([
-      { label: "Unsaved", count: "1 agent", cards: ["migrator"] },
-      { label: "Project", count: "3 agents", cards: ["reviewer", "tester", "writer"] },
-      { label: "Plugin", count: "1 agent", cards: ["acme:linter"] },
-      { label: "Built-in", count: "1 agent", cards: ["architect"] },
-    ]);
-  });
-
-  it("leaves out a source with no agents", async () => {
-    mount([ROWS[0]]);
-    await screen.findByText("reviewer");
-    expect(panels().map((p) => p.label)).toEqual(["Project"]);
-  });
-
-  it("draws one card per agent, the shared card: neutral chips, source in the faint footer", async () => {
-    mount();
-    await screen.findByText("reviewer");
+    expect(cardNames()).toEqual(["acme:linter", "architect", "migrator", "reviewer"]);
     const reviewer = screen.getByRole("button", { name: "reviewer" });
     expect(chips(reviewer)[0]).toBe("orchestrates");
     expect(foot(reviewer)).toEqual(["Project", "opus", "3 tools", "1 MCP server"]);
@@ -143,33 +105,37 @@ describe("the agents list", () => {
     expect(foot(screen.getByRole("button", { name: "migrator" }))[0]).toBe("Unsaved");
   });
 
-  it("searches names and descriptions across the panels, and says when nothing matches", async () => {
+  it("searches names and descriptions, and says when nothing matches", async () => {
     mount();
     await screen.findByText("reviewer");
     fireEvent.click(screen.getByRole("button", { name: "Search agents" }));
     const box = screen.getByRole("textbox", { name: "Search agents" });
     fireEvent.change(box, { target: { value: "SCHEMA" } });
     expect(cardNames()).toEqual(["migrator"]);
-    expect(panels().map((p) => p.label)).toEqual(["Unsaved"]);
     fireEvent.change(box, { target: { value: "lint" } });
     expect(cardNames()).toEqual(["acme:linter"]);
     fireEvent.change(box, { target: { value: "nothing like this" } });
     expect(screen.getByText("No agents match")).toBeTruthy();
   });
 
-  it("sorts the agents of a panel by model", async () => {
+  it("sorts by source and narrows to one source", async () => {
     mount();
     await screen.findByText("reviewer");
     fireEvent.click(screen.getByRole("button", { name: "Sort" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Source" }));
+    expect(cardNames()).toEqual(["migrator", "reviewer", "acme:linter", "architect"]);
+
+    const filter = screen.getByRole("button", { name: "Source" });
+    fireEvent.click(filter);
     const options = screen.getAllByRole("menuitemradio").map((o) => o.textContent);
-    expect(options).toEqual(["Name", "Model"]);
-    fireEvent.click(screen.getByRole("menuitemradio", { name: "Model" }));
-    const project = panels().find((p) => p.label === "Project");
-    expect(project?.cards).toEqual(["writer", "reviewer", "tester"]);
+    expect(options).toEqual(["All sources", "Unsaved", "Project", "Plugin", "Built-in"]);
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Built-in" }));
+    expect(cardNames()).toEqual(["architect"]);
+    expect(filter.className).toContain("is-active");
   });
 
-  it("has no source filter: the panels are the filter", async () => {
-    mount();
+  it("leaves the filter out when every agent comes from one place", async () => {
+    mount([ROWS[0]]);
     await screen.findByText("reviewer");
     expect(screen.queryByRole("button", { name: "Source" })).toBeNull();
     expect(screen.getByRole("button", { name: "Sort" })).toBeTruthy();
