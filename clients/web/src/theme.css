@@ -1922,18 +1922,68 @@ button {
   color: var(--fg-faint, #a5a49e);
 }
 
+/* The v1.0.7 compact tiles: four across, the command in igni orange
+   over a one-line description, so the eight of them and the hint line
+   sit above the composer. */
 .welcome-caps {
   margin: 28px auto 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-5);
   text-align: left;
 }
 
-/* The command rides in the card's chip row: it keeps its mono look,
-   but the accent hue it carried meant nothing beside the card's own
-   text. */
+.welcome-cap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 13px;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease, transform 0.12s ease;
+  /* A <button>: drawn as the card it was as a <div>. */
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  appearance: none;
+}
+
+.welcome-cap:focus-visible {
+  outline: 2px solid var(--accent-orange-text, #f5a088);
+  outline-offset: 2px;
+}
+
+.welcome-cap:hover {
+  background: var(--bg-raised);
+  border-color: var(--fg-faint);
+  transform: translateY(-1px);
+}
+
 .welcome-cap code {
-  font-family: var(--font-mono);
-  font-size: inherit;
   font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--accent-orange-text, #f5a088);
+}
+
+.welcome-cap span {
+  font-size: var(--text-sm);
+  color: var(--fg-muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 900px) {
+  .welcome-caps {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 540px) {
+  .welcome-caps {
+    grid-template-columns: 1fr;
+  }
 }
 
 .msg-user {

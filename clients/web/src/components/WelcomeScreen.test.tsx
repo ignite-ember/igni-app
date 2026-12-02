@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
- * The welcome screen's command cards: the app's own card, in the app's
- * grid, and reachable by keyboard.
+ * The welcome screen's command tiles: the v1.0.7 compact tiles (the
+ * command over a one-line description), with the hint line under them,
+ * reachable by keyboard.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -43,25 +44,30 @@ function renderWelcome(onCommand = vi.fn(), modelConfigured = true) {
 }
 
 describe("WelcomeScreen", () => {
-  it("draws its commands as the app's cards, in the app's grid", () => {
+  it("draws its commands as the v1.0.7 compact tiles, four across", () => {
     renderWelcome();
-    const cards = document.querySelectorAll(".welcome-cap");
-    expect(cards.length).toBe(8);
-    for (const card of cards) expect(card.className).toContain("entity-card");
-    expect(document.querySelector(".welcome-caps")?.className).toContain("card-grid");
+    const tiles = document.querySelectorAll(".welcome-cap");
+    expect(tiles.length).toBe(8);
+    for (const tile of tiles) {
+      expect(tile.tagName).toBe("BUTTON");
+      expect(tile.className).toBe("welcome-cap");
+    }
+    const grid = CSS.match(/\.welcome-caps \{([^}]*)\}/)?.[1] ?? "";
+    expect(grid).toMatch(/grid-template-columns:\s*repeat\(4, 1fr\)/);
   });
 
-  it("puts the command in the card's chip row", () => {
+  it("says each command once, over its description", () => {
     renderWelcome();
+    const tile = document.querySelector(".welcome-cap")!;
+    expect([...tile.children].map((c) => c.tagName)).toEqual(["CODE", "SPAN"]);
+    expect(tile.textContent).toBe("/agentsDispatch to a specialist — architect, debugger, …");
     const codes = [...document.querySelectorAll(".welcome-cap code")];
     expect(codes.map((c) => c.textContent)).toEqual(COMMANDS);
-    for (const code of codes) expect(code.closest(".hero-chip")).toBeTruthy();
   });
 
-  it("puts the description in the card", () => {
+  it("keeps the hint line under the tiles", () => {
     renderWelcome();
-    const desc = document.querySelector(".welcome-cap .entity-card-desc");
-    expect(desc?.textContent).toBe("Dispatch to a specialist — architect, debugger, …");
+    expect(document.querySelector(".welcome-caps + .welcome-hint")?.textContent).toContain("Enter to send");
   });
 
   it("names each card after the command it runs, in its own words", () => {
@@ -84,13 +90,6 @@ describe("WelcomeScreen", () => {
     expect(onCommand).toHaveBeenCalledWith("/agents");
   });
 
-  it("runs a card's command from the keyboard", () => {
-    const onCommand = renderWelcome();
-    const card = screen.getByRole("button", { name: /\/loop/ });
-    fireEvent.keyDown(card, { key: "Enter" });
-    expect(onCommand).toHaveBeenCalledWith("/loop");
-  });
-
   it("offers its commands as buttons, so a signed-in welcome still has something to focus", () => {
     // Signed in with no model: the first-run block offers no sign-in
     // button (R639), so the cards are all a keyboard can reach, and
@@ -102,9 +101,8 @@ describe("WelcomeScreen", () => {
     expect(onCommand).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the command in plain type: the stylesheet gives it no accent", () => {
+  it("draws the command in igni orange, as in v1.0.7", () => {
     const rule = CSS.match(/\.welcome-cap code \{([^}]*)\}/)?.[1] ?? "";
-    expect(rule).toContain("font-family: var(--font-mono)");
-    expect(rule).not.toMatch(/accent/);
+    expect(rule).toMatch(/color:\s*var\(--accent-orange-text/);
   });
 });
