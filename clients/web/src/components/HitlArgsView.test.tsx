@@ -305,3 +305,27 @@ describe("HitlArgsView — key label formatting", () => {
     );
   });
 });
+
+describe("HitlArgsView — the folder a command runs in", () => {
+  const keys = (c: HTMLElement) => [...c.querySelectorAll(".hitl-arg-key")].map((k) => k.textContent);
+
+  it("keeps the CWD row when the command arrives as a list (no folder chip)", () => {
+    const { container } = render(
+      <HitlArgsView args={{ command: ["rm", "-rf", ".local/db/"], cwd: "/repo" }} cwd="/repo" />,
+    );
+    expect(container.querySelector(".hitl-command-dir")).toBeNull();
+    expect(keys(container)).toEqual(["command", "cwd"]);
+    expect(container.textContent).toContain("/repo");
+  });
+
+  it("keeps the CWD row when there is no command at all", () => {
+    const { container } = render(<HitlArgsView args={{ cwd: "/repo", pattern: "*.py" }} cwd="/repo" />);
+    expect(keys(container)).toEqual(["cwd", "pattern"]);
+  });
+
+  it("drops the CWD row only when the folder chip above the command says it", () => {
+    const { container } = render(<HitlArgsView args={{ command: "rm -rf x", cwd: "/repo" }} cwd="/repo" />);
+    expect(container.querySelector(".hitl-command-dir")?.textContent).toContain("/repo");
+    expect(keys(container)).toEqual(["command"]);
+  });
+});
