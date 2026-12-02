@@ -10745,12 +10745,22 @@ button.activity-file-chip:focus-visible {
   margin-bottom: var(--space-7);
 }
 
-/* The split is drawn in the app's secondary data hue. The brand hue is
-   not a data colour: it must not mean "this is the conversation's
-   share". The floor is a neutral, and the bar's own label says what
-   both shares are. */
+/* The conversation's share is drawn in igni orange, as in v1.0.7; the
+   floor is a neutral, and the bar's own label says what both shares
+   are. */
 .ctx-bar-runs {
-  background: var(--accent-blue, #6aa3f7);
+  background: var(--accent, #ee6138);
+}
+
+/* Compact wears igni orange here, as in v1.0.7 — only here: the kit's
+   primary stays the page's inverse everywhere else. */
+.button.button--primary.ctx-compact {
+  background: var(--accent, #ee6138);
+  color: #fff;
+}
+
+.button.button--primary.ctx-compact:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent, #ee6138) 88%, #000);
 }
 
 .ctx-bar-floor {
