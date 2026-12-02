@@ -6,9 +6,9 @@ import { useProcessTable } from "./panels/watcher/useProcessTable";
  *  count-only table (no output buffered, since the chip is always
  *  mounted), seeded and pushed the same way as the panel's.
  *
- *  The chip states a fact: "2 running". The count badge carries the
- *  number, the label the state, and the screen reader hears the whole
- *  sentence — "2 running background processes". */
+ *  The chip says what the v1.0.7 pill said: a green dot and "2
+ *  running", plain text with no badge. The screen reader hears the
+ *  whole sentence — "2 running background processes". */
 export function WatcherIndicator({ client, onOpen }: { client: IgniClient; onOpen: () => void }) {
   const count = useProcessTable(client, { logs: false }).table.runningCount;
   if (count === 0) return null;
@@ -23,8 +23,7 @@ export function WatcherIndicator({ client, onOpen }: { client: IgniClient; onOpe
       <span className="chip-watcher-dot" aria-hidden="true" />
       {/* What shows is the fact: the count, then the state. What the
           screen reader adds is what the count counts. */}
-      <span className="chip-status-count">{count}</span>{" "}
-      <span className="chip-label">running</span>{" "}
+      <span className="chip-label">{count} running</span>{" "}
       <span className="ui-visually-hidden">{processes}</span>
     </button>
   );

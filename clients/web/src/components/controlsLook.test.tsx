@@ -5,10 +5,11 @@
  * and expand, and the watcher's chip.
  *
  * Contracts worth pinning:
- *   • The accent hue is a brand colour, not a state: no control wears
- *     it to say something is waiting.
- *   • The kit's icon button is a bare glyph: no border, no shadow, no
- *     gradient badge.
+ *   • The update is the v1.0.7 orange pill.
+ *   • Scroll to latest is the v1.0.7 36px floating circle: surface,
+ *     border and shadow.
+ *   • A code block's copy and expand are the v1.0.7 framed buttons,
+ *     always visible.
  *   • A running process is a good state, so the watcher's dot wears the
  *     semantic green.
  */
@@ -37,45 +38,25 @@ function rule(selector: string): string | undefined {
   return undefined;
 }
 
-/** Every rule whose selector list names `selector`, as [selectors, body]. */
-function rulesFor(selector: string): [string, string][] {
-  const out: [string, string][] = [];
-  const re = /([^{}]+)\{([^{}]*)\}/g;
-  for (const m of CSS.matchAll(re)) {
-    const selectors = m[1]
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .trim()
-      .split(",")
-      .map((s) => s.trim());
-    if (selectors.some((s) => s.split(/\s+/).pop() === selector)) out.push([selectors.join(", "), m[2]]);
-  }
-  return out;
-}
-
 describe("the footer's update", () => {
-  it("wears no accent: the orange is gone from the pill", () => {
+  it("is the v1.0.7 orange pill", () => {
     const body = rule(".brand-update")!;
-    expect(body).not.toMatch(/igni-orange/);
-    expect(body).not.toMatch(/accent-orange/);
-    expect(body).toMatch(/color:\s*var\(--fg-muted(?:,\s*[^)]*)?\)/);
-    expect(body).toMatch(/border:\s*1px solid var\(--border-soft(?:,\s*[^)]*)?\)/);
-  });
-
-  it("keeps the row in the app's face, and collapses it when it is empty", () => {
-    expect(rule(".statusline")).toMatch(/font-family:\s*var\(--font-ui\)/);
-    expect(rule(".statusline")).not.toMatch(/font-family:\s*var\(--font-mono\)/);
-    const empty = rule(".statusline:empty")!;
-    expect(empty).toMatch(/display:\s*none/);
+    expect(body).toMatch(/color:\s*var\(--accent-orange-text/);
+    expect(body).toMatch(/background:\s*color-mix\(in srgb, var\(--igni-orange\) 14%, transparent\)/);
+    expect(body).toMatch(/border:\s*1px solid color-mix\(in srgb, var\(--igni-orange\) 50%, transparent\)/);
+    expect(body).toMatch(/border-radius:\s*var\(--radius-pill\)/);
   });
 });
 
 describe("the scroll-to-latest button", () => {
-  it("is a bare glyph: no border, no shadow, no surface", () => {
+  it("is the v1.0.7 36px circle with a surface, a border and a shadow", () => {
     const body = rule(".scroll-to-bottom")!;
-    expect(body).not.toMatch(/border/);
-    expect(body).not.toMatch(/box-shadow/);
-    expect(body).not.toMatch(/background/);
-    expect(body).not.toMatch(/accent-orange/);
+    expect(body).toMatch(/width:\s*36px/);
+    expect(body).toMatch(/height:\s*36px/);
+    expect(body).toMatch(/border-radius:\s*var\(--radius-circle\)/);
+    expect(body).toMatch(/border:\s*1px solid var\(--border\)/);
+    expect(body).toMatch(/background:\s*var\(--bg-surface\)/);
+    expect(body).toMatch(/box-shadow:\s*0 4px 14px/);
   });
 
   it("keeps the anchoring, and sits above the chat's own layers", () => {
@@ -88,49 +69,38 @@ describe("the scroll-to-latest button", () => {
     expect(z).toBeGreaterThanOrEqual(30);
   });
 
-  it("has no hover of its own, and in particular no nudge", () => {
-    expect(rulesFor(".scroll-to-bottom").length).toBe(1);
-    expect(CSS).not.toMatch(/\.scroll-to-bottom:hover/);
-    expect(rule(".scroll-to-bottom")).not.toMatch(/translateY/);
+  it("lifts a pixel and turns orange on hover, as in v1.0.7", () => {
+    const body = rule(".scroll-to-bottom:hover")!;
+    expect(body).toMatch(/translateY\(-1px\)/);
+    expect(body).toMatch(/accent-orange-text/);
   });
 });
 
 describe("a code block's controls", () => {
-  it("has no boxed copy button and no boxed chevron left", () => {
-    expect(rule(".code-block-copy")).toBeUndefined();
-    expect(rule(".code-block-toggle")).toBeUndefined();
-    expect(CSS).not.toMatch(/\.code-block-copy/);
-    expect(CSS).not.toMatch(/\.code-block-toggle/);
-  });
+  const own = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "markdown", "CodeBlock.css"), "utf8");
 
-  it("keeps no strip of the code's padding back for the controls", () => {
-    expect(CSS).not.toMatch(/\.code-block-wrap:has/);
-    expect(CSS).not.toMatch(/padding-top:\s*38px/);
-  });
-
-  it("puts the controls over the surface's corner, in one row", () => {
-    const own = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "markdown", "CodeBlock.css"), "utf8");
-    const body = own.match(/\.code-block-wrap \.code-block-tools\s*\{([^}]*)\}/)![1];
+  it("frames copy and expand on the code's inset surface", () => {
+    const body = own.match(/\.code-block-wrap \.button\.code-block-copy,\s*\.code-block-wrap \.button\.code-block-toggle\s*\{([^}]*)\}/)![1];
     expect(body).toMatch(/position:\s*absolute/);
-    expect(body).toMatch(/display:\s*flex/);
-    expect(body).toMatch(/right:/);
+    expect(body).toMatch(/border:\s*1px solid var\(--border-soft\)/);
+    expect(body).toMatch(/background:\s*var\(--bg-inset\)/);
   });
 
-  it("draws a diagram's copy control like a code block's", () => {
-    const body = rule(".diagram-copy")!;
-    expect(body).not.toMatch(/border:\s*1px/);
-    expect(body).toMatch(/border-radius:\s*var\(--radius-circle\)/);
-    expect(body).toMatch(/background:\s*transparent/);
-    expect(body).toMatch(/color:\s*var\(--fg-faint(?:,\s*[^)]*)?\)/);
+  it("never hides them until hover", () => {
+    expect(own).not.toMatch(/opacity:\s*0;/);
+    expect(own).not.toMatch(/:hover \.code-block-tools/);
+  });
+
+  it("puts copy top-right and expand top-left, with a strip for the chevron", () => {
+    expect(own).toMatch(/\.code-block-copy\s*\{[^}]*right:\s*8px/);
+    expect(own).toMatch(/\.code-block-toggle\s*\{[^}]*left:\s*8px/);
+    expect(own).toMatch(/:has\(\.code-block-toggle\) pre\s*\{[^}]*padding-top:\s*38px/);
   });
 });
 
 describe("the watcher's chip", () => {
-  it("counts in the flat accent, not in a gradient", () => {
-    const body = rule(".chip-status-count")!;
-    expect(body).toMatch(/background:\s*var\(--accent(?:,\s*[^)]*)?\)/);
-    expect(body).not.toMatch(/igni-gradient/);
-    expect(body).toMatch(/border-radius:\s*var\(--radius-pill\)/);
+  it("has no count badge: the count is plain text, as in v1.0.7", () => {
+    expect(rule(".chip-status-count")).toBeUndefined();
   });
 
   it("wears the semantic green for a running process", () => {

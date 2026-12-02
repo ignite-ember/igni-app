@@ -3,10 +3,11 @@
  * A code fence's controls.
  *
  * Contracts worth pinning:
- *   • Copy and expand are the kit's bare icon buttons, each naming its
- *     concrete target — "Copy code", "Expand code", "Collapse code".
- *   • They sit together over the surface's top-right corner, and take
- *     no gutter of the code's own padding.
+ *   • Copy and expand are the v1.0.7 framed buttons, always visible,
+ *     each naming its concrete target — "Copy code", "Expand code",
+ *     "Collapse code".
+ *   • Copy sits in the top-right corner, expand in the top-left, both
+ *     straight in the block (no hover-only tools row).
  *   • A block that fits offers no expand control at all.
  */
 
@@ -32,12 +33,12 @@ function stubClipboard() {
 }
 
 describe("a code block", () => {
-  it("copies as the kit's bare icon, named for what it copies", () => {
+  it("copies from a button straight in the block, named for what it copies", () => {
     const { container } = render(<CodeBlock>{"const a = 1;"}</CodeBlock>);
     const copy = screen.getByRole("button", { name: "Copy code" });
     expect(copy.className).toBe("button button--icon button--sm code-block-copy");
-    expect(copy.closest(".code-block-tools")).toBeTruthy();
-    expect(container.querySelector(".code-block-tools pre")).toBeNull();
+    expect(copy.parentElement?.className).toBe("code-block-wrap");
+    expect(container.querySelector(".code-block-tools")).toBeNull();
   });
 
   it("copies the code the block shows", async () => {
@@ -67,11 +68,19 @@ describe("a code block", () => {
     expect(collapse.getAttribute("title")).toBe("Collapse code");
   });
 
-  it("keeps the copy control next to the expand one", async () => {
+  it("puts copy before the code and expand after it, both in the block", async () => {
     stubScrollHeight(400);
     const { container } = render(<CodeBlock>{"tall"}</CodeBlock>);
-    const controls = await screen.findByRole("button", { name: "Copy code" });
-    expect(controls.parentElement?.className).toBe("code-block-tools");
-    expect(container.querySelectorAll(".code-block-tools button")).toHaveLength(2);
+    await screen.findByRole("button", { name: "Expand code" });
+    const kids = [...container.querySelector(".code-block-wrap")!.children].map((el) => el.tagName);
+    expect(kids).toEqual(["BUTTON", "PRE", "BUTTON"]);
+  });
+
+  it("expands a collapsed block from its chevron", async () => {
+    stubScrollHeight(400);
+    const { container } = render(<CodeBlock>{"tall"}</CodeBlock>);
+    expect(container.querySelector(".code-block-wrap--collapsed")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Expand code" }));
+    expect(container.querySelector(".code-block-wrap--collapsed")).toBeNull();
   });
 });

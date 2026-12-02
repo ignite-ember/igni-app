@@ -929,12 +929,10 @@ button {
   margin-bottom: 18px;
 }
 
-/* ── The status line's own pill (the dev demo's Reset button) ──
-   The update the app offers is the shared Button kit now, in the
-   footer; this rule is what is left of the old orange update pill,
-   and the dev demo still draws a button with it. The accent hue is
-   a brand colour, not a state — it says nothing about an update
-   waiting, so it is gone from here too. */
+/* ── Update pill (statusline) ─────────────────────────────────
+   Geometry matches ``.status-pill`` / ``.session-chip`` so the
+   row reads as one consistent strip of pills. The accent color
+   conveys "actionable" — same orange treatment as elsewhere. */
 .brand-update {
   appearance: none;
   display: inline-flex;
@@ -946,17 +944,16 @@ button {
   font-size: var(--text-sm);
   font-weight: 600;
   font-family: var(--font-ui);
-  color: var(--fg-muted, #b8b5ad);
-  background: var(--bg-surface, #30302e);
-  border: 1px solid var(--border-soft, #3d3d39);
+  color: var(--accent-orange-text, #f5a088);
+  background: color-mix(in srgb, var(--igni-orange) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--igni-orange) 50%, transparent);
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  transition: background 0.12s ease, border-color 0.12s ease;
 }
 .brand-update:hover {
-  background: var(--bg-raised, #3a3a37);
-  border-color: var(--border, #4a4a45);
-  color: var(--fg, #f0efea);
+  background: color-mix(in srgb, var(--igni-orange) 22%, transparent);
+  border-color: var(--accent-orange-text, #f5a088);
 }
 
 /* ── Header ─────────────────────────────────────────────────────── */
@@ -1429,16 +1426,38 @@ button {
    wrapper, but virtualisation made the button a sibling of the
    Virtuoso scroller, where ``sticky`` falls back to ``relative``
    and an opaque button started pushing the message column up.
-   The look is the button kit's icon button: a bare glyph, no
-   border, no shadow, a soft fill on hover. Only the anchoring is
-   here. The layer is the chat thumb's (``.scroll-indicator`` is at
-   z-index 30), so the conversation's own fade never covers it. */
+   The look is the v1.0.7 floating circle: a surface, a hairline
+   border and a soft shadow, so it reads over any message. The layer
+   is the chat thumb's (``.scroll-indicator`` is at z-index 30), so
+   the conversation's own fade never covers it. */
 .scroll-to-bottom {
   position: absolute;
   bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-circle);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--fg-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  transition:
+    color 0.12s,
+    border-color 0.12s,
+    transform 0.12s;
   z-index: 31;
+}
+
+.scroll-to-bottom:hover {
+  color: var(--accent-orange-text, #f5a088);
+  border-color: var(--accent-orange-text, #f5a088);
+  transform: translateX(-50%) translateY(-1px);
 }
 
 .col {
@@ -6925,24 +6944,6 @@ button.activity-file-chip:focus-visible {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--success, #4cb05c) 25%, transparent);
   flex-shrink: 0;
   animation: pulse-dot 1.8s ease infinite;
-}
-
-/* The header's count badge, inline rather than perched on a corner.
-   Flat accent, like the bell's own count (``.chip-bell-count``) — a
-   gradient badge was the last of the old look in the header. */
-.chip-status-count {
-  min-width: 15px;
-  height: 15px;
-  padding: 0 4px;
-  box-sizing: border-box;
-  border-radius: var(--radius-pill);
-  background: var(--accent, #ee6138);
-  color: #fff;
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  line-height: 15px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
 }
 
 /* ── Footer status bits ────────────────────────────────────────── */
