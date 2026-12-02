@@ -74,8 +74,8 @@ document.documentElement.dataset.host = host.kind;
 //   ?demo=gallery        — every component the app uses today, on one
 //                          page with a table of contents — see
 //                          ``dev/ComponentGallery.tsx``.
-//   ?demo=agents        — the agents page: a panel per source, each a
-//                          row of cards that scrolls sideways, the
+//   ?demo=agents        — the agents page: a vertical list under a
+//                          plain heading per source, the
 //                          agents made this session, the empty pool
 //                          and an agent's own page — see
 //                          ``dev/AgentsDemo.tsx``.

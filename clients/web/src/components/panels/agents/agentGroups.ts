@@ -1,8 +1,8 @@
-/** The agents as groups — one panel per source — searched and ordered.
+/** The agents as groups — one section per source — searched and ordered.
  *
  *  The page is not one long grid of every agent whatever it is: it is
- *  a stack of panels, one per source, and each panel holds the agents
- *  of that source side by side. Which agents are in which group, in
+ *  a list of sections, one per source, and each section holds the rows
+ *  of that source, one under the other. Which agents are in which group, in
  *  what order, and how many there are, is decided here — the
  *  components only draw it.
  */
@@ -15,7 +15,7 @@ import {
   type AgentSource,
 } from "./agentRecord";
 
-/** The order the group panels stack in: this session's own agents
+/** The order the sections stack in: this session's own agents
  *  first, the project's next, the built-in ones last. */
 export const GROUP_ORDER: readonly AgentSource[] = [
   "session",
@@ -26,7 +26,7 @@ export const GROUP_ORDER: readonly AgentSource[] = [
   "builtin",
 ];
 
-/** One group's panel: where its agents come from, and which ones. */
+/** One section: where its agents come from, and which ones. */
 export interface AgentGroup {
   source: AgentSource;
   label: string;
@@ -49,12 +49,12 @@ export class AgentGroups {
     });
   }
 
-  /** The panels, in the order they stack down the page. */
+  /** The sections, in the order they stack down the page. */
   get list(): AgentGroup[] {
     return this.groups;
   }
 
-  /** How many agents the panels hold between them. */
+  /** How many agents the sections hold between them. */
   get total(): number {
     return this.groups.reduce((n, g) => n + g.count, 0);
   }

@@ -1,7 +1,7 @@
 /** Sample agents for the Agents demo (``?demo=agents``).
  *
- *  Enough to see the page as it is: a panel per source, a project wide
- *  enough for its row of cards to scroll sideways, a plugin's agents
+ *  Enough to see the page as it is: a heading per source, a project
+ *  with enough agents to make a long list, a plugin's agents
  *  under the plugin, and two agents made this session, which carry the
  *  keep and discard actions. */
 

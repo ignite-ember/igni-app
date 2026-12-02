@@ -1,5 +1,5 @@
 /**
- * The grouping: which agents land in which panel, the order the panels
+ * The grouping: which agents land in which section, the order the sections
  * stack in, and how many each holds.
  */
 
@@ -21,7 +21,7 @@ const ROWS: AgentRow[] = [
 const names = (group: { agents: AgentRow[] }) => group.agents.map((a) => a.name);
 
 describe("the agents grouped by source", () => {
-  it("gives every source a panel of its own, in the order they stack", () => {
+  it("gives every source a section of its own, in the order they stack", () => {
     const groups = new AgentGroups(ROWS);
     expect(groups.list.map((g) => g.source)).toEqual([
       "session",
@@ -41,7 +41,7 @@ describe("the agents grouped by source", () => {
     ]);
   });
 
-  it("puts each agent in the panel of the source it comes from", () => {
+  it("puts each agent in the section of the source it comes from", () => {
     const groups = new AgentGroups(ROWS);
     const panel = (source: string) =>
       groups.list.find((g) => g.source === source)?.agents.map((a) => a.name);
@@ -53,7 +53,7 @@ describe("the agents grouped by source", () => {
     expect(panel("builtin")).toEqual(["architect"]);
   });
 
-  it("counts the agents of each panel, and them all", () => {
+  it("counts the agents of each section, and them all", () => {
     const groups = new AgentGroups(ROWS);
     expect(groups.list.map((g) => g.count)).toEqual([1, 2, 1, 1, 1, 1]);
     expect(groups.total).toBe(7);
@@ -65,7 +65,7 @@ describe("the agents grouped by source", () => {
     expect(groups.total).toBe(1);
   });
 
-  it("keeps the agents of a panel in name order", () => {
+  it("keeps the agents of a section in name order", () => {
     const groups = new AgentGroups([
       { name: "zeta", source_path: "/work/p/.igni/agents/z.md" },
       { name: "alpha", source_path: "/work/p/.igni/agents/a.md" },
@@ -73,7 +73,7 @@ describe("the agents grouped by source", () => {
     expect(names(groups.list[0])).toEqual(["alpha", "zeta"]);
   });
 
-  it("orders a panel by model instead", () => {
+  it("orders a section by model instead", () => {
     const groups = new AgentGroups(
       [
         { name: "b", model: "sonnet", source_path: "/work/p/.igni/agents/b.md" },
@@ -85,7 +85,7 @@ describe("the agents grouped by source", () => {
     expect(names(groups.list[0])).toEqual(["a", "b"]);
   });
 
-  it("searches names, descriptions and the name of the panel", () => {
+  it("searches names, descriptions and the name of the section", () => {
     expect(names(new AgentGroups(ROWS, "REVIEW").list[0])).toEqual(["reviewer"]);
     expect(new AgentGroups(ROWS, "plugin").total).toBe(1);
     expect(new AgentGroups(ROWS, "nothing like this").total).toBe(0);
@@ -98,7 +98,7 @@ describe("the agents grouped by source", () => {
     expect(groups.total).toBe(1);
   });
 
-  it("keeps the panels of the agents that survive a search", () => {
+  it("keeps the sections of the agents that survive a search", () => {
     const groups = new AgentGroups(ROWS, "migrator");
     expect(groups.list.map((g) => g.source)).toEqual(["session"]);
     expect(groups.total).toBe(1);

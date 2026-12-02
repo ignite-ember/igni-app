@@ -8,8 +8,8 @@ import { AgentsList } from "./agents/AgentsList";
 import { AgentGroups } from "./agents/agentGroups";
 import { SORT_OPTIONS, type AgentRow, type AgentSort } from "./agents/agentRecord";
 
-/** Agent pool: one panel per source — a heading and a row of cards —
- *  with a search and a sort over them, each agent's own page one level
+/** Agent pool: a vertical list, one row per agent under a plain heading
+ *  per source, with a search and a sort over it, each agent's own page one level
  *  down, and keep or discard for the agents made during this session. */
 export function AgentsPanel({
   client,
@@ -54,7 +54,7 @@ export function AgentsPanel({
     }
   };
 
-  // The groups are the filter: each source is a panel of its own, so
+  // The groups are the filter: each source is a section of its own, so
   // there is nothing left for a source dropdown to narrow.
   const groups = useMemo(() => new AgentGroups(agents ?? [], query, sort), [agents, query, sort]);
 

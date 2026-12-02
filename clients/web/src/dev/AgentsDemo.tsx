@@ -2,9 +2,8 @@
  * UI sandbox for the Agents page (``?demo=agents``, see main.tsx).
  *
  * Renders the real panel with canned data, so the page can be seen
- * without a backend: a panel per source, a project wide enough for
- * its row of cards to scroll sideways, an agent made this session with
- * its keep and discard actions, the empty pool, and an agent's own
+ * without a backend: the vertical list under a plain heading per
+ * source, an agent made this session with its keep and discard actions, the empty pool, and an agent's own
  * page one level down. The mock client answers the panel's own reads,
  * so keeping or discarding an agent does what it says.
  */
