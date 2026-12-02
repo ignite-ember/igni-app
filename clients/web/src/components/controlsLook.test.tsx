@@ -42,8 +42,8 @@ describe("the footer's update", () => {
   it("is the v1.0.7 orange pill", () => {
     const body = rule(".brand-update")!;
     expect(body).toMatch(/color:\s*var\(--accent-orange-text/);
-    expect(body).toMatch(/background:\s*color-mix\(in srgb, var\(--igni-orange\) 14%, transparent\)/);
-    expect(body).toMatch(/border:\s*1px solid color-mix\(in srgb, var\(--igni-orange\) 50%, transparent\)/);
+    expect(body).toMatch(/background:\s*color-mix\(in srgb, var\(--igni-orange(?:,\s*[^)]*)?\) 14%, transparent\)/);
+    expect(body).toMatch(/border:\s*1px solid color-mix\(in srgb, var\(--igni-orange(?:,\s*[^)]*)?\) 50%, transparent\)/);
     expect(body).toMatch(/border-radius:\s*var\(--radius-pill\)/);
   });
 });
@@ -54,8 +54,8 @@ describe("the scroll-to-latest button", () => {
     expect(body).toMatch(/width:\s*36px/);
     expect(body).toMatch(/height:\s*36px/);
     expect(body).toMatch(/border-radius:\s*var\(--radius-circle\)/);
-    expect(body).toMatch(/border:\s*1px solid var\(--border\)/);
-    expect(body).toMatch(/background:\s*var\(--bg-surface\)/);
+    expect(body).toMatch(/border:\s*1px solid var\(--border(?:,\s*[^)]*)?\)/);
+    expect(body).toMatch(/background:\s*var\(--bg-surface(?:,\s*[^)]*)?\)/);
     expect(body).toMatch(/box-shadow:\s*0 4px 14px/);
   });
 
@@ -82,8 +82,8 @@ describe("a code block's controls", () => {
   it("frames copy and expand on the code's inset surface", () => {
     const body = own.match(/\.code-block-wrap \.button\.code-block-copy,\s*\.code-block-wrap \.button\.code-block-toggle\s*\{([^}]*)\}/)![1];
     expect(body).toMatch(/position:\s*absolute/);
-    expect(body).toMatch(/border:\s*1px solid var\(--border-soft\)/);
-    expect(body).toMatch(/background:\s*var\(--bg-inset\)/);
+    expect(body).toMatch(/border:\s*1px solid var\(--border-soft(?:,\s*[^)]*)?\)/);
+    expect(body).toMatch(/background:\s*var\(--bg-inset(?:,\s*[^)]*)?\)/);
   });
 
   it("never hides them until hover", () => {

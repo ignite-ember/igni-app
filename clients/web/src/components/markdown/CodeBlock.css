@@ -15,10 +15,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border-soft, #3d3d39);
   border-radius: 6px;
-  background: var(--bg-inset);
-  color: var(--fg-muted);
+  background: var(--bg-inset, #1f1f1d);
+  color: var(--fg-muted, #b8b5ad);
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
@@ -41,9 +41,9 @@
 .code-block-wrap .button.code-block-copy:focus-visible,
 .code-block-wrap .button.code-block-toggle:hover:not(:disabled),
 .code-block-wrap .button.code-block-toggle:focus-visible {
-  background: var(--bg-inset);
-  color: var(--fg);
-  border-color: var(--border);
+  background: var(--bg-inset, #1f1f1d);
+  color: var(--fg, #f0efea);
+  border-color: var(--border, #4a4a45);
 }
 
 /* Reserve a strip at the top only when the collapse chevron is there

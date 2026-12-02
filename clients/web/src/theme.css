@@ -945,14 +945,14 @@ button {
   font-weight: 600;
   font-family: var(--font-ui);
   color: var(--accent-orange-text, #f5a088);
-  background: color-mix(in srgb, var(--igni-orange) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--igni-orange) 50%, transparent);
+  background: color-mix(in srgb, var(--igni-orange, #ee6138) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--igni-orange, #ee6138) 50%, transparent);
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.12s ease, border-color 0.12s ease;
 }
 .brand-update:hover {
-  background: color-mix(in srgb, var(--igni-orange) 22%, transparent);
+  background: color-mix(in srgb, var(--igni-orange, #ee6138) 22%, transparent);
   border-color: var(--accent-orange-text, #f5a088);
 }
 
@@ -1438,9 +1438,9 @@ button {
   width: 36px;
   height: 36px;
   border-radius: var(--radius-circle);
-  border: 1px solid var(--border);
-  background: var(--bg-surface);
-  color: var(--fg-muted);
+  border: 1px solid var(--border, #4a4a45);
+  background: var(--bg-surface, #30302e);
+  color: var(--fg-muted, #b8b5ad);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1938,9 +1938,9 @@ button {
   flex-direction: column;
   gap: 3px;
   padding: 11px 13px;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border-soft, #3d3d39);
   border-radius: 12px;
-  background: var(--bg-surface);
+  background: var(--bg-surface, #30302e);
   cursor: pointer;
   transition: border-color 0.12s ease, background 0.12s ease, transform 0.12s ease;
   /* A <button>: drawn as the card it was as a <div>. */
@@ -1957,8 +1957,8 @@ button {
 }
 
 .welcome-cap:hover {
-  background: var(--bg-raised);
-  border-color: var(--fg-faint);
+  background: var(--bg-raised, #3a3a37);
+  border-color: var(--fg-faint, #a5a49e);
   transform: translateY(-1px);
 }
 
@@ -1970,7 +1970,7 @@ button {
 
 .welcome-cap span {
   font-size: var(--text-sm);
-  color: var(--fg-muted);
+  color: var(--fg-muted, #b8b5ad);
   line-height: 1.45;
 }
 
@@ -3661,7 +3661,7 @@ button.activity-file-chip:focus-visible {
   padding: 0 var(--space-2);
   font-family: var(--font-ui);
   font-size: var(--text-md);
-  color: var(--fg);
+  color: var(--fg, #f0efea);
 }
 
 .orch-agent-form {
@@ -3686,7 +3686,7 @@ button.activity-file-chip:focus-visible {
 }
 
 .orch-agent-form .orch-agent-retry {
-  border: 1px solid color-mix(in srgb, var(--igni-orange) 25%, transparent);
+  border: 1px solid color-mix(in srgb, var(--igni-orange, #ee6138) 25%, transparent);
   border-radius: var(--radius);
 }
 
@@ -3706,11 +3706,11 @@ button.activity-file-chip:focus-visible {
   letter-spacing: 0.02em;
   text-transform: uppercase;
   font-size: var(--text-sm);
-  color: var(--fg-muted);
+  color: var(--fg-muted, #b8b5ad);
 }
 
 .orchestrate-meta {
-  color: var(--fg-faint);
+  color: var(--fg-faint, #a5a49e);
   font-size: var(--text-sm);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3724,8 +3724,8 @@ button.activity-file-chip:focus-visible {
   width: 10px;
   height: 10px;
   border-radius: var(--radius-circle);
-  border: 1.5px solid color-mix(in srgb, var(--accent-blue) 35%, transparent);
-  border-top-color: var(--accent-blue-text);
+  border: 1.5px solid color-mix(in srgb, var(--accent-blue, #6aa3f7) 35%, transparent);
+  border-top-color: var(--accent-blue-text, #8eb9f9);
   animation: igni-spin 0.9s linear infinite;
   flex-shrink: 0;
 }
@@ -3735,12 +3735,12 @@ button.activity-file-chip:focus-visible {
   width: 8px;
   height: 8px;
   border-radius: var(--radius-circle);
-  background: var(--fg-faint);
+  background: var(--fg-faint, #a5a49e);
   flex-shrink: 0;
 }
 
 .orch-agent-dot.status-running {
-  background: var(--accent-blue);
+  background: var(--accent-blue, #6aa3f7);
   animation: igni-pulse 1.4s ease-in-out infinite;
 }
 
@@ -3753,14 +3753,14 @@ button.activity-file-chip:focus-visible {
 }
 
 .orch-agent-dot.status-paused {
-  background: var(--igni-orange);
+  background: var(--igni-orange, #ee6138);
 }
 
 .orch-agent-name {
   font-weight: 600;
   font-family: var(--font-mono);
   font-size: var(--text-md);
-  color: var(--fg);
+  color: var(--fg, #f0efea);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3777,23 +3777,23 @@ button.activity-file-chip:focus-visible {
 }
 
 .orch-agent-status.status-running {
-  color: var(--accent-blue-text);
-  background: color-mix(in srgb, var(--accent-blue) 14%, transparent);
+  color: var(--accent-blue-text, #8eb9f9);
+  background: color-mix(in srgb, var(--accent-blue, #6aa3f7) 14%, transparent);
 }
 
 .orch-agent-status.status-done {
-  color: var(--accent-green-text);
+  color: var(--accent-green-text, #7cc57f);
   background: color-mix(in srgb, var(--accent-green, #4caf50) 14%, transparent);
 }
 
 .orch-agent-status.status-error {
-  color: var(--accent-red-text);
+  color: var(--accent-red-text, #f09393);
   background: color-mix(in srgb, var(--accent-red, #e54848) 14%, transparent);
 }
 
 .orch-agent-status.status-paused {
   color: var(--accent-orange-text, #f5a088);
-  background: color-mix(in srgb, var(--igni-orange) 14%, transparent);
+  background: color-mix(in srgb, var(--igni-orange, #ee6138) 14%, transparent);
 }
 
 .orch-agent-counts {
@@ -3812,8 +3812,8 @@ button.activity-file-chip:focus-visible {
   font-weight: 600;
   padding: 2px 7px;
   border-radius: var(--radius-pill);
-  background: var(--bg-inset);
-  color: var(--fg-muted);
+  background: var(--bg-inset, #1f1f1d);
+  color: var(--fg-muted, #b8b5ad);
   white-space: nowrap;
 }
 
@@ -3823,8 +3823,8 @@ button.activity-file-chip:focus-visible {
 }
 
 .orch-count.count-running {
-  color: var(--accent-blue-text);
-  background: color-mix(in srgb, var(--accent-blue) 14%, transparent);
+  color: var(--accent-blue-text, #8eb9f9);
+  background: color-mix(in srgb, var(--accent-blue, #6aa3f7) 14%, transparent);
 }
 
 .orch-count.count-running .orch-count-icon {
@@ -3832,26 +3832,26 @@ button.activity-file-chip:focus-visible {
 }
 
 .orch-count.count-done {
-  color: var(--accent-green-text);
+  color: var(--accent-green-text, #7cc57f);
   background: color-mix(in srgb, var(--accent-green, #4caf50) 14%, transparent);
 }
 
 .orch-count.count-error {
-  color: var(--accent-red-text);
+  color: var(--accent-red-text, #f09393);
   background: color-mix(in srgb, var(--accent-red, #e54848) 14%, transparent);
 }
 
 .orch-count.count-empty {
   font-style: italic;
   font-weight: 400;
-  color: var(--fg-faint);
+  color: var(--fg-faint, #a5a49e);
   background: transparent;
   padding: var(--space-1) 0;
 }
 
 .orch-count.count-tokens {
-  color: var(--fg-muted);
-  background: var(--bg-inset);
+  color: var(--fg-muted, #b8b5ad);
+  background: var(--bg-inset, #1f1f1d);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
@@ -3862,11 +3862,11 @@ button.activity-file-chip:focus-visible {
 }
 
 .orch-totals-running {
-  color: var(--accent-blue-text);
+  color: var(--accent-blue-text, #8eb9f9);
 }
 
 .orch-totals-tokens {
-  color: var(--fg-muted);
+  color: var(--fg-muted, #b8b5ad);
 }
 
 .orch-stop-btn {
@@ -3884,7 +3884,7 @@ button.activity-file-chip:focus-visible {
   cursor: pointer;
   border: 1px solid color-mix(in srgb, var(--accent-red, #e54848) 40%, transparent);
   background: color-mix(in srgb, var(--accent-red, #e54848) 12%, transparent);
-  color: var(--accent-red-text);
+  color: var(--accent-red-text, #f09393);
   flex-shrink: 0;
 }
 
@@ -3918,15 +3918,15 @@ button.activity-file-chip:focus-visible {
   letter-spacing: 0.02em;
   border-radius: 6px;
   cursor: pointer;
-  border: 1px solid color-mix(in srgb, var(--igni-orange) 40%, transparent);
-  background: color-mix(in srgb, var(--igni-orange) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--igni-orange, #ee6138) 40%, transparent);
+  background: color-mix(in srgb, var(--igni-orange, #ee6138) 12%, transparent);
   color: var(--accent-orange-text, #f5a088);
   flex-shrink: 0;
 }
 
 .orch-retry-btn:hover {
-  background: color-mix(in srgb, var(--igni-orange) 22%, transparent);
-  border-color: color-mix(in srgb, var(--igni-orange) 60%, transparent);
+  background: color-mix(in srgb, var(--igni-orange, #ee6138) 22%, transparent);
+  border-color: color-mix(in srgb, var(--igni-orange, #ee6138) 60%, transparent);
 }
 
 .orch-retry-btn:active {
@@ -3935,8 +3935,8 @@ button.activity-file-chip:focus-visible {
 
 .orch-agent-retry {
   padding: var(--space-5) var(--space-7) var(--space-6);
-  background: color-mix(in srgb, var(--igni-orange) 5%, transparent);
-  border-top: 1px solid color-mix(in srgb, var(--igni-orange) 25%, transparent);
+  background: color-mix(in srgb, var(--igni-orange, #ee6138) 5%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--igni-orange, #ee6138) 25%, transparent);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -3944,7 +3944,7 @@ button.activity-file-chip:focus-visible {
 
 .orch-retry-label {
   font-size: var(--text-sm);
-  color: var(--fg-muted);
+  color: var(--fg-muted, #b8b5ad);
 }
 
 .orch-retry-label strong {
@@ -3955,14 +3955,14 @@ button.activity-file-chip:focus-visible {
 
 .orch-retry-textarea {
   width: 100%;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-soft);
+  background: var(--bg-surface, #30302e);
+  border: 1px solid var(--border-soft, #3d3d39);
   border-radius: 6px;
   padding: var(--space-4) var(--space-5);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   line-height: 1.5;
-  color: var(--fg);
+  color: var(--fg, #f0efea);
   resize: vertical;
   min-height: 60px;
 }
@@ -3970,7 +3970,7 @@ button.activity-file-chip:focus-visible {
 .orch-retry-textarea:focus {
   outline: none;
   border-color: var(--accent-orange-text, #f5a088);
-  background: var(--bg-raised);
+  background: var(--bg-raised, #3a3a37);
 }
 
 .orch-retry-bar {
@@ -3982,7 +3982,7 @@ button.activity-file-chip:focus-visible {
 .orch-retry-hint {
   flex: 1;
   font-size: var(--text-xs);
-  color: var(--fg-faint);
+  color: var(--fg-faint, #a5a49e);
   font-style: italic;
 }
 
@@ -9924,29 +9924,29 @@ button.activity-file-chip:focus-visible {
   height: auto;
   min-height: 26px;
   padding: var(--space-2) var(--space-5);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border, #4a4a45);
   border-radius: var(--radius-sm);
-  background: var(--bg-surface);
-  color: var(--fg);
+  background: var(--bg-surface, #30302e);
+  color: var(--fg, #f0efea);
   font-size: var(--text-sm);
   font-weight: 600;
   line-height: normal;
 }
 
 .button.button--sm.card-button:hover:not(:disabled) {
-  background: var(--bg-raised);
-  color: var(--fg);
+  background: var(--bg-raised, #3a3a37);
+  color: var(--fg, #f0efea);
 }
 
 .button.button--sm.card-button--danger,
 .button.button--sm.card-button--danger:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
-  color: var(--danger-text, var(--danger));
+  border-color: color-mix(in srgb, var(--danger, #ef6a5a) 55%, transparent);
+  color: var(--danger-text, #f28376);
 }
 
 .button.button--sm.card-button--approve,
 .button.button--sm.card-button--approve:hover:not(:disabled) {
-  background: var(--igni-gradient);
+  background: var(--igni-gradient, linear-gradient(135deg, #ee6138, #dc2626));
   border-color: transparent;
   color: #fff;
 }
@@ -12007,23 +12007,23 @@ button.activity-file-chip:focus-visible {
 }
 
 .ext-state-ready {
-  color: var(--success);
-  border-color: var(--success);
+  color: var(--success, #4cb05c);
+  border-color: var(--success, #4cb05c);
 }
 
 .ext-state-failed {
-  color: var(--danger);
-  border-color: var(--danger);
+  color: var(--danger, #ef6a5a);
+  border-color: var(--danger, #ef6a5a);
 }
 
 .ext-state-busy {
-  color: var(--warning);
-  border-color: var(--warning);
+  color: var(--warning, #d9a644);
+  border-color: var(--warning, #d9a644);
 }
 
 .ext-card .plugins-chevron-end {
   margin-left: auto;
-  color: var(--fg-faint);
+  color: var(--fg-faint, #a5a49e);
 }
 
 /* The settings form is a ui-card now, which owns its own padding and the
