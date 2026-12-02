@@ -56,7 +56,7 @@ export function AgentsList({
           action={
             a.is_ephemeral ? (
               <AgentKeepActions
-                variant="card"
+                variant="icons"
                 busy={busy === a.name}
                 onPick={(choice) => onKeep(a, choice)}
               />

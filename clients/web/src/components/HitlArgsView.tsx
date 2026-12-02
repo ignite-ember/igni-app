@@ -45,11 +45,6 @@ export function HitlArgsView({
   // an inline diff strip below the file path.
   const isEdit =
     typeof args.old_string === "string" && typeof args.new_string === "string";
-  // The folder chip is drawn only over a command given as one string; a
-  // command given as a list (or no command at all) draws none, so the
-  // CWD row stays, as it did in v1.0.7.
-  const chipDrawn =
-    !!dir && entries.some(([k, v]) => /^(command|cmd)$/i.test(k) && typeof v === "string");
 
   return (
     <div className="hitl-args">
@@ -58,8 +53,8 @@ export function HitlArgsView({
           ([k, v]) =>
             !(isEdit && (k === "old_string" || k === "new_string")) &&
             // The folder the command runs in is said by the chip above
-            // the command when there is one; only then is the row noise.
-            !(chipDrawn && CWD_KEYS.test(k) && typeof v === "string" && v.trim() === dir),
+            // the command; a row that says it again is noise.
+            !(CWD_KEYS.test(k) && typeof v === "string" && v.trim() === dir),
         )
         .map(([key, raw]) => (
           <Row key={key} k={key} v={raw} dir={dir} />

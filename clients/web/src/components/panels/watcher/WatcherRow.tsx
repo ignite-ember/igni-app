@@ -1,7 +1,7 @@
 /** One background process as the shared card: its command on a toggle
  *  that opens its log, the latest line, its status as a chip, the pid,
- *  elapsed time and start in the footer, and the red labelled Kill (as
- *  in v1.0.7) in the action slot while it runs.
+ *  elapsed time and start in the footer, and Kill in the action slot
+ *  while it runs.
  *  The toggle stretches over the card so a click anywhere opens it; Kill
  *  is its sibling, never nested inside it.
  *
@@ -10,7 +10,7 @@
 
 import { StopIcon } from "../../Icons";
 import { Button } from "../../page/Button";
-import { CardButton } from "../../page/CardButton";
+import { CardAction } from "../../page/CardAction";
 import { EntityCard } from "../../page/EntityCard";
 import { HeroChip } from "../../page/HeroChip";
 import type { ProcessRow } from "./processTable";
@@ -77,9 +77,9 @@ export function WatcherRow({
       }
       action={
         row.isRunning ? (
-          <CardButton label="Kill" title="Send SIGTERM" tone="danger" className="watcher-kill" onClick={onKill}>
-            Kill
-          </CardButton>
+          <CardAction label="Kill" title="Send SIGTERM" danger className="watcher-kill" onClick={onKill}>
+            <StopIcon size={11} />
+          </CardAction>
         ) : null
       }
       description={

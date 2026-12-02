@@ -1,54 +1,41 @@
-/* The code fence's own affordances, as in v1.0.7: a framed copy
-   button in the block's top-right corner and, on a tall block, a framed
-   collapse chevron in the top-left, both always visible. They share the
-   code's inset background; only the hairline border sets them apart.
+/* The code fence's own affordances: two quiet icon buttons in the
+   block's top-right corner — copy, and the expand of a tall block —
+   that appear when the pointer is over the block or when the keyboard
+   is inside it.
 
-   The buttons are the shared kit's (``.button--icon``); every rule here
-   carries the block's class and the kit's, so it wins on specificity
-   rather than on the order the files are bundled in. */
+   Component-local, so ``theme.css`` (which other branches own) is left
+   alone. Every rule here carries the block's own class, so it wins on
+   specificity rather than on the order the two files happen to be
+   bundled in. */
 
-.code-block-wrap .button.code-block-copy,
-.code-block-wrap .button.code-block-toggle {
+.code-block-wrap .code-block-tools {
   position: absolute;
   top: 8px;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border-soft, #3d3d39);
-  border-radius: 6px;
-  background: var(--bg-inset, #1f1f1d);
-  color: var(--fg-muted, #b8b5ad);
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-
-.code-block-wrap .button.code-block-copy {
   right: 8px;
-  width: auto;
-  height: auto;
-  padding: var(--space-2) var(--space-3);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  opacity: 0;
+  transition: opacity 0.12s ease;
 }
 
-.code-block-wrap .button.code-block-toggle {
-  left: 8px;
-  width: 22px;
-  height: 22px;
-  padding: 0;
+/* Hover, or the keyboard inside the block: the buttons come back. They
+   stay in the tab order while they are hidden, so a keyboard user
+   reaches them and sees them appear. */
+.code-block-wrap:hover .code-block-tools,
+.code-block-wrap:focus-within .code-block-tools {
+  opacity: 1;
 }
 
-.code-block-wrap .button.code-block-copy:hover:not(:disabled),
-.code-block-wrap .button.code-block-copy:focus-visible,
-.code-block-wrap .button.code-block-toggle:hover:not(:disabled),
-.code-block-wrap .button.code-block-toggle:focus-visible {
-  background: var(--bg-inset, #1f1f1d);
-  color: var(--fg, #f0efea);
-  border-color: var(--border, #4a4a45);
-}
-
-/* Reserve a strip at the top only when the collapse chevron is there
-   (the block was long enough to collapse), so the chevron never sits
-   on the first line. Short blocks keep the plain padding. */
-.msg-assistant .code-block-wrap:has(.code-block-toggle) pre {
-  padding-top: 38px;
+/* The buttons are the app's small icon buttons (``.button--icon``): a
+   bare circle that fills on hover. Only their place in the block is
+   ours — ``theme.css`` parked them absolutely at the block's edges and
+   drew them as little framed boxes; inside the tools row they are laid
+   out by it and they wear the kit's shape. */
+.code-block-wrap .code-block-copy,
+.code-block-wrap .code-block-toggle {
+  position: static;
+  border: 0;
+  background: transparent;
 }

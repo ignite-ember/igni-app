@@ -44,13 +44,13 @@ describe("the watcher's header chip", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("says \"2 running\" as plain text, as the v1.0.7 pill did", async () => {
+  it("states the fact: the count, then what it counts", async () => {
     const onOpen = vi.fn();
     render(<WatcherIndicator client={fakeClient([running(1), running(2)]).client} onOpen={onOpen} />);
     const chip = await screen.findByRole("button", { name: "2 running background processes" });
     expect(chip.className).toBe("chip chip-status chip-watcher");
-    expect(chip.querySelector(".chip-status-count")).toBeNull();
-    expect(chip.querySelector(".chip-label")?.textContent).toBe("2 running");
+    expect(chip.querySelector(".chip-status-count")?.textContent).toBe("2");
+    expect(chip.querySelector(".chip-label")?.textContent).toBe("running");
     expect(chip.querySelector(".ui-visually-hidden")?.textContent).toBe("background processes");
     expect(chip.getAttribute("title")).toBe("2 background processes running — click to open the watcher");
     fireEvent.click(chip);
@@ -61,7 +61,7 @@ describe("the watcher's header chip", () => {
     render(<WatcherIndicator client={fakeClient([running(1)]).client} onOpen={() => {}} />);
     const chip = await screen.findByRole("button", { name: "1 running background process" });
     expect(chip.querySelector(".ui-visually-hidden")?.textContent).toBe("background process");
-    expect(chip.querySelector(".chip-label")?.textContent).toBe("1 running");
+    expect(chip.querySelector(".chip-status-count")?.textContent).toBe("1");
   });
 
   it("keeps the dot out of the name", async () => {

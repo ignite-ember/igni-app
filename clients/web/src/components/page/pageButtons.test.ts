@@ -84,9 +84,7 @@ describe("the stylesheet draws one button and one card", () => {
     expect(base).toMatch(/border:\s*none/);
     expect(base).toMatch(/border-radius:\s*10px/);
     expect(base).toMatch(/height:\s*32px/);
-    // A card's labelled action (``.card-button``) is the v1.0.7 framed
-    // button on purpose: its border and the Approve's red are restored.
-    for (const [sel, b] of all.filter(([s]) => /\.button(--|\b)/.test(s) && !s.includes(".card-button"))) {
+    for (const [sel, b] of all.filter(([s]) => /\.button(--|\b)/.test(s))) {
       expect(b, sel).not.toMatch(/gradient/);
       expect(b, sel).not.toMatch(/border:\s*1px/);
     }

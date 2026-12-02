@@ -1,51 +1,66 @@
 /** What can be done to an agent made during this session: keep it for
- *  the team, keep it for yourself, or discard it. Small labelled buttons
- *  on a card, as in v1.0.7; full buttons on the agent's own page. */
+ *  the team, keep it for yourself, or discard it. Round icons on a
+ *  card, labelled buttons on the agent's own page. */
 
+import type { ReactNode } from "react";
+
+import { FolderIcon, TrashIcon } from "../../Icons";
 import { Button } from "../../page/Button";
-import { CardButton } from "../../page/CardButton";
+import { CardAction } from "../../page/CardAction";
 
 /** What the panel does when one is picked. */
 export type KeepChoice = "project" | "personal" | "discard";
 
-const CHOICES: { key: KeepChoice; label: string; title: string }[] = [
+const CHOICES: { key: KeepChoice; label: string; title: string; icon: ReactNode }[] = [
   {
     key: "project",
     label: "Keep",
-    title: "Keep it for the project: .igni/agents/, committed and shared with the team"
+    title: "Keep it for the project: .igni/agents/, committed and shared with the team",
+    icon: <FolderIcon />,
   },
   {
     key: "personal",
     label: "Keep for me",
-    title: "Keep it for yourself: .igni/agents.local/, not in git"
+    title: "Keep it for yourself: .igni/agents.local/, not in git",
+    icon: <PersonIcon />,
   },
-  { key: "discard", label: "Discard", title: "Discard this agent" },
+  { key: "discard", label: "Discard", title: "Discard this agent", icon: <TrashIcon /> },
 ];
+
+function PersonIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+      strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="8" cy="5.5" r="2.6" />
+      <path d="M3 13.5c.6-2.4 2.6-3.8 5-3.8s4.4 1.4 5 3.8" />
+    </svg>
+  );
+}
 
 export function AgentKeepActions({
   variant,
   busy,
   onPick,
 }: {
-  variant: "card" | "buttons";
+  variant: "icons" | "buttons";
   busy: boolean;
   onPick: (choice: KeepChoice) => void;
 }) {
-  if (variant === "card") {
-    // On a card: labelled buttons that never open the agent.
+  if (variant === "icons") {
+    // On a card: round icons that never open the agent.
     return (
       <span className="agent-card-actions">
         {CHOICES.map((c) => (
-          <CardButton
+          <CardAction
             key={c.key}
             label={c.label}
             title={c.title}
-            tone={c.key === "discard" ? "danger" : "default"}
+            danger={c.key === "discard"}
             disabled={busy}
             onClick={() => onPick(c.key)}
           >
-            {c.label}
-          </CardButton>
+            {c.icon}
+          </CardAction>
         ))}
       </span>
     );

@@ -13,6 +13,7 @@ import { ActivityGroupView } from "./chatItems/ActivityGroupView";
 import { ChatItemView } from "./chatItems/ChatItemView";
 import type { ChatItemHandlers } from "./chatItems/handlers";
 import { ArrowDownIcon } from "./Icons";
+import { Button } from "./page/Button";
 import { WorkflowLiveChips, workflowInView } from "./WorkflowLiveChips";
 
 /** Room above the first message, so its edit/delete chip clears the
@@ -226,15 +227,16 @@ export function ConversationList({
         onJump={(row) => listRef.current?.scrollToIndex({ index: row, align: "start", behavior: "smooth" })}
       />
       {!scroll.stickToBottom && (
-        <button
-          type="button"
+        <Button
+          variant="icon"
+          size="sm"
           className="scroll-to-bottom"
+          label="Scroll to latest"
           title="Scroll to latest"
-          aria-label="Scroll to latest"
           onClick={scroll.scrollToBottom}
         >
-          <ArrowDownIcon size={16} />
-        </button>
+          <ArrowDownIcon size={14} />
+        </Button>
       )}
     </>
   );

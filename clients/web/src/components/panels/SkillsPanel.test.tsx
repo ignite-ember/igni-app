@@ -200,13 +200,10 @@ describe("the skills page", () => {
     expect(scroller.scrollTop).toBe(240);
   });
 
-  it("runs once from the labelled Run button, without also opening the card", async () => {
+  it("runs once from the play button, without also opening the card", async () => {
     const { onRun, onClose } = mount(SKILLS);
     await screen.findByText("/commit");
-    const run = screen.getByRole("button", { name: "Run /commit" });
-    expect(run.textContent).toBe("Run");
-    expect(run.className).toContain("card-button");
-    fireEvent.click(run);
+    fireEvent.click(screen.getByRole("button", { name: "Run /commit" }));
     expect(onRun).toHaveBeenCalledTimes(1);
     expect(onRun).toHaveBeenCalledWith("/commit");
     expect(onClose).toHaveBeenCalledTimes(1);

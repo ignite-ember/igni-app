@@ -1,16 +1,15 @@
 /**
  * The small transcript cards: compaction, loop passes, thinking, shell.
  *
- * Compaction and shell are one family — a quiet card with a header row
- * that says what it is and how it went, and a body under a chevron that
- * starts open. A loop pass is the v1.0.7 "↻ LOOP" card, its prompt in
- * view.
+ * The first three are one family — a quiet card with a header row that
+ * says what it is and how it went, and a body behind a chevron — the
+ * same shape the activity form draws.
  */
 
 import { memo, useId, useState, type ReactNode } from "react";
 
 import type { CompactItem, LoopItem, ShellItem } from "../../chat/chatItem";
-import { ChevronIcon, CommandIcon } from "../Icons";
+import { ChevronIcon, CommandIcon, RefreshIcon } from "../Icons";
 import { PlainMarkdown } from "../markdown/PlainMarkdown";
 import "./TranscriptCards.css";
 
@@ -90,8 +89,7 @@ function CardHead({
 }
 
 export const CompactCard = memo(function CompactCard({ item }: { item: CompactItem }) {
-  // The summary shows from the start, as it did in v1.0.7; the row still folds it away.
-  const [compactOpen, setCompactOpen] = useState(true);
+  const [compactOpen, setCompactOpen] = useState(false);
   const bodyId = useId();
   const hasSummary = !!item.summary.trim();
   return (
@@ -121,30 +119,33 @@ export const CompactCard = memo(function CompactCard({ item }: { item: CompactIt
  * invites comparing them. The agent's text owns that narrative.
  */
 export const LoopIterationCard = memo(function LoopIterationCard({ item }: { item: LoopItem }) {
-  // The v1.0.7 card: the "↻ LOOP" badge, and the pass's one-line prompt
-  // always in view; only the full wrapped prompt waits behind a toggle.
-  const [expanded, setExpanded] = useState(false);
+  const [loopOpen, setLoopOpen] = useState(false);
+  const [rawOpen, setRawOpen] = useState(false);
+  const bodyId = useId();
   return (
-    <div className="loop-iteration">
-      <div className="loop-iteration-head">
-        <span className="loop-iteration-badge" aria-label="Loop iteration">
-          <span className="loop-iteration-arrow" aria-hidden="true">↻</span>
-          <span>Loop</span>
-        </span>
+    <div className="loop-iteration xcard">
+      <CardHead
+        icon={<RefreshIcon size={12} />}
+        label="Loop"
+        open={loopOpen}
+        onToggle={() => setLoopOpen(!loopOpen)}
+        bodyId={bodyId}
+      />
+      <div className="xcard-body" id={bodyId} hidden={!loopOpen}>
+        <div className="loop-iteration-body">
+          <span className="loop-iteration-slash">/loop</span> {item.body}
+        </div>
         <button
           type="button"
-          className="loop-iteration-toggle"
-          title={expanded ? "Hide the full wrapped prompt" : "Show what the model actually received"}
-          onClick={() => setExpanded((v) => !v)}
+          className="loop-iteration-toggle xcard-more"
+          title={rawOpen ? "Hide the full wrapped prompt" : "Show what the model actually received"}
+          onClick={() => setRawOpen((v) => !v)}
         >
-          <ChevronIcon size={9} down={expanded} />
-          {expanded ? "hide prompt" : "show prompt"}
+          <ChevronIcon size={9} down={rawOpen} />
+          {rawOpen ? "hide prompt" : "show prompt"}
         </button>
+        {rawOpen ? <pre className="loop-iteration-raw">{item.raw}</pre> : null}
       </div>
-      <div className="loop-iteration-body">
-        <span className="loop-iteration-slash">/loop</span> {item.body}
-      </div>
-      {expanded && <pre className="loop-iteration-raw">{item.raw}</pre>}
     </div>
   );
 });
@@ -162,9 +163,7 @@ export const ThinkingBlock = memo(function ThinkingBlock({ text }: { text: strin
 });
 
 export const ShellBlock = memo(function ShellBlock({ item }: { item: ShellItem }) {
-  // The output shows from the start, as it did inline in v1.0.7 — while
-  // it runs, after a failure and after success alike; the row folds it.
-  const [shellOpen, setShellOpen] = useState(true);
+  const [shellOpen, setShellOpen] = useState(false);
   const bodyId = useId();
   // A command that is still running has no exit code yet; one that
   // failed says so in the chip, in the failure hue — never a red wall.

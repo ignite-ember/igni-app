@@ -4,9 +4,9 @@
  * message.
  *
  * Contracts worth pinning:
- *   • It is the v1.0.7 floating circle (``.scroll-to-bottom``), drawn
- *     with the app's stroked arrow (ArrowDownIcon, the v1.0.7 artwork),
- *     and it names its target: "Scroll to latest".
+ *   • It is the kit's bare icon button, drawn with the app's stroked
+ *     arrow (ArrowDownIcon, the v1.0.7 artwork), and it names its
+ *     target: "Scroll to latest".
  *   • It shows only when the view has left the bottom, and it goes
  *     back there.
  */
@@ -56,10 +56,10 @@ function renderList(scroll: TranscriptScroll) {
 }
 
 describe("the scroll-to-latest button", () => {
-  it("is the v1.0.7 floating circle, named for where it goes", () => {
+  it("is the kit's bare icon, named for where it goes", () => {
     renderList(fakeScroll(false));
     const button = screen.getByRole("button", { name: "Scroll to latest" });
-    expect(button.className).toBe("scroll-to-bottom");
+    expect(button.className).toBe("button button--icon button--sm scroll-to-bottom");
     expect(button.getAttribute("title")).toBe("Scroll to latest");
     expect(button.querySelector("svg")).toBeTruthy();
   });

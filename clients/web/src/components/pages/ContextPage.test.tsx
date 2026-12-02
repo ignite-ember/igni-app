@@ -81,17 +81,10 @@ describe("the context page", () => {
 });
 
 describe("the context page's stylesheet", () => {
-  it("draws the conversation's share in igni orange, as in v1.0.7", () => {
+  it("draws the split in the app's data hue, not the brand hue", () => {
     const runs = CSS.match(/\.ctx-bar-runs\s*\{([^}]*)\}/)![1];
-    expect(runs).toMatch(/background:\s*var\(--accent(?:,\s*[^)]*)?\)/);
-    expect(runs).not.toMatch(/accent-blue/);
-  });
-
-  it("fills Compact with igni orange, on this page only", () => {
-    const own = CSS.match(/\.button\.button--primary\.ctx-compact\s*\{([^}]*)\}/)![1];
-    expect(own).toMatch(/background:\s*var\(--accent(?:,\s*[^)]*)?\)/);
-    const primary = CSS.match(/\n\.button\.button--primary\s*\{([^}]*)\}/)![1];
-    expect(primary).toMatch(/background:\s*var\(--fg/);
+    expect(runs).toMatch(/background:\s*var\(--accent-blue(?:,\s*[^)]*)?\)/);
+    expect(runs).not.toMatch(/var\(--accent[,\s)]/);
   });
 
   it("has no legacy row strip left", () => {

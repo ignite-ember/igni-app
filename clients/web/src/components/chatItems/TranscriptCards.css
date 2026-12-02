@@ -9,6 +9,7 @@
    bundled in. */
 
 .compact-card.xcard,
+.loop-iteration.xcard,
 .shell-output.xcard {
   display: flex;
   flex-direction: column;
@@ -149,6 +150,48 @@
 
 .compact-card.xcard .compact-card-body {
   color: var(--fg, #f0efea);
+}
+
+/* ── A loop pass ── */
+
+.loop-iteration.xcard .loop-iteration-body {
+  color: var(--fg, #f0efea);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.xcard .loop-iteration-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--fg-faint, #a5a49e);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.xcard .loop-iteration-toggle:hover {
+  color: var(--fg, #f0efea);
+}
+
+.loop-iteration.xcard .loop-iteration-raw {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border-soft, #3d3d39);
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset, #1f1f1d);
+  color: var(--fg-muted, #b8b5ad);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 240px;
+  overflow-y: auto;
 }
 
 /* ── A shell command ── */

@@ -1,13 +1,14 @@
 /** One MCP server on the list: the shared card, opening the server's own
- *  page; its one quick action at the top right, a labelled button as in
- *  v1.0.7: Disconnect / Connect, or the red Approve. */
+ *  page; its one quick action (approve, connect or disconnect) at the top
+ *  right. */
 
 import { countOf } from "../../../lib/plural";
-import { CardButton } from "../../page/CardButton";
+import { NamedIcon } from "../../Icons";
+import { CardAction } from "../../page/CardAction";
 import { EntityCard } from "../../page/EntityCard";
 import { HeroChip } from "../../page/HeroChip";
 import type { McpServerState } from "./mcpServerState";
-import { McpStatusChip } from "./McpParts";
+import { McpStatusChip, PlugGlyph } from "./McpParts";
 
 export function McpServerCard({
   state,
@@ -25,19 +26,19 @@ export function McpServerCard({
   const { server } = state;
   const name = server.name;
   const action = state.waiting ? (
-    <CardButton label={`Approve ${name}`} tone="approve" busy={busy} onClick={onApprove}>
-      Approve
-    </CardButton>
+    <CardAction label={`Approve ${name}`} busy={busy} onClick={onApprove}>
+      <NamedIcon name="check" size={13} />
+    </CardAction>
   ) : (
-    <CardButton
+    <CardAction
       label={server.connected ? `Disconnect ${name}` : `Connect ${name}`}
       title={server.policyBlocked ? "An administrator policy forbids using this server" : undefined}
       busy={busy}
       disabled={server.policyBlocked}
       onClick={onToggle}
     >
-      {server.connected ? "Disconnect" : "Connect"}
-    </CardButton>
+      <PlugGlyph off={server.connected} />
+    </CardAction>
   );
   const offers = server.connected || server.toolNames.length > 0;
   return (
