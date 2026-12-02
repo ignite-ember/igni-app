@@ -143,7 +143,7 @@
   </div>
   <div class="igni-loading-step" id="step"></div>
   <div class="igni-loading-hint" id="hint">
-    First launch downloads uv, Python, igni-core and igni's decision model (about 2 GB). Subsequent launches start instantly.
+    First launch downloads uv, Python and igni-core (several hundred MB). Subsequent launches start instantly.
   </div>
 </div>
 <script>
@@ -174,13 +174,13 @@
     // backend/process.rs); src/loadingStages.test.ts holds the two in step.
     // After the rename these still looked for the package's and the
     // model's old names, so the bar stopped at step 4 for the whole
-    // igni-core install and the 1.7 GB model download.
+    // igni-core install. igni's decision model is no longer a stage: the
+    // shell fetches it in the background on the first local run.
     { re: /preparing.*backend/i,         download: false },
     { re: /(downloading uv|refreshing.*venv)/i, download: true  },
     { re: /installing python/i,          download: true  },
     { re: /creating.*venv/i,             download: false },
     { re: /(installing|updating) igni-core/i, download: true },
-    { re: /decision model/i,             download: true  },
     { re: /starting.*backend/i,          download: false },
   ];
   const TOTAL = STAGES.length;

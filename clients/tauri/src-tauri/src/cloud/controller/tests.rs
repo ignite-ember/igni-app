@@ -55,11 +55,18 @@ impl ShellPort for FakeShell {
     fn stop_page_origins(&self) {
         self.calls.lock().unwrap().push("stop_pages".into());
     }
+    fn prefetch_decision_model(&self) {
+        self.calls.lock().unwrap().push("prefetch".into());
+    }
 }
 
 impl FakeShell {
     fn last(&self) -> BackendSnapshot {
         self.snapshots.lock().unwrap().last().cloned().expect("a broadcast")
+    }
+
+    fn prefetches(&self) -> usize {
+        self.calls.lock().unwrap().iter().filter(|c| *c == "prefetch").count()
     }
 }
 
@@ -225,6 +232,36 @@ async fn local_mode_never_dials() {
     assert!(blocking(move || c.switch(Side::Cloud)).await.is_err());
     assert!(!w.server.requests().iter().any(|r| r.starts_with("PUT")), "no owner change");
     assert!(w.shell.pointed.lock().unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_decision_model_is_fetched_on_the_first_local_run() {
+    let w = world("prefetch-local", GroupMode::LocalAndCloud, None).await;
+    let c = w.controller.clone();
+    blocking(move || c.launch()).await;
+    assert_eq!(w.shell.prefetches(), 1, "the launch opened on this computer");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_decision_model_is_never_fetched_in_cloud_mode() {
+    let w = world("prefetch-cloudmode", GroupMode::Cloud, None).await;
+    let c = w.controller.clone();
+    blocking(move || c.launch()).await;
+    assert_eq!(w.controller.target(), WindowTarget::Relay);
+    assert_eq!(w.shell.prefetches(), 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_launch_on_the_cloud_fetches_it_only_once_the_person_switches_to_this_computer() {
+    let w = world("prefetch-switch", GroupMode::LocalAndCloud, Some(Side::Cloud)).await;
+    let c = w.controller.clone();
+    blocking(move || c.launch()).await;
+    assert_eq!(w.controller.target(), WindowTarget::Relay);
+    assert_eq!(w.shell.prefetches(), 0, "the full backend may run, but the person is on the cloud");
+
+    let c = w.controller.clone();
+    blocking(move || c.switch(Side::Local)).await.unwrap();
+    until("the switch to this computer fetched it", || w.shell.prefetches() == 1).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]

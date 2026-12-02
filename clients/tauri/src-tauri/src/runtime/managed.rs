@@ -1,5 +1,5 @@
 //! The managed runtime: uv, a pinned CPython, a venv with igni-core and the
-//! decision model, all under a per-user cache dir (``~/Library/Caches/igni``
+//! decision model (fetched on the first local run, `model_prefetch.rs`), all under a per-user cache dir (``~/Library/Caches/igni``
 //! on macOS, ``$XDG_CACHE_HOME/igni`` on Linux, ``%LOCALAPPDATA%\igni`` on
 //! Windows). An install made before the rename keeps its ``ember-code``
 //! directory: the venv in it records absolute paths, so moving it would cost
@@ -19,13 +19,20 @@ use super::{
     RUNTIME_PYTHON_ENV,
 };
 
+/// What `prefetch_models` prints once the model is on disk.
+const MODEL_READY: &str = "prefetch: decision model ready";
+
+/// The file naming the igni-core version whose decision model was fetched.
+const MODEL_STAMP: &str = "decision-model.prefetched";
+
 /// The cache directory's name, and its name before the rename.
 const CACHE_DIR: &str = "igni";
 const LEGACY_CACHE_DIR: &str = "ember-code";
 
 /// 1 GB. Sized for uv (~25 MB) + CPython (~50 MB) + igni-core +
 /// transitives (laya / transformers / torch — ~600 MB unpacked) +
-/// headroom. The decision model itself (~1.7 GB) is fetched after. Failing
+/// headroom. The decision model itself (~1.6 GB) is fetched on the first
+/// local run, not here. Failing
 /// fast here is much kinder than letting pip die mid-install.
 const MIN_BOOTSTRAP_FREE_BYTES: u64 = 1024 * 1024 * 1024;
 
@@ -111,6 +118,7 @@ impl ManagedRuntime {
             self.uv().path().to_path_buf(),
             self.venv_dir(),
             self.hf_home(),
+            self.model_stamp(),
             marker.path().to_path_buf(),
             self.root.join(super::marker::LEGACY_FILE_NAME),
         ];
@@ -226,7 +234,6 @@ impl ManagedRuntime {
         }
         if plan.install_ignite {
             self.install_ignite(plan.rebuild_venv, progress)?;
-            self.prefetch_model(progress)?;
             have.ignite = want.ignite.clone();
             marker.write(&have)?;
         }
@@ -271,21 +278,34 @@ impl ManagedRuntime {
         ])
     }
 
-    /// Pre-warm the decision model so the first Bypass check or
-    /// `host.decide` doesn't stall on a silent HuggingFace download. Re-run
-    /// on every package install, since a release can change the model; with
-    /// the model already in `HF_HOME` it only loads it.
-    fn prefetch_model(&self, progress: ProgressFn) -> Result<(), String> {
-        progress("Checking igni's decision model (~1.7 GB on first install)…");
-        let status = super::host_command(self.venv_python())
+    /// Fetch the decision model unless this build's igni-core already did.
+    /// Re-run after each package install, since a release can change the
+    /// model; with the model already in `HF_HOME` it only loads it.
+    pub fn prefetch_model_once(&self) -> Result<(), String> {
+        if self.model_prefetched() || !is_executable(&self.venv_python()) {
+            return Ok(());
+        }
+        let output = super::host_command(self.venv_python())
             .args(["-m", "igni_core.prefetch_models"])
             .env("HF_HOME", self.hf_home())
-            .status()
+            .output()
             .map_err(|e| format!("spawn prefetch_models: {e}"))?;
-        if !status.success() {
-            return Err(format!("prefetch_models exited with status {status}"));
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        if !output.status.success() || !stdout.lines().any(|l| l.trim() == MODEL_READY) {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            let why = stderr.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("no reason given");
+            return Err(format!("prefetch_models exited with {}: {why}", output.status));
         }
-        Ok(())
+        fs::write(self.model_stamp(), IGNI_CORE_VERSION).map_err(|e| format!("record the decision model: {e}"))
+    }
+
+    /// Whether this build's igni-core has fetched the decision model here.
+    fn model_prefetched(&self) -> bool {
+        fs::read_to_string(self.model_stamp()).is_ok_and(|v| v.trim() == IGNI_CORE_VERSION)
+    }
+
+    fn model_stamp(&self) -> PathBuf {
+        self.root.join(MODEL_STAMP)
     }
 
     /// Fail fast when the closest existing ancestor of the cache has less
@@ -323,6 +343,66 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn the_install_step_does_not_fetch_the_decision_model() {
+        // A person on the cloud never needs it here; the shell fetches it
+        // on the first local run (`model_prefetch.rs`).
+        let src = include_str!("managed.rs").replace("\r\n", "\n");
+        let apply = src.split("    fn apply(").nth(1).unwrap().split("\n    }\n").next().unwrap();
+        assert!(!apply.contains("prefetch"), "{apply}");
+        let ensure = src.split("    pub fn ensure(").nth(1).unwrap().split("\n    }\n").next().unwrap();
+        assert!(!ensure.contains("prefetch"), "{ensure}");
+    }
+
+    /// A venv whose `python` runs `script` (a POSIX shell body).
+    #[cfg(unix)]
+    fn with_fake_python(name: &str, script: &str) -> ManagedRuntime {
+        use std::os::unix::fs::PermissionsExt;
+        let rt = at(scratch(name));
+        let python = rt.venv_python();
+        fs::create_dir_all(python.parent().unwrap()).unwrap();
+        fs::write(&python, format!("#!/bin/sh\n{script}\n")).unwrap();
+        fs::set_permissions(&python, fs::Permissions::from_mode(0o755)).unwrap();
+        rt
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_fetched_model_is_recorded_and_not_fetched_again_for_this_build() {
+        let rt = with_fake_python(
+            "prefetch_ok",
+            r#"echo run >> "$(dirname "$0")/runs"; echo "prefetch: loading"; echo "prefetch: decision model ready""#,
+        );
+        rt.prefetch_model_once().unwrap();
+        rt.prefetch_model_once().unwrap();
+        let runs = fs::read_to_string(rt.venv_python().parent().unwrap().join("runs")).unwrap();
+        assert_eq!(runs.lines().count(), 1);
+        assert_eq!(fs::read_to_string(rt.model_stamp()).unwrap(), IGNI_CORE_VERSION);
+        fs::remove_dir_all(&rt.root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_prefetch_that_exits_zero_without_the_model_is_a_failure_and_is_not_recorded() {
+        // prefetch_models never fails the install: it says so on stderr.
+        let rt = with_fake_python(
+            "prefetch_failed",
+            r#"echo "prefetch: loading"; echo "prefetch: decision model not fetched: OSError()" >&2"#,
+        );
+        let err = rt.prefetch_model_once().unwrap_err();
+        assert!(err.contains("decision model not fetched"), "{err}");
+        assert!(!rt.model_stamp().exists());
+        fs::remove_dir_all(&rt.root).unwrap();
+    }
+
+    #[test]
+    fn a_runtime_without_a_venv_fetches_nothing() {
+        let rt = at(scratch("prefetch_no_venv"));
+        rt.prefetch_model_once().unwrap();
+        assert!(!rt.model_stamp().exists());
+        fs::remove_dir_all(&rt.root).unwrap();
     }
 
     #[test]

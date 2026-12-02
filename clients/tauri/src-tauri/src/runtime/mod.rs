@@ -2,9 +2,11 @@
 //!
 //! On first launch the Tauri shell self-provisions everything the BE
 //! needs: downloads ``uv``, asks uv to install a pinned CPython, creates a
-//! managed venv, installs ``igni-core`` at the pinned version, and
-//! prefetches igni's decision model (Laya). Subsequent launches reuse the
-//! cache and skip straight to spawning the BE.
+//! managed venv and installs ``igni-core`` at the pinned version.
+//! Subsequent launches reuse the cache and skip straight to spawning the
+//! BE. igni's decision model (Laya) is fetched later, in the background,
+//! the first time igni runs on this computer ([`ModelPrefetch`]); never
+//! on the cloud, where decisions happen inside the VM.
 //!
 //! The interpreter is chosen in this order: an acknowledged developer
 //! override ([`DevOverride`]), an interpreter the installer provisioned
@@ -16,6 +18,7 @@ mod install_plan;
 mod interpreter;
 mod managed;
 mod marker;
+mod model_prefetch;
 mod provisioned;
 mod uv;
 
@@ -27,6 +30,7 @@ pub(crate) use dev_override::DevOverride;
 pub(crate) use host_env::host_command;
 pub(crate) use interpreter::{is_executable, probe_cli_version};
 pub(crate) use managed::ManagedRuntime;
+pub(crate) use model_prefetch::ModelPrefetch;
 pub(crate) use provisioned::ProvisionedRuntime;
 
 const PYTHON_VERSION: &str = "3.12";
@@ -79,8 +83,7 @@ impl BackendSource {
 /// caller surfaces in the loading view ("Downloading uv…" / …).
 pub type ProgressFn<'a> = &'a (dyn Fn(&str) + Sync);
 
-/// Resolve a Python interpreter with ``igni-core`` installed and its
-/// decision model pre-warmed. Bootstraps on first call; returns the cached
+/// Resolve a Python interpreter with ``igni-core`` installed. Bootstraps on first call; returns the cached
 /// install on subsequent calls.
 ///
 /// Returns a human-readable message on any failure; the caller surfaces it

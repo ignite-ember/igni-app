@@ -61,6 +61,9 @@ pub(crate) trait ShellPort: Send + Sync + 'static {
     fn focused(&self) -> bool;
     /// Stop every extension page origin (§15.4).
     fn stop_page_origins(&self) {}
+    /// igni now runs on this computer: fetch its decision model in the
+    /// background if it is not here yet. Never called on the cloud.
+    fn prefetch_decision_model(&self);
 }
 
 struct Inner {
@@ -250,6 +253,9 @@ impl CloudController {
         let now_side = lock(&self.inner.board).side;
         if now_side != side || now_side == Side::Cloud {
             self.inner.shell.label_menu(now_side);
+        }
+        if now_side == Side::Local {
+            self.inner.shell.prefetch_decision_model();
         }
         self.inner.launched.store(true, std::sync::atomic::Ordering::SeqCst);
         self.broadcast();
@@ -562,6 +568,9 @@ impl CloudController {
                 if self.inner.launched.load(std::sync::atomic::Ordering::SeqCst) {
                     let url = self.cloud_url();
                     self.inner.shell.point_windows(target, &url);
+                    if target == WindowTarget::Local {
+                        self.inner.shell.prefetch_decision_model();
+                    }
                 }
             }
             Effect::PutEventsOwner(owner) => {
