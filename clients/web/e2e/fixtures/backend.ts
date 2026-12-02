@@ -27,7 +27,8 @@ import type { AddressInfo } from "node:net";
 
 /** RPC handler signature. Args is the raw object the FE sent.
  *  Return the ``result`` value the FE will see in the rpc_response. */
-export type RpcHandler = (args: Record<string, unknown>) => unknown;
+/** Answers one RPC; ``envelope`` is the whole request, for its ``session_id``. */
+export type RpcHandler = (args: Record<string, unknown>, envelope: Envelope) => unknown;
 
 /** Any JSON object — kept loose so tests can construct arbitrary
  *  protocol shapes without fighting types. */
@@ -224,7 +225,7 @@ export async function startFixtureBackend(
           void (async () => {
             try {
               const args = (msg.args as Record<string, unknown>) || {};
-              const result = await handler(args);
+              const result = await handler(args, msg);
               ws.send(JSON.stringify({ type: "rpc_response", id, result }));
               // What the backend sends right after the answer: the
               // approvals a session is waiting on, replayed on this
@@ -318,7 +319,12 @@ function emptyWindow(): Record<string, unknown> {
     dialog: null,
     scroll: { message_id: null, at_bottom: true },
     focused: false,
+    workspace: emptyWorkspace(),
   };
+}
+
+function emptyWorkspace(): Record<string, unknown> {
+  return { files: [], active_file: null, folder: "", terminal: null };
 }
 
 function fixtureWindows(
@@ -326,6 +332,9 @@ function fixtureWindows(
 ): FixtureWindows & { answer(args: Record<string, unknown>): unknown } {
   const models = new Map<string, Record<string, unknown>>();
   const written = new Map<string, Set<string>>();
+  // Each window's workspace per session, as the real model keeps it.
+  const workspaces = new Map<string, unknown>();
+  const workspaceKey = (window: string, session: unknown) => `${window}\u0000${String(session)}`;
   const log: WindowChange[] = [];
   let rev = 0;
   let ids = 0;
@@ -373,7 +382,14 @@ function fixtureWindows(
             value = { text: c.text, mode: c.mode ?? "chat", attachments: references(c.text) };
           }
           written.get(window)!.add(field);
-          return { rev: change(window, field, value, token).rev };
+          if (field === "workspace") workspaces.set(workspaceKey(window, state.session), value);
+          const answered = change(window, field, value, token).rev;
+          if (field === "session") {
+            // The workspace is the session's: binding another shows its own.
+            const shown = workspaces.get(workspaceKey(window, value)) ?? emptyWorkspace();
+            change(window, "workspace", shown, token);
+          }
+          return { rev: answered };
         }
         case "toast": {
           const toast = { id: `t-${++ids}`, kind: "info", source: null, ...(args.value as object) };

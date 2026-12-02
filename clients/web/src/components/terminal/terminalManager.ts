@@ -1,19 +1,22 @@
 /**
- * The window's terminals, as tabs, living as long as the window rather
+ * One chat's terminals, as tabs, living as long as the window rather
  * than as long as the pane that shows them.
  *
- * Hiding the dock only takes the pane away: every shell keeps running
- * and its xterm keeps taking output into its buffer, so showing the pane
- * again brings back the same tabs, scrollback and cursor. Each tab's
- * xterm draws into an element of its own, which the pane moves into its
- * host while the tab is the one shown. A shell ends when its tab is
- * closed, when it exits by itself, or with the connection (each tab then
- * gets a new shell on the next one); the window going closes them all.
+ * Hiding the dock, or showing another chat, only takes the pane away:
+ * every shell keeps running and its xterm keeps taking output into its
+ * buffer, so showing the chat again brings back the same tabs,
+ * scrollback and cursor. Each tab's xterm draws into an element of its
+ * own, which the pane moves into its host while the tab is the one
+ * shown. The chat's shells are igni's: a window that just connected
+ * lists them and reattaches, redrawing what each printed. A shell ends
+ * when its tab is closed, when it exits by itself, or when its chat is
+ * deleted; the window going ends none of them.
  */
 
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 
+import type { TerminalOpened } from "../../protocol/backendCallResults";
 import type { ServerMessage } from "../../protocol/messages";
 import { TerminalSession, type TerminalCalls, type TerminalPhase } from "./terminalSession";
 import { parseTerminalEvent } from "./terminalWire";
@@ -52,6 +55,7 @@ class TerminalTab {
     calls: TerminalCalls,
     onPhase: (tab: TerminalTab, phase: TerminalPhase) => void,
     onData: (tab: TerminalTab, data: string) => void,
+    adopted?: TerminalOpened,
   ) {
     this.element = document.createElement("div");
     this.element.className = "terminal-screen";
@@ -68,11 +72,14 @@ class TerminalTab {
       calls,
       {
         write: (text) => this.term.write(text),
+        reset: () => this.term.reset(),
         size: () => ({ cols: this.term.cols, rows: this.term.rows }),
       },
       (phase) => onPhase(this, phase),
+      adopted,
     );
     this.term.onData((data) => onData(this, data));
+    if (adopted) this.lastShell = adopted.shell;
   }
 
   shellName(): string {
@@ -94,6 +101,14 @@ export function numberedLabels(names: readonly string[]): string[] {
   });
 }
 
+/** What a chat's tabs tell the window: which terminal is shown, to keep in its workspace. */
+export interface TerminalManagerHooks {
+  /** The terminal the chat last showed, by its id: shown again when igni lists it. */
+  preferred?: () => string | null;
+  /** The shown terminal changed (``null``: none). */
+  onActive?: (terminalId: string | null) => void;
+}
+
 export class TerminalManager {
   private tabs: TerminalTab[] = [];
   private activeKey: number | null = null;
@@ -101,13 +116,23 @@ export class TerminalManager {
   private noticeTimer: ReturnType<typeof setTimeout> | null = null;
   private nextKey = 1;
   private online = false;
-  /** Whether a tab was ever made: the first showing opens one, later
-   *  ones show what is there, even nothing. */
+  /** Whether a tab was ever made or found: the first showing opens one
+   *  only when the chat has none, later ones show what is there, even
+   *  nothing. */
   private started = false;
+  /** The pane was shown before igni said what the chat has running. */
+  private wantsFirst = false;
+  /** Whether igni said, on this connection, what the chat has running. */
+  private synced = false;
+  private syncing: Promise<void> | null = null;
+  private reportedActive: string | null = null;
   private listeners = new Set<() => void>();
   private snap: TerminalsSnapshot = { tabs: [], activeKey: null, notice: null };
 
-  constructor(private readonly calls: TerminalCalls) {}
+  constructor(
+    private readonly calls: TerminalCalls,
+    private readonly hooks: TerminalManagerHooks = {},
+  ) {}
 
   // ── For React (useSyncExternalStore) ──────────────────────────────
 
@@ -128,34 +153,79 @@ export class TerminalManager {
 
   connected(): void {
     this.online = true;
+    this.synced = false;
     for (const tab of this.tabs) if (tab.started) tab.session.connected();
+    void this.sync();
   }
 
   disconnected(): void {
     this.online = false;
+    this.synced = false;
     for (const tab of this.tabs) tab.session.disconnected();
+  }
+
+  /** Ask igni what the chat has running, and give each shell the window
+   *  has no tab for a tab of its own; they reattach when shown. */
+  sync(): Promise<void> {
+    this.syncing ??= this.listRunning().finally(() => {
+      this.syncing = null;
+    });
+    return this.syncing;
+  }
+
+  private async listRunning(): Promise<void> {
+    let running: readonly TerminalOpened[];
+    try {
+      running = (await this.calls.terminalList()).terminals;
+    } catch {
+      // An igni older than listing, or a call lost with its connection.
+      running = [];
+    }
+    if (!this.online) return;
+    const known = new Set(this.tabs.map((t) => t.session.knownId).filter(Boolean));
+    const preferred = this.hooks.preferred?.() ?? null;
+    for (const info of running) {
+      if (known.has(info.terminalId)) continue;
+      const tab = this.addTab(info);
+      if (this.activeKey === null || info.terminalId === preferred) this.activeKey = tab.key;
+    }
+    this.synced = true;
+    if (this.wantsFirst) {
+      this.wantsFirst = false;
+      if (!this.started) this.newTab();
+    }
+    this.changed();
   }
 
   // ── Tabs ──────────────────────────────────────────────────────────
 
-  /** Open the first tab the first time the pane is shown. */
+  /** Open the first tab the first time the pane is shown, unless the
+   *  chat has terminals of its own running. */
   ensureStarted(): void {
-    if (!this.started) this.newTab();
+    if (this.started) return;
+    if (this.synced) this.newTab();
+    else this.wantsFirst = true;
   }
 
   /** A new tab, shown; its shell opens once the pane has given it a size. */
   newTab(): number {
+    const tab = this.addTab();
+    this.activeKey = tab.key;
+    this.changed();
+    return tab.key;
+  }
+
+  private addTab(adopted?: TerminalOpened): TerminalTab {
     this.started = true;
     const tab = new TerminalTab(
       this.nextKey++,
       this.calls,
       (t, phase) => this.phaseChanged(t, phase),
       (t, data) => t.session.input(data),
+      adopted,
     );
     this.tabs.push(tab);
-    this.activeKey = tab.key;
-    this.changed();
-    return tab.key;
+    return tab;
   }
 
   activate(key: number): void {
@@ -231,10 +301,10 @@ export class TerminalManager {
     }
   }
 
-  /** The window is going: end every shell. */
+  /** The window is going: stop drawing, and leave every shell running for the chat. */
   dispose(): void {
     for (const tab of [...this.tabs]) {
-      tab.session.dispose();
+      tab.session.release();
       tab.term.dispose();
     }
     this.tabs = [];
@@ -257,7 +327,14 @@ export class TerminalManager {
   private phaseChanged(tab: TerminalTab, phase: TerminalPhase): void {
     if (!this.find(tab.key)) return;
     tab.phase = phase;
-    if (phase.kind === "open") tab.lastShell = phase.shell;
+    if (phase.kind === "open") {
+      tab.lastShell = phase.shell;
+      // A shell the list found while this tab's own open was answering
+      // is this tab's: the other tab goes, the shell stays.
+      for (const twin of this.tabs.filter((t) => t !== tab && t.session.knownId === phase.terminalId)) {
+        this.drop(twin);
+      }
+    }
     // A new tab igni refused beside others (the cap on terminals per
     // window): drop it and say why for a moment, keeping the rest.
     if (
@@ -283,6 +360,17 @@ export class TerminalManager {
     }, NOTICE_MS);
   }
 
+  /** Take a tab away without ending its shell. */
+  private drop(tab: TerminalTab): void {
+    const at = this.tabs.indexOf(tab);
+    if (at < 0) return;
+    this.tabs.splice(at, 1);
+    tab.session.release();
+    tab.term.dispose();
+    tab.element.remove();
+    if (this.activeKey === tab.key) this.activeKey = (this.tabs[at] ?? this.tabs[at - 1])?.key ?? null;
+  }
+
   private find(key: number): TerminalTab | undefined {
     return this.tabs.find((t) => t.key === key);
   }
@@ -298,6 +386,11 @@ export class TerminalManager {
       activeKey: this.activeKey,
       notice: this.notice,
     };
+    const shown = this.active()?.session.knownId ?? null;
+    if (shown !== this.reportedActive) {
+      this.reportedActive = shown;
+      this.hooks.onActive?.(shown);
+    }
     for (const fn of this.listeners) fn();
   }
 }

@@ -123,7 +123,7 @@ export class PlanDecision {
   }
 }
 
-/** ``terminal_open``: the terminal igni started for this window. */
+/** ``terminal_open``: the terminal igni started for the chat. */
 export class TerminalOpened {
   constructor(
     readonly terminalId: string,
@@ -134,5 +134,30 @@ export class TerminalOpened {
   static parse(raw: unknown): TerminalOpened {
     const p = new WirePayload(raw);
     return new TerminalOpened(p.string("terminal_id"), p.string("shell"), p.string("cwd"));
+  }
+}
+
+/** ``terminal_list``: the terminals running in a chat, in the order opened. */
+export class TerminalsListed {
+  constructor(readonly terminals: readonly TerminalOpened[]) {}
+
+  static parse(raw: unknown): TerminalsListed {
+    const listed = new WirePayload(raw).list("terminals").map((t) => TerminalOpened.parse(t));
+    return new TerminalsListed(listed.filter((t) => t.terminalId));
+  }
+}
+
+/** ``terminal_attach``: the terminal reattached to, with what it printed before. */
+export class TerminalAttached {
+  constructor(
+    readonly terminalId: string,
+    readonly shell: string,
+    readonly cwd: string,
+    readonly scrollback: string,
+  ) {}
+
+  static parse(raw: unknown): TerminalAttached {
+    const p = new WirePayload(raw);
+    return new TerminalAttached(p.string("terminal_id"), p.string("shell"), p.string("cwd"), p.string("scrollback"));
   }
 }

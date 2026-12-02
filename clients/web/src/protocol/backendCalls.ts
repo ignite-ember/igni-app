@@ -15,7 +15,9 @@ import {
   LoginStarted,
   PlanDecision,
   ShellOutput,
+  TerminalAttached,
   TerminalOpened,
+  TerminalsListed,
 } from "./backendCallResults";
 import {
   MAX_ATTACHMENT_BYTES,
@@ -32,6 +34,8 @@ import {
  *  answer this class parses. */
 export interface RpcTransport {
   rpc(method: string, args?: Record<string, unknown>): Promise<unknown>;
+  /** One RPC addressed to ``sessionId`` rather than the session the window is bound to. */
+  rpcInSession?(sessionId: string, method: string, args?: Record<string, unknown>): Promise<unknown>;
 }
 
 export class BackendCalls {
@@ -147,26 +151,46 @@ export class BackendCalls {
   }
 
   /**
-   * Start an interactive shell for this window, sized ``cols`` × ``rows``.
-   * Its output arrives on the ``terminal_output`` push channel and its
-   * end on ``terminal_exited``, both addressed to this window only.
+   * Start an interactive shell for the chat ``sessionId``, in its folder,
+   * sized ``cols`` × ``rows``. Its output arrives on the
+   * ``terminal_output`` push channel and its end on ``terminal_exited``,
+   * addressed to the windows watching it only. It runs on while the
+   * window shows another chat, until it is closed or the chat deleted.
    */
-  async terminalOpen(cols: number, rows: number): Promise<TerminalOpened> {
-    return TerminalOpened.parse(await this.transport.rpc("terminal_open", { cols, rows }));
+  async terminalOpen(sessionId: string, cols: number, rows: number): Promise<TerminalOpened> {
+    return TerminalOpened.parse(await this.inSession(sessionId, "terminal_open", { cols, rows }));
+  }
+
+  /** The terminals running in the chat ``sessionId``, in the order opened. */
+  async terminalList(sessionId: string): Promise<TerminalsListed> {
+    return TerminalsListed.parse(await this.inSession(sessionId, "terminal_list", {}));
+  }
+
+  /** Watch one of the chat's terminals from this window, with what it printed before. */
+  async terminalAttach(sessionId: string, terminalId: string): Promise<TerminalAttached> {
+    return TerminalAttached.parse(
+      await this.inSession(sessionId, "terminal_attach", { terminal_id: terminalId }),
+    );
   }
 
   /** Keystrokes (or a paste) for the terminal, as the text xterm made of them. */
-  async terminalInput(terminalId: string, data: string): Promise<void> {
-    await this.transport.rpc("terminal_input", { terminal_id: terminalId, data });
+  async terminalInput(sessionId: string, terminalId: string, data: string): Promise<void> {
+    await this.inSession(sessionId, "terminal_input", { terminal_id: terminalId, data });
   }
 
   /** The terminal's new size, after the pane was resized. */
-  async terminalResize(terminalId: string, cols: number, rows: number): Promise<void> {
-    await this.transport.rpc("terminal_resize", { terminal_id: terminalId, cols, rows });
+  async terminalResize(sessionId: string, terminalId: string, cols: number, rows: number): Promise<void> {
+    await this.inSession(sessionId, "terminal_resize", { terminal_id: terminalId, cols, rows });
   }
 
   /** End the terminal's shell. */
-  async terminalClose(terminalId: string): Promise<void> {
-    await this.transport.rpc("terminal_close", { terminal_id: terminalId });
+  async terminalClose(sessionId: string, terminalId: string): Promise<void> {
+    await this.inSession(sessionId, "terminal_close", { terminal_id: terminalId });
+  }
+
+  private inSession(sessionId: string, method: string, args: Record<string, unknown>): Promise<unknown> {
+    return this.transport.rpcInSession
+      ? this.transport.rpcInSession(sessionId, method, args)
+      : this.transport.rpc(method, args);
   }
 }

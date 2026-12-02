@@ -246,9 +246,25 @@ export class IgniClient implements RpcCaller {
     caller?: string,
   ): Promise<T> {
     const id = this.nextId("rpc");
+    return this.rpcTo(id, fe.rpcRequest(method, args, id, caller), timeoutMs);
+  }
+
+  /** {@link rpc}, addressed to ``sessionId`` rather than the session this window is bound to. */
+  async rpcInSession<T = unknown>(
+    sessionId: string,
+    method: string,
+    args: Record<string, unknown> = {},
+  ): Promise<T> {
+    const id = this.nextId("rpc");
+    const request = fe.rpcRequest(method, args, id);
+    return this.rpcTo(id, sessionId ? { ...request, session_id: sessionId } : request, RPC_TIMEOUT_MS);
+  }
+
+  private async rpcTo<T>(id: string, request: ReturnType<typeof fe.rpcRequest>, timeoutMs: number): Promise<T> {
+    const { method } = request;
     const reply = await this.replies.request(
       id,
-      () => this.send(fe.rpcRequest(method, args, id, caller)),
+      () => this.send(request),
       timeoutMs,
       `RPC ${method} timed out`,
     );
