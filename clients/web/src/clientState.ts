@@ -221,6 +221,24 @@ export interface Scroll {
   at_bottom: boolean;
 }
 
+/** What the dock shows for the session the window shows: that session's
+ *  own open files, file tree and terminal tab. Kept per session by the
+ *  model, as the draft is, so showing another chat shows its own. */
+export interface Workspace {
+  /** The files open as tabs, in the order opened. */
+  files: string[];
+  /** The file the viewer shows; `null` for none. */
+  active_file: string | null;
+  /** Where the file tree is: a folder (ending in `/`) or a search; `""` for the root. */
+  folder: string;
+  /** The terminal tab shown, by its `terminal_id`; `null` for none. */
+  terminal: string | null;
+}
+
+export function emptyWorkspace(): Workspace {
+  return { files: [], active_file: null, folder: "", terminal: null };
+}
+
 export interface WindowState {
   session: string;
   project_dir: string;
@@ -234,6 +252,7 @@ export interface WindowState {
   dialog: Dialog | null;
   scroll: Scroll;
   focused: boolean;
+  workspace: Workspace;
 }
 
 export type WindowField = keyof WindowState;
@@ -270,6 +289,7 @@ export function emptyWindowState(): WindowState {
     dialog: null,
     scroll: { message_id: null, at_bottom: true },
     focused: false,
+    workspace: emptyWorkspace(),
   };
 }
 
@@ -289,9 +309,15 @@ function same(a: unknown, b: unknown): boolean {
   return a === b || JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** The backend said no to the write itself, rather than not answering. */
+/** The backend said no to the write itself, rather than not answering.
+ *  A field the backend does not have yet (an older igni, say without
+ *  `workspace`) is not a refusal of the value: the window keeps it. */
 function isRefusal(error: unknown): boolean {
-  return error instanceof Error && error.message.startsWith("window_model:");
+  return (
+    error instanceof Error &&
+    error.message.startsWith("window_model:") &&
+    !error.message.includes("model has no field")
+  );
 }
 
 interface Pending {
@@ -337,6 +363,13 @@ export class WindowModel {
   private counts = new Map<WindowField, number>();
   private seq = 0;
   private localToast = 0;
+  /** Each session's workspace as last seen here, so showing another
+   *  session shows its own at once — before the model answers, and
+   *  with no model at all. */
+  private workspaces = new Map<string, Workspace>();
+  /** The count of this view's last session write: an echo of a
+   *  workspace written before it belongs to the session it left. */
+  private sessionSeq = 0;
   /**
    * This view's own prefix for the tokens its writes carry: the window's
    * id and a nonce of this view's. Two browser tabs share the window id
@@ -426,6 +459,8 @@ export class WindowModel {
         kind: this.viewKind,
       });
       this.confirmed = { ...this.confirmed, ...(answer?.state ?? {}) };
+      this.confirmed.workspace = { ...emptyWorkspace(), ...(this.confirmed.workspace ?? {}) };
+      if (this.confirmed.session) this.workspaces.set(this.confirmed.session, this.confirmed.workspace);
       this.unsetFields = answer?.unset ?? [];
       for (const field of Object.keys(this.confirmed) as WindowField[]) {
         this.revs.set(field, answer?.rev ?? 0);
@@ -444,10 +479,17 @@ export class WindowModel {
     if (change.window !== this.clientId) return;
     const own = Boolean(change.token) && change.token.startsWith(`${this.writer}#`);
     const fresh = change.rev > (this.revs.get(change.field) ?? -1);
-    if (fresh) {
+    // Our own workspace, written for the session we have since left: it
+    // is that session's, and already kept for it here.
+    const left =
+      change.field === "workspace" && own && Number(change.token.split("#").pop()) < this.sessionSeq;
+    if (fresh && !left) {
       this.confirmed = { ...this.confirmed, [change.field]: change.value };
-      this.revs.set(change.field, change.rev);
+      if (change.field === "workspace" && this.confirmed.session) {
+        this.workspaces.set(this.confirmed.session, change.value as Workspace);
+      }
     }
+    if (fresh) this.revs.set(change.field, change.rev);
     const pending = this.pending.get(change.field);
     if (pending) {
       if (pending.token === change.token) {
@@ -485,13 +527,25 @@ export class WindowModel {
     }
     if (same(this.view[field], next) && field !== "route" && !options.force) return;
     if (field === "session") {
-      // The draft is the session's. One still in its pause belongs to
-      // the session being left: tell the model now, before the move.
+      // The draft and the workspace are the session's. One still in its
+      // pause belongs to the session being left: tell the model now,
+      // before the move.
       this.sendNow("composer");
+      this.sendNow("workspace");
+      // The session being shown shows its own workspace at once; the
+      // model's answer follows.
+      this.pending.delete("workspace");
+      this.confirmed = {
+        ...this.confirmed,
+        workspace: this.workspaces.get(next as string) ?? emptyWorkspace(),
+      };
+      this.bump("workspace");
     }
+    if (field === "workspace") this.workspaces.set(this.view.session, next as Workspace);
     const previous = this.pending.get(field);
     if (previous?.timer) clearTimeout(previous.timer);
     const token = `${this.writer}#${++this.seq}`;
+    if (field === "session") this.sessionSeq = this.seq;
     const entry: Pending = { value: next, token, sent: false, timer: null };
     this.pending.set(field, entry);
     this.bump(field);

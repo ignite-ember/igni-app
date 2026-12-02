@@ -7,7 +7,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { ModelToast } from "../../clientState";
+import { WindowModel, type ModelToast } from "../../clientState";
 import { FilePreview } from "../../components/FilePreview";
 import { HostDialog } from "../../components/HostDialog";
 import { LoginDialog } from "../../components/LoginDialog";
@@ -253,8 +253,9 @@ function dockClient(): IgniClient {
 /** The dock as App draws it, beside an empty chat column. */
 function DockSample({ terminal }: { terminal: boolean }) {
   const client = useMemo(dockClient, []);
-  const session = useFilesSession(PROJECT);
-  const terminals = useTerminals(client, true);
+  const model = useMemo(() => new WindowModel(client, "gallery-dock", 0, "web", { session: "gallery" }), [client]);
+  const session = useFilesSession(model);
+  const terminals = useTerminals(client, true, "gallery");
   const { open } = session;
   useEffect(() => {
     open("README.md");
