@@ -2,7 +2,7 @@
 /**
  * Where the switch reaches the rest of the app: the push hook, the
  * account menu (whose calls go to this computer's backend on the cloud),
- * Log out and the folder picker on the cloud side, the read-only
+ * Log out and the folder picker on the cloud side, the cloud
  * project chip, the version chip, and the local activity report.
  */
 
@@ -205,11 +205,13 @@ describe("Log out and the folder picker", () => {
     expect(run).toHaveBeenCalledWith("/logout", false);
   });
 
-  it("opens no folder dialog on the cloud", async () => {
+  it("opens the in-app picker over the VM's folders on the cloud, never a dialog here", async () => {
     desktop(async () => null, "?side=cloud");
-    const { actions, pick } = shellActions();
+    const openPanel = vi.fn();
+    const { actions, pick } = shellActions({ windowModel: { get: () => "", openPanel } as never });
     await actions.pickProject();
     expect(pick).not.toHaveBeenCalled();
+    expect(openPanel).toHaveBeenCalledWith("dir-picker");
     window.history.replaceState(null, "", "/?side=local");
     await actions.pickProject();
     expect(pick).toHaveBeenCalledTimes(1);
@@ -217,14 +219,14 @@ describe("Log out and the folder picker", () => {
 });
 
 describe("the header's chips on the cloud", () => {
-  it("shows the VM's workspace read-only", () => {
+  it("names the VM's workspace and picks another folder in it", () => {
     const onPick = vi.fn();
-    render(<ProjectChip projectDir="/workspace" onPick={onPick} readOnly />);
+    render(<ProjectChip projectDir="/workspace" onPick={onPick} cloud />);
     const chip = screen.getByRole("button");
-    expect(chip.getAttribute("title")).toBe("Your cloud igni's workspace: /workspace");
-    expect((chip as HTMLButtonElement).disabled).toBe(true);
+    expect(chip.getAttribute("title")).toBe("Your cloud igni's workspace: /workspace — click to lock a different folder");
+    expect((chip as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(chip);
-    expect(onPick).not.toHaveBeenCalled();
+    expect(onPick).toHaveBeenCalledOnce();
   });
 
   it("labels the version chip cloud", () => {

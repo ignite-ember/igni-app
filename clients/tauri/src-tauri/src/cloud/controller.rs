@@ -217,9 +217,11 @@ impl CloudController {
         Ok(())
     }
 
-    /// Whether `cloud` mode applies at launch: the shell then starts the
-    /// account-only backend and never the full one.
-    pub fn starts_in_cloud_mode(&self) -> bool {
+    /// Whether this computer runs the account-only backend and never the
+    /// full one: `cloud` mode, or the cloud side the person chose. Read
+    /// after [`CloudController::launch`], so the first backend is already
+    /// the right one, and on every restart after.
+    pub fn runs_account_only_backend(&self) -> bool {
         !lock(&self.inner.board).full_backend
     }
 

@@ -178,33 +178,25 @@ fn the_bundle_registers_the_igni_url_scheme() {
 }
 
 #[test]
-fn open_path_is_granted_with_a_scope() {
-    // `opener:allow-open-path` carries no scope of its own ("Enables the
-    // open_path command without any pre-configured scope"), so a bare grant
-    // refused every path: `__IGNI_HOST__.openFile` failed with "Not allowed
-    // to open path" and fell back to the in-app preview (R632). The grant
-    // must name the paths it allows.
+fn no_window_reaches_this_computer_s_files_through_a_plugin_directly() {
+    // The folder picker, open-in-app and reveal-in-folder go through the
+    // shell's own commands (src/windows/native_files.rs), which refuse a
+    // window on the cloud side and keep the open to the home folder (the
+    // `$HOME/**` scope the opener grant used to carry, R632). A direct
+    // grant of the plugin commands would let a cloud window past that.
     let cap = json("capabilities/default.json");
     let perms = cap["permissions"].as_array().expect("permissions[] missing");
-    assert!(
-        !perms.iter().any(|p| p.as_str() == Some("opener:allow-open-path")),
-        "opener:allow-open-path is granted without a scope"
-    );
-    let entry = perms
-        .iter()
-        .find(|p| p["identifier"].as_str() == Some("opener:allow-open-path"))
-        .expect("capabilities/default.json must grant opener:allow-open-path");
-    let allowed: Vec<&str> = entry["allow"]
-        .as_array()
-        .expect("opener:allow-open-path needs an allow[] scope")
-        .iter()
-        .filter_map(|e| e["path"].as_str())
-        .collect();
-    assert!(allowed.contains(&"$HOME/**"), "the scope must cover the home folder: {allowed:?}");
-    assert!(
-        !allowed.iter().any(|p| *p == "**" || *p == "/**"),
-        "the scope must not open every path on the disk: {allowed:?}"
-    );
+    let named = |p: &serde_json::Value| p.as_str().or_else(|| p["identifier"].as_str()).unwrap_or_default().to_string();
+    for denied in ["dialog:allow-open", "dialog:default", "opener:allow-open-path", "opener:allow-reveal-item-in-dir", "opener:default"] {
+        assert!(!perms.iter().any(|p| named(p) == denied), "{denied} is granted to the windows");
+    }
+    let shell = read("src/windows/native_files.rs");
+    assert!(shell.contains("refuse_on_cloud(&window)?;"));
+    assert!(shell.contains("inside_home("));
+    let lib = read("src/lib.rs");
+    for command in ["igni_pick_dir", "igni_open_path", "igni_reveal_in_folder"] {
+        assert!(lib.contains(&format!("windows::native_files::{command}")), "{command} is not registered");
+    }
 }
 
 /// The `[[package]]` entry for `name` in Cargo.lock: its version and the

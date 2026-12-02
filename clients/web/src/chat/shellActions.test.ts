@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 
 import type { FolderPick } from "./projectFolderPicker";
@@ -35,6 +36,19 @@ describe("ShellActions.pickProject", () => {
     await actions.pickProject();
     expect(deps.windowModel.openPanel).toHaveBeenCalledWith("dir-picker");
     expect(deps.controller.sessions.attachFolder).not.toHaveBeenCalled();
+  });
+
+  it("on the cloud side opens the in-app picker over the VM's folders, never a dialog", async () => {
+    window.history.replaceState(null, "", "/?side=cloud");
+    try {
+      const { deps, actions } = setup({ kind: "picked", path: "/Users/me/local" });
+      await actions.pickProject();
+      expect(deps.folderPicker.pick).not.toHaveBeenCalled();
+      expect(deps.windowModel.openPanel).toHaveBeenCalledWith("dir-picker");
+      expect(deps.controller.sessions.attachFolder).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
   });
 
   it("does nothing when the person cancelled", async () => {

@@ -914,6 +914,111 @@ describe("attachments", () => {
   });
 });
 
+describe("attachments on the cloud side", () => {
+  // The window's backend is the VM's: a file the person hands over is
+  // copied into the cloud workspace, and one already there is attached
+  // through the mention menu by its path.
+  const onCloud = () => window.history.replaceState(null, "", "/?side=cloud&backend=cloud-0123456789ab");
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  const uploaded = (stub: Stub) =>
+    stub.rpc.mock.calls.filter(
+      ([m, p]) => m === "window_model" && (p as { op?: string }).op === "toast",
+    ).map(([, p]) => (p as { value: unknown }).value);
+
+  function cloudStub() {
+    return stubClient({
+      upload_attachment: (p) => ({ path: `/home/igni/.igni/attachments/s1/${p.filename}`, size: 3 }),
+    });
+  }
+
+  it("a dropped file is uploaded into the cloud workspace, said on its chip and in a toast", async () => {
+    onCloud();
+    let finish: (v: unknown) => void = () => {};
+    const stub = stubClient({ upload_attachment: () => new Promise((r) => (finish = r)) });
+    const { container, windowModel } = mount({}, stub);
+    act(() => {
+      fireEvent.drop(container.querySelector(".composer-zone")!, {
+        dataTransfer: { files: [new File(["x"], "plan.pdf")], types: ["Files"] },
+      });
+    });
+    await waitFor(() => expect(container.querySelector(".composer-chip-attach.uploading")).not.toBeNull());
+    expect(container.querySelector(".composer-chip-attach")!.getAttribute("title")).toBe(
+      "plan.pdf (uploading to your cloud workspace…)",
+    );
+    await act(async () => finish({ path: "/home/igni/.igni/attachments/s1/plan.pdf", size: 1 }));
+    await waitFor(() => expect(windowModel.get("composer").text).toBe("@/home/igni/.igni/attachments/s1/plan.pdf "));
+    await waitFor(() =>
+      expect(uploaded(stub)).toEqual([{ text: "Uploaded to your cloud workspace", kind: "success", body: "plan.pdf" }]),
+    );
+  });
+
+  it("a pasted file is uploaded the same way; pasted text stays text", async () => {
+    onCloud();
+    const stub = cloudStub();
+    const { editor, windowModel } = mount({}, stub);
+    act(() => {
+      fireEvent.paste(editor, { clipboardData: { getData: () => "", files: [new File(["abc"], "shot.png")] } });
+    });
+    await waitFor(() => expect(windowModel.get("composer").text).toBe("@/home/igni/.igni/attachments/s1/shot.png "));
+    expect(stub.rpc).toHaveBeenCalledWith("upload_attachment", { filename: "shot.png", content_base64: btoa("abc") });
+    await waitFor(() => expect(uploaded(stub)).toHaveLength(1));
+
+    let notPrevented = false;
+    act(() => {
+      notPrevented = fireEvent.paste(editor, { clipboardData: { getData: () => "just a word", files: [] } });
+    });
+    expect(notPrevented).toBe(true);
+  });
+
+  it("+ offers an upload from this computer and a file from the workspace", async () => {
+    onCloud();
+    const stub = cloudStub();
+    stub.completeFiles.mockImplementation(async () => ({ matches: ["src/app.ts", "README.md"], total: 2 }));
+    const { container, editor, props } = mount({}, stub);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const click = vi.spyOn(input, "click").mockImplementation(() => {});
+
+    act(() => (container.querySelector(".attach-btn") as HTMLButtonElement).click());
+    expect(click).not.toHaveBeenCalled();
+    const items = () => Array.from(container.querySelectorAll('[role="menuitem"]')) as HTMLButtonElement[];
+    expect(items().map((i) => i.textContent)).toEqual(["Upload from this computer…", "Attach from your workspace…"]);
+    act(() => items()[0].click());
+    expect(click).toHaveBeenCalledOnce();
+    expect(items()).toEqual([]);
+
+    typeInto(editor, "review");
+    act(() => (container.querySelector(".attach-btn") as HTMLButtonElement).click());
+    act(() => items()[1].click());
+    await flush();
+    expect(stub.completeFiles).toHaveBeenLastCalledWith("", 200);
+    const entries = Array.from(container.querySelectorAll(".popup-item")).filter((e) => e.textContent?.includes("src/app.ts"));
+    expect(entries).toHaveLength(1);
+    act(() => fireEvent.mouseDown(entries[0]));
+    act(() => (entries[0] as HTMLElement).click());
+    await flush();
+    press(editor, "Enter");
+    expect(props.actions.onSubmit).toHaveBeenCalledExactlyOnceWith("review @src/app.ts");
+    expect(stub.rpc).not.toHaveBeenCalledWith("upload_attachment", expect.anything());
+  });
+
+  it("on This computer + opens the picker at once and an upload shows no cloud toast", async () => {
+    const stub = cloudStub();
+    const { container, editor } = mount({}, stub);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const click = vi.spyOn(input, "click").mockImplementation(() => {});
+    act(() => (container.querySelector(".attach-btn") as HTMLButtonElement).click());
+    expect(click).toHaveBeenCalledOnce();
+    expect(container.querySelector('[role="menuitem"]')).toBeNull();
+    act(() => {
+      fireEvent.paste(editor, { clipboardData: { getData: () => "", files: [new File(["abc"], "a.txt")] } });
+    });
+    await waitFor(() => expect(stub.rpc).toHaveBeenCalledWith("upload_attachment", expect.anything()));
+    await flush();
+    expect(uploaded(stub)).toEqual([]);
+  });
+});
+
 describe("the bar's menus", () => {
   it("the / button lists tools and runs the one picked", () => {
     const { container, props } = mount();

@@ -39,11 +39,15 @@ export type PageServiceData = Pick<
 export class ShellActions {
   constructor(private readonly deps: ShellActionsDeps) {}
 
-  /** The native dialog when there is one; otherwise the in-app picker. */
+  /** The native dialog when there is one; otherwise the in-app picker.
+   *  On the cloud side the folder is the VM's: always the in-app picker,
+   *  which lists the VM's folders, and never a dialog on this computer. */
   pickProject = async (): Promise<void> => {
-    // A folder on the cloud is the VM's; there is no dialog to open (§5).
-    if (host.onCloud) return;
     const { folderPicker, windowModel, controller } = this.deps;
+    if (host.onCloud) {
+      windowModel.openPanel("dir-picker");
+      return;
+    }
     const pick = await folderPicker.pick(windowModel.get("project_dir"));
     if (pick.kind === "picked") void controller.sessions.attachFolder(pick.path);
     else if (pick.kind === "in-app") windowModel.openPanel("dir-picker");

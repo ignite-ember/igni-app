@@ -38,6 +38,9 @@ pub(crate) enum ShellError {
     AttachedNotOwned,
     /// Restart asked of a backend this app does not own.
     RestartNotOwned,
+    /// Restart or Reinstall asked for on the cloud side, which runs igni
+    /// on the VM and no backend of its own on this computer.
+    OnCloud,
     /// The update policy forbids the request; carries the policy's reason.
     UpdatesOff(String),
     NoUpdatePending,
@@ -85,6 +88,10 @@ impl fmt::Display for ShellError {
             ShellError::RestartNotOwned => f.write_str(
                 "This window is attached to a backend started by another igni client, so it \
                  can't be restarted from here. Close the other client first, then reopen igni.",
+            ),
+            ShellError::OnCloud => f.write_str(
+                "On Cloud, igni runs in your cloud workspace, so there is no backend on this \
+                 computer to restart or reinstall.",
             ),
             ShellError::UpdatesOff(reason) => f.write_str(reason),
             ShellError::NoUpdatePending => f.write_str("no update pending"),
@@ -249,6 +256,15 @@ mod tests {
             ShellError::AttachedNotOwned.to_string(),
             "This window is attached to a backend started by another igni client, so it \
              can't be reinstalled from here. Close the other client first, then reopen igni."
+        );
+    }
+
+    #[test]
+    fn the_cloud_refusal_says_there_is_nothing_here_to_restart() {
+        assert_eq!(
+            ShellError::OnCloud.to_string(),
+            "On Cloud, igni runs in your cloud workspace, so there is no backend on this \
+             computer to restart or reinstall."
         );
     }
 

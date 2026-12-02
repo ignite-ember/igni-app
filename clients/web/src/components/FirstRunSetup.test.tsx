@@ -55,4 +55,12 @@ describe("FirstRunSetup", () => {
     expect(container.textContent).toContain("owner@acme.example");
     expect(container.textContent).toContain("models.registry");
   });
+
+  it("on Cloud never points at this computer's config", () => {
+    const { container } = render(<FirstRunSetup onLogin={() => {}} signedInAs="owner@acme.example" cloud />);
+
+    expect(container.textContent).toContain("owner@acme.example");
+    expect(container.textContent).not.toContain("models.registry");
+    expect(container.textContent).not.toContain("~/.igni");
+  });
 });

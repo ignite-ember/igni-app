@@ -176,6 +176,40 @@ describe("the desktop shell's init script", () => {
     expect(tauri.api.core.invoke.mock.calls.some((c) => c[0] === "igni_menu_shortcut")).toBe(false);
   });
 
+  it("gives a cloud window no local file bridges, and a local window the shell's own commands", () => {
+    const tauri = fakeTauri();
+    (window as { __TAURI__?: unknown }).__TAURI__ = tauri.api;
+    type Bridges = { __IGNI_PICK_DIR__?: (start?: string) => Promise<unknown>; __IGNI_HOST__?: Record<string, ((a: string) => Promise<unknown>) | undefined> };
+    const w = (): Bridges => window as unknown as Bridges;
+    const reset = () => {
+      delete w().__IGNI_PICK_DIR__;
+      delete w().__IGNI_HOST__;
+    };
+    const at = window.location.href;
+    try {
+      reset();
+      window.history.replaceState(null, "", "/index.html?ws=x&side=cloud&backend=cloud-1");
+      runScript();
+      expect(w().__IGNI_PICK_DIR__).toBeUndefined();
+      expect(w().__IGNI_HOST__?.openFile).toBeUndefined();
+      expect(w().__IGNI_HOST__?.revealInFolder).toBeUndefined();
+      expect(typeof w().__IGNI_HOST__?.openUrl).toBe("function");
+      expect(typeof w().__IGNI_HOST__?.notify).toBe("function");
+
+      reset();
+      window.history.replaceState(null, "", "/index.html?ws=x&side=local&backend=local");
+      runScript();
+      void w().__IGNI_PICK_DIR__?.("/home/me");
+      void w().__IGNI_HOST__?.openFile?.("/home/me/a.txt");
+      void w().__IGNI_HOST__?.revealInFolder?.("/home/me/a.txt");
+      const cmds = tauri.api.core.invoke.mock.calls.map((c) => c[0]);
+      expect(cmds).toEqual(expect.arrayContaining(["igni_pick_dir", "igni_open_path", "igni_reveal_in_folder"]));
+      expect(cmds.some((c) => c.startsWith("plugin:dialog") || c.startsWith("plugin:opener|open_path"))).toBe(false);
+    } finally {
+      window.history.replaceState(null, "", at);
+    }
+  });
+
   it("registers at once when the API is already there", () => {
     const tauri = fakeTauri();
     (window as { __TAURI__?: unknown }).__TAURI__ = tauri.api;
