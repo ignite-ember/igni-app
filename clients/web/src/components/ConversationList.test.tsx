@@ -4,8 +4,9 @@
  * message.
  *
  * Contracts worth pinning:
- *   • It is the kit's bare icon button, drawn with the app's own
- *     arrow icon, and it names its target: "Scroll to latest".
+ *   • It is the kit's bare icon button, drawn with the app's stroked
+ *     arrow (ArrowDownIcon, the v1.0.7 artwork), and it names its
+ *     target: "Scroll to latest".
  *   • It shows only when the view has left the bottom, and it goes
  *     back there.
  */
@@ -61,6 +62,19 @@ describe("the scroll-to-latest button", () => {
     expect(button.className).toBe("button button--icon button--sm scroll-to-bottom");
     expect(button.getAttribute("title")).toBe("Scroll to latest");
     expect(button.querySelector("svg")).toBeTruthy();
+  });
+
+  it("draws the stroked arrow, not the catalogue's block arrow", () => {
+    renderList(fakeScroll(false));
+    const svg = screen.getByRole("button", { name: "Scroll to latest" }).querySelector("svg")!;
+    const paths = [...svg.querySelectorAll("path")].map((p) => p.getAttribute("d"));
+    expect(paths).toEqual(["M8 3v9.5M3.8 8.3L8 12.5l4.2-4.2"]);
+    expect(svg.style.fill).toBe("none");
+    expect(svg.style.stroke.toLowerCase()).toBe("currentcolor");
+    expect(svg.style.strokeWidth).toBe("1.8");
+    expect(svg.style.strokeLinecap).toBe("round");
+    expect(svg.style.strokeLinejoin).toBe("round");
+    expect(svg.getAttribute("viewBox")).toBe("0 0 16 16");
   });
 
   it("goes back to the latest message", () => {

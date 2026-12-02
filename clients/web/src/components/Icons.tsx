@@ -145,6 +145,21 @@ export function StopIcon({ size = 12 }: IconProps) {
    for visual weight parity with the team-progress card's
    agent status dot. */
 
+/** Down to the latest: a stroked arrow, the chat's scroll-to-latest. */
+export function ArrowDownIcon({ size = 16 }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      style={{ display: "block", flexShrink: 0, fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" }}
+    >
+      <path d="M8 3v9.5M3.8 8.3L8 12.5l4.2-4.2" />
+    </svg>
+  );
+}
+
 export function CheckIcon({ size = 10 }: IconProps) {
   return (
     <svg
