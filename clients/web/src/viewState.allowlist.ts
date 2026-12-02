@@ -183,8 +183,12 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   "components/chatItems/ToolCardView.tsx": {
     disclosure: ["open"],
   },
+  "components/chatItems/useRetryDraft.ts": {
+    menu: ["retryOpen"],
+    field: ["retryDraft"],
+  },
   "components/chatItems/TranscriptCards.tsx": {
-    disclosure: ["compactOpen", "loopOpen", "rawOpen", "shellOpen", "thinkingOpen"],
+    disclosure: ["compactOpen", "expanded", "shellOpen", "thinkingOpen"],
   },
   "components/chatItems/UserMessage.tsx": {
     menu: ["confirmingDelete"],
