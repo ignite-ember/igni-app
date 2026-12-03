@@ -14,6 +14,7 @@ import type {
   ReasoningStarted,
   RunCompleted,
   RunPaused,
+  RequirementResolved,
   RunStarted,
   ServerMessage,
   ToolStarted,
@@ -45,6 +46,7 @@ export class StreamEventRouter {
     run_paused: (m) => this.onPaused(m),
     // On the run stream, where the safety check's question was raised.
     requirement_details: (m) => this.deps.hitl.addDetails(m),
+    requirement_resolved: (m) => this.onResolved(m),
     status_update: (m) => this.deps.shell.setStatus(m),
     command_result: (m) => this.onCommandResult(m),
     run_started: (m) => this.onRunStarted(m),
@@ -99,6 +101,15 @@ export class StreamEventRouter {
   private onPaused(m: RunPaused): void {
     this.deps.hitl.show(m.requirements);
     this.deps.run.setRunPhase("awaiting_approval");
+  }
+
+  /** One approval was answered without this dialog (a mode change to
+   *  Auto releases the waiting ones): its banner closes, and once none
+   *  is left the run streams on. */
+  private onResolved(m: RequirementResolved): void {
+    const { hitl, run } = this.deps;
+    hitl.resolved(m.requirement_id);
+    if (!hitl.open && run.runPhaseRef.current === "awaiting_approval") run.setRunPhase("streaming");
   }
 
   /** The backend confirmed the run is live. A top-level run starting

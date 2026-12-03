@@ -2,8 +2,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SessionEntry } from "../components/Sidebar";
+import type { ServerMessage } from "../protocol/messages";
 import type { HistoryLoad } from "./historyLoader";
 import type { RunPhase } from "./runPhase";
+import { HitlRequests } from "./hitlRequests";
+import { MirrorEventRouter } from "./mirrorEventRouter";
 import { SessionSwitcher } from "./sessionSwitcher";
 import { ArrayTranscript } from "./transcriptView.test.util";
 
@@ -70,6 +73,72 @@ function setup(
 }
 
 afterEach(() => vi.restoreAllMocks());
+
+const req = (id: string) => ({ requirement_id: id, agent_path: [] }) as never;
+
+/** A switcher over real open approvals, whose backend re-sends one
+ *  ``run_paused`` per waiting run while it answers ``attach_session``
+ *  (igni-core ``replay_waiting_approvals``), through the mirror path. */
+function withReplay(runs: [string, string[]][]) {
+  const hitl = new HitlRequests(() => {});
+  const runPhaseRef = { current: "idle" as RunPhase };
+  const run = {
+    runPhaseRef,
+    setRunPhase: (p: RunPhase) => {
+      runPhaseRef.current = p;
+    },
+    autoAcceptForRunRef: { current: false },
+  };
+  const t = new ArrayTranscript();
+  const mirror = new MirrorEventRouter({
+    client: { clientId: "me" },
+    view: t.view,
+    hitl,
+    run,
+    shell: { setStatus: () => {} },
+    pushRouter: { route: () => {} },
+    sent: { echoed: () => {} },
+  });
+  const client = {
+    sessionId: "",
+    rpc: vi.fn<Rpc>(async (method) => {
+      if (method !== "attach_session") return undefined;
+      for (const [runId, ids] of runs)
+        mirror.route({ type: "run_paused", run_id: runId, requirements: ids.map(req) } as ServerMessage);
+      return { session_id: "s-replayed", project_dir: "/p" };
+    }),
+  };
+  const switcher = new SessionSwitcher({
+    client: client as never,
+    windowModel: fakeWindowModel() as never,
+    view: t.view,
+    historyLoader: { load: vi.fn(async () => ({ items: [], historyMap: [] })) },
+    shell: { setSessions: vi.fn(), refreshStatus: vi.fn(async () => {}), refreshSessions: vi.fn(async () => {}) },
+    hitl,
+    run,
+  });
+  return { hitl, run, client, switcher };
+}
+
+describe("SessionSwitcher attach replay", () => {
+  it("a reopen that replays the pauses of two runs shows both runs' approvals", async () => {
+    const r = withReplay([
+      ["r1", ["a"]],
+      ["r2", ["b", "c"]],
+    ]);
+    await r.switcher.bindOnConnect({ wantedDir: "", arrival: null });
+    expect(r.hitl.open?.map((x) => x.requirement_id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("an attach drops the approvals open before it, then shows only the replayed ones", async () => {
+    const r = withReplay([["r2", ["b"]]]);
+    r.hitl.show([req("stale"), req("b")]);
+    r.client.sessionId = "s-picked";
+    await r.switcher.pick("s-picked");
+    expect(r.hitl.open?.map((x) => x.requirement_id)).toEqual(["b"]);
+  });
+});
+
 
 describe("SessionSwitcher#bindOnConnect", () => {
   it("attaches the folder a New Window was opened onto", async () => {
@@ -253,12 +322,13 @@ describe("SessionSwitcher#pick", () => {
 
   it("keeps the approval of the session it picks", async () => {
     // Picking the session the window is already in is not a switch:
-    // the approval on screen is the one of that session, and the
-    // attach brings the same one back.
-    const s = setup();
-    s.client.sessionId = "s-same";
-    await s.switcher.pick("s-same");
-    expect(s.hitl.clear).not.toHaveBeenCalled();
+    // the attach clears the approvals and brings the same one back.
+    const r = withReplay([["r1", ["a"]]]);
+    r.hitl.show([req("a")]);
+    r.client.sessionId = "s-same";
+    await r.switcher.pick("s-same");
+    expect(r.hitl.open?.map((x) => x.requirement_id)).toEqual(["a"]);
+    expect(r.run.runPhaseRef.current).toBe("awaiting_approval");
   });
 
   it("closes the sidebar on a narrow window, and leaves it on a wide one", async () => {

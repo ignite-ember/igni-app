@@ -166,7 +166,10 @@ export class SessionSwitcher {
     }
   }
 
+  /** Clears the open approvals before the RPC: the backend re-sends
+   *  every pause the attached session waits on, and those merge in. */
   private async attach(args: Record<string, string>): Promise<AttachSessionResult> {
+    this.deps.hitl.clear();
     const res = AttachSessionResult.parse(await this.deps.client.rpc<unknown>("attach_session", args));
     this.deps.windowModel.write("project_dir", res.projectDir);
     return res;
@@ -198,10 +201,11 @@ export class SessionSwitcher {
   /** The backend's default session, attached rather than only named:
    *  an attach is what makes the backend show again every approval the
    *  session is waiting on (a ``run_paused`` right after the answer),
-   *  which a window that was closed and reopened needs. The re-sent
-   *  pause replaces the open approvals (``HitlRequests.show``), so it
-   *  never stacks a second dialog. A backend that cannot attach still
-   *  names its session. */
+   *  which a window that was closed and reopened needs. Every attach
+   *  clears the open approvals first, then each re-sent pause (one per
+   *  waiting run) merges into them (``HitlRequests.show``), so a reopen
+   *  never shows one twice nor drops another run's. A backend that
+   *  cannot attach still names its session. */
   private async defaultSession(): Promise<string> {
     try {
       const attached = (await this.attach({})).sessionId;

@@ -60,6 +60,26 @@ describe("StreamEventRouter", () => {
     expect(s.hitl.open()).toEqual([{ requirement_id: "a", details: "why", details_pending: false }]);
   });
 
+  // A team run: core sent 6 approvals in 5 run_paused within 0.1 s, one
+  // per member that paused; the app showed only the last batch.
+  it("five pauses carrying six approvals leave all six open", () => {
+    const s = setup();
+    const batches = [["a"], ["b"], ["c", "d"], ["e"], ["f"]];
+    batches.forEach((ids, i) =>
+      s.router.route({ type: "run_paused", run_id: `r${i}`, requirements: ids.map(req) } as ServerMessage),
+    );
+    expect(s.hitl.open()?.map((r) => r.requirement_id)).toEqual(["a", "b", "c", "d", "e", "f"]);
+  });
+
+  it("a pause naming an open approval again replaces it, not stacks it", () => {
+    const s = setup();
+    const a1 = { requirement_id: "a", details: "first" } as never;
+    const a2 = { requirement_id: "a", details: "second" } as never;
+    s.router.route({ type: "run_paused", run_id: "r1", requirements: [a1, req("b")] } as ServerMessage);
+    s.router.route({ type: "run_paused", run_id: "r1", requirements: [a2] } as ServerMessage);
+    expect(s.hitl.open()).toEqual([a2, req("b")]);
+  });
+
   it("a run that pauses is waiting for the person, not finalizing", () => {
     // The core ends a paused stream with streaming_done first, then
     // run_paused (runStreamer / igni-core's pause path).
@@ -107,6 +127,21 @@ describe("StreamEventRouter", () => {
     s.router.route({ type: "run_paused", run_id: "r", requirements: [req("a")] } as ServerMessage);
     s.router.route({ type: "streaming_done", run_id: "r" } as ServerMessage);
     expect(s.run.runPhaseRef.current).toBe("awaiting_approval");
+  });
+
+  // A mode change to Auto releases the waiting approvals on the run's
+  // own stream: each requirement_resolved closes its banner.
+  it("a requirement_resolved on the run stream closes that approval", () => {
+    const s = setup();
+    s.router.route({ type: "run_paused", run_id: "r1", requirements: [req("a")] } as ServerMessage);
+    s.router.route({ type: "run_paused", run_id: "r2", requirements: [req("b")] } as ServerMessage);
+    s.router.route({ type: "requirement_resolved", requirement_id: "a" } as ServerMessage);
+    expect(s.hitl.open()).toEqual([req("b")]);
+    expect(s.run.runPhaseRef.current).toBe("awaiting_approval");
+    s.router.route({ type: "requirement_resolved", requirement_id: "b" } as ServerMessage);
+    expect(s.hitl.open()).toBeNull();
+    expect(s.run.runPhaseRef.current).toBe("streaming");
+    expect(s.t.items).toEqual([]);
   });
 
   it("a new top-level run clears the approvals the backend dropped to start it", () => {
@@ -217,6 +252,34 @@ describe("MirrorEventRouter", () => {
     expect(s.t.items[0]).toMatchObject({ text: "theirs" });
     expect(s.t.items[0]).not.toHaveProperty("queued", true);
     expect(s.t.items[1]).toMatchObject({ fromExtension: "x" });
+  });
+
+  // A team run: core sent 6 approvals in 5 run_paused within 0.1 s, one
+  // per member that paused; the app showed only the last batch.
+  it("five pauses another view hears of leave all six open", () => {
+    const s = setup();
+    const batches = [["a"], ["b"], ["c", "d"], ["e"], ["f"]];
+    batches.forEach((ids, i) =>
+      s.router.route({ type: "run_paused", run_id: `r${i}`, requirements: ids.map(req) } as ServerMessage),
+    );
+    expect(s.hitl.open()?.map((r) => r.requirement_id)).toEqual(["a", "b", "c", "d", "e", "f"]);
+  });
+
+  it("a pause it hears of again replaces the open approval, not stacks it", () => {
+    const s = setup();
+    const a1 = { requirement_id: "a", details: "first" } as never;
+    const a2 = { requirement_id: "a", details: "second" } as never;
+    s.router.route({ type: "run_paused", run_id: "r1", requirements: [a1, req("b")] } as ServerMessage);
+    s.router.route({ type: "run_paused", run_id: "r1", requirements: [a2] } as ServerMessage);
+    expect(s.hitl.open()).toEqual([a2, req("b")]);
+  });
+
+  it("a mode change's requirement_resolved closes one of several runs' approvals", () => {
+    const s = setup();
+    s.router.route({ type: "run_paused", run_id: "r1", requirements: [req("a")] } as ServerMessage);
+    s.router.route({ type: "run_paused", run_id: "r2", requirements: [req("b")] } as ServerMessage);
+    s.router.route({ type: "requirement_resolved", requirement_id: "b" } as ServerMessage);
+    expect(s.hitl.open()).toEqual([req("a")]);
   });
 
   it("drops an approval another view answered", () => {
