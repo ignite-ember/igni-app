@@ -565,3 +565,23 @@ fn a_new_pack_with_nobody_signed_in_asks_nobody() {
     let mut board = Switchboard::launch(GroupMode::LocalAndCloud, None, None, false, None);
     assert_eq!(board.pack_landed(), Vec::new());
 }
+
+#[test]
+fn no_gateway_reads_as_unreachable_only_when_igni_server_did_not_answer() {
+    let mut board = Switchboard::launch(GroupMode::Cloud, Some(account("p1")), None, false, None);
+    assert!(matches!(board.dial_gateway(), Err(Unreachable::Gateway(_))), "not asked yet");
+
+    board.discovered(Err(DiscoveryError::Network("connection refused".into())), Instant::now());
+    let why = board.dial_gateway().unwrap_err();
+    assert_eq!(why.token(), "network", "a server that is off is unreachable: {why:?}");
+    assert!(!format!("{why:?}").contains("named a gateway"));
+
+    let no_gateway = CloudDiscovery::parse(r#"{"cloud":"available","mode":"cloud"}"#).unwrap();
+    board.discovered(Ok(no_gateway), Instant::now());
+    assert_eq!(board.dial_gateway(), Err(Unreachable::Gateway("igni server has not named a gateway yet".into())));
+
+    board.discovered(Ok(available("cloud")), Instant::now());
+    assert_eq!(board.dial_gateway().unwrap().host(), "fleet.acme.example");
+    board.discovered(Err(DiscoveryError::Network("dns".into())), Instant::now());
+    assert!(board.dial_gateway().is_ok(), "a known gateway is still dialled while igni server is off");
+}

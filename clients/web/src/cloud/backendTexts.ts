@@ -110,6 +110,10 @@ export function refusalText(reason: string): string {
 /** The unreachable banner's sentence, by cause. */
 export function unreachableText(s: BackendSnapshot): string {
   const retry = s.retryInMs !== null && s.retryInMs > 0 ? ` Retrying in ${Math.ceil(s.retryInMs / 1000)} s…` : " Retrying…";
+  const serverUnreachable = s.cloud === "unknown" && s.cloudReason === "unreachable";
+  if (serverUnreachable && (s.reason === "network" || s.reason === "gateway")) {
+    return `Your server can't be reached.${retry}`;
+  }
   switch (s.reason) {
     case "busy":
       return `Your cloud is busy.${retry}`;

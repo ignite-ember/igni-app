@@ -110,6 +110,23 @@ describe("what the chip and banners say", () => {
     expect(u({ reason: "gateway" })).toBe("Can't reach your cloud igni.");
   });
 
+  it("says the server can't be reached when igni server did not answer, not that it named no gateway", () => {
+    const u = (o: Record<string, unknown>) =>
+      unreachableText(parse({ side: "cloud", state: "cloud_unreachable", cloud: "unknown", cloud_reason: "unreachable", ...o }));
+    const off = u({ reason: "gateway", detail: "igni server has not named a gateway yet" });
+    expect(off).toBe("Your server can't be reached. Retrying…");
+    expect(off).not.toMatch(/named a gateway/);
+    expect(u({ reason: "network", detail: "igni server can't be reached", retry_in_ms: 2000 })).toBe(
+      "Your server can't be reached. Retrying in 2 s…",
+    );
+    // igni server answered without a gateway: that is still what the banner says.
+    const answered = (o: Record<string, unknown>) => unreachableText(parse({ side: "cloud", state: "cloud_unreachable", ...o }));
+    expect(answered({ reason: "gateway", detail: "igni server has not named a gateway yet" })).toBe(
+      "Can't reach your cloud igni: igni server has not named a gateway yet",
+    );
+    expect(u({ reason: "certificate" })).toMatch(/certificate could not be verified/);
+  });
+
   it("names each refusal, and an unknown one plainly", () => {
     expect(refusalText("group_local_only")).toBe("Your organisation runs igni on this computer.");
     expect(refusalText("inactive")).toMatch(/not active/);

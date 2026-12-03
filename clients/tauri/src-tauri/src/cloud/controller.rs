@@ -133,10 +133,7 @@ impl RelayHooks for Hooks {
     fn target(&self) -> Result<(GatewayUrl, Session), DialError> {
         let inner = self.0.upgrade().ok_or_else(|| DialError::Unreachable(Unreachable::Gateway("shutting down".into())))?;
         let session = Session::read(&inner.home).ok_or(DialError::Unauthorized)?;
-        let gateway = lock(&inner.board)
-            .gateway
-            .clone()
-            .ok_or_else(|| DialError::Unreachable(Unreachable::Gateway("igni server has not named a gateway yet".into())))?;
+        let gateway = lock(&inner.board).dial_gateway().map_err(DialError::Unreachable)?;
         Ok((gateway, session))
     }
 
