@@ -51,7 +51,7 @@ function vm() {
     }
     throw new Error(`unexpected rpc ${method}`);
   });
-  return { rpc };
+  return { rpc, onEvent: () => () => {} };
 }
 
 function dock(client: ReturnType<typeof vm>, activePath: string) {

@@ -102,7 +102,7 @@ export function FilesDock({
 
   const empty = project.loading
     ? "Loading the project's files…"
-    : project.paths.length === 0
+    : project.paths.length === 0 && project.folders.length === 0
       ? "No files here yet."
       : "Pick a file from the tree to read it.";
 
@@ -275,6 +275,7 @@ export function FilesDock({
         {prefs.treeOpen && (
           <FileNavigator
             paths={project.paths}
+            folders={project.folders}
             total={project.total}
             loading={project.loading}
             error={project.error}
