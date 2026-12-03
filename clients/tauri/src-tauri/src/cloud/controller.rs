@@ -25,7 +25,7 @@ use super::pages::PageOrigins;
 use super::relay::dial::DialError;
 use super::relay::{Relay, RelayEvent, RelayHooks};
 use super::session::{credentials_fingerprint, Session};
-use super::sign_in::{sign_in_with_retry, SignInFailure};
+use super::sign_in::{sign_in_with_retry, SignInFailure, SignedIn};
 use super::state::{BackendState, CredentialPush, Side, Unreachable};
 use super::switchboard::{Account, BackendSnapshot, Effect, Switchboard, WindowActivity, WindowTarget};
 use crate::backend::{cloud_app_url, BackendConn};
@@ -365,7 +365,8 @@ impl CloudController {
 
     /// **Sign in** on the needs-sign-in banner: the gateway hands igni in
     /// the VM the desktop's session again. The banner clears when igni
-    /// pushes `ready`. A try that did not get through is made again a few
+    /// pushes `ready`; while igni in the VM retries the session itself the
+    /// banner says so, until the VM pushes `ready` or `needs_sign_in`. A try that did not get through is made again a few
     /// times ([`super::sign_in`]), every window told meanwhile; when none
     /// does, the cloud still needs a sign-in and the error says why.
     pub fn cloud_sign_in(&self) -> Result<(), String> {
@@ -385,6 +386,15 @@ impl CloudController {
             },
             sleep,
         );
+        let outcome = outcome.map(|signed_in| {
+            if let SignedIn::VmRetrying(message) = signed_in {
+                super::log::line("cloud", &format!("igni in the VM took the session and retries it: {message}"));
+                self.apply(|board| {
+                    board.sign_in_waiting = board.state == BackendState::CloudNeedsSignIn;
+                    Vec::new()
+                });
+            }
+        });
         outcome.map_err(|failure| {
             match &failure {
                 SignInFailure::Refused(DiscoveryError::Unauthorized) => {

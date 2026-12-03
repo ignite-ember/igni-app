@@ -248,6 +248,7 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   },
   "components/GroupIndicator.tsx": {
     data: ["policy"],
+    pending: ["failures"],
   },
   "components/HitlDialog.tsx": {
     field: ["index", "decisions"],

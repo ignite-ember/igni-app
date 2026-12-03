@@ -1,10 +1,11 @@
 //! The needs-sign-in banner's **Sign in**, tried again while the gateway
 //! or the VM is not there yet: the gateway's `POST /v1/sign-in` that did
 //! not get through (a network error, a timeout, 408, 429, 5xx — the VM
-//! still waking, the gateway restarting) or that igni in the VM answered
-//! `unreachable` (it could not reach igni server) is tried again a few
-//! times with a growing wait. A refusal (401, 403, 404, 409, or igni
-//! server refusing the session) is never tried again.
+//! still waking, the gateway restarting) is tried again a few times with
+//! a growing wait. igni in the VM answering `unreachable` took the session
+//! and tries igni server again on its own clock: the app stops posting and
+//! follows the VM's credential pushes. A refusal (401, 403, 404, 409, or
+//! igni server refusing the session) is never tried again.
 
 use std::time::Duration;
 
@@ -24,6 +25,15 @@ pub(crate) struct SignInRetry {
     pub attempt: u32,
     pub attempts: u32,
     pub retry_in_ms: u64,
+}
+
+/// What a sign-in that went through left the VM doing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum SignedIn {
+    /// igni in the VM holds a credential (or says so later).
+    Taken,
+    /// igni in the VM took the session and tries igni server again itself.
+    VmRetrying(String),
 }
 
 /// Why a sign-in did not go through.
@@ -58,14 +68,14 @@ pub(crate) fn sign_in_with_retry(
     mut attempt: impl FnMut() -> Result<SignInAnswer, DiscoveryError>,
     mut waiting: impl FnMut(Option<SignInRetry>),
     sleep: impl Fn(Duration),
-) -> Result<(), SignInFailure> {
+) -> Result<SignedIn, SignInFailure> {
     let mut tries = 0;
     let outcome = loop {
         tries += 1;
         let last = match attempt() {
-            Ok(SignInAnswer::Unreachable(message)) => format!("Your cloud igni can't reach igni server ({message})."),
+            Ok(SignInAnswer::Unreachable(message)) => break Ok(SignedIn::VmRetrying(message)),
             Ok(SignInAnswer::Refused(message)) => break Err(SignInFailure::Refused(DiscoveryError::SignInRefused(message))),
-            Ok(SignInAnswer::Taken) => break Ok(()),
+            Ok(SignInAnswer::Taken) => break Ok(SignedIn::Taken),
             Err(e) if transient(&e) => e.to_string(),
             Err(e) => break Err(SignInFailure::Refused(e)),
         };
@@ -87,7 +97,7 @@ mod tests {
 
     use super::*;
 
-    fn run(answers: Vec<Result<SignInAnswer, DiscoveryError>>) -> (Result<(), SignInFailure>, usize, Vec<Option<SignInRetry>>, Vec<Duration>) {
+    fn run(answers: Vec<Result<SignInAnswer, DiscoveryError>>) -> (Result<SignedIn, SignInFailure>, usize, Vec<Option<SignInRetry>>, Vec<Duration>) {
         let answers = RefCell::new(answers.into_iter());
         let calls = RefCell::new(0);
         let told = RefCell::new(Vec::new());
@@ -106,7 +116,7 @@ mod tests {
     #[test]
     fn a_sign_in_that_goes_through_at_once_waits_for_nothing() {
         let (outcome, calls, told, slept) = run(vec![Ok(SignInAnswer::Taken)]);
-        assert_eq!((outcome, calls), (Ok(()), 1));
+        assert_eq!((outcome, calls), (Ok(SignedIn::Taken), 1));
         assert!(told.is_empty() && slept.is_empty());
     }
 
@@ -115,10 +125,10 @@ mod tests {
         let (outcome, calls, told, slept) = run(vec![
             Err(DiscoveryError::Status(502)),
             Err(DiscoveryError::Network("timed out".into())),
-            Ok(SignInAnswer::Unreachable("igni server answered 503".into())),
+            Err(DiscoveryError::Status(504)),
             Ok(SignInAnswer::Taken),
         ]);
-        assert_eq!((outcome, calls), (Ok(()), 4));
+        assert_eq!((outcome, calls), (Ok(SignedIn::Taken), 4));
         assert_eq!(slept, vec![Duration::from_secs(1), Duration::from_secs(3), Duration::from_secs(9)]);
         assert_eq!(
             told,
@@ -147,6 +157,18 @@ mod tests {
             "Couldn't sign your cloud igni in after 4 tries. Can't reach igni server (Connection Failed). Press Sign in to try again."
         );
         assert_eq!(told.last(), Some(&None), "the windows stop saying it is being tried again");
+    }
+
+    #[test]
+    fn a_vm_that_took_the_session_and_retries_itself_is_not_posted_again() {
+        let (outcome, calls, told, slept) = run(vec![
+            Err(DiscoveryError::Status(502)),
+            Ok(SignInAnswer::Unreachable("igni server answered 503; trying again in 5 s".into())),
+        ]);
+        assert_eq!(calls, 2, "the VM's own retry clock is left alone");
+        assert_eq!(outcome, Ok(SignedIn::VmRetrying("igni server answered 503; trying again in 5 s".into())));
+        assert_eq!(slept, vec![Duration::from_secs(1)]);
+        assert_eq!(told.last(), Some(&None));
     }
 
     #[test]

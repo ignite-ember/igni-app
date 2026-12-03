@@ -81,6 +81,8 @@ export class BackendSnapshot {
     readonly cloudReason: string = "",
     /** The needs-sign-in banner's sign-in, while the shell tries it again. */
     readonly signInRetry: SignInRetry | null = null,
+    /** igni in the VM took the session and keeps trying igni server itself. */
+    readonly signInWaiting: boolean = false,
   ) {}
 
   static parse(raw: unknown): BackendSnapshot | null {
@@ -107,6 +109,7 @@ export class BackendSnapshot {
       p.string("group_name"),
       p.string("cloud_reason"),
       BackendSnapshot.signInRetryFrom(p.plainObject("sign_in_retry")),
+      p.flag("sign_in_waiting"),
     );
   }
 

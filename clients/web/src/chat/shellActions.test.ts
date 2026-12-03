@@ -72,6 +72,22 @@ describe("ShellActions", () => {
     ]);
   });
 
+  it("starts a new chat in place of the page that is open", () => {
+    const { deps, actions } = setup();
+    actions.newChat();
+    expect(deps.navigator.closePages).toHaveBeenCalledTimes(1);
+    expect(deps.controller.commands.run.mock.calls).toEqual([["/clear", false]]);
+  });
+
+  it("starts a new chat in a folder in place of the page that is open", () => {
+    const { deps, actions } = setup();
+    actions.newChatIn("/work/app");
+    expect(deps.navigator.closePages).toHaveBeenCalledTimes(1);
+    expect(deps.controller.sessions.attachFolder).toHaveBeenCalledWith("/work/app");
+    actions.newChatIn("");
+    expect(deps.controller.commands.run.mock.calls).toEqual([["/clear", false]]);
+  });
+
   it("compacts the open chat from the chat, not from a page over it", () => {
     const { deps, actions } = setup();
     actions.compact();

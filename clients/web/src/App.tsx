@@ -221,9 +221,7 @@ export default function App() {
         activeKind={page?.kind}
         onOpenPage={navigator.openPage}
         onNewChat={actions.newChat}
-        onNewChatInFolder={(folder) =>
-          folder ? actions.attachFolder(folder) : actions.newChat()
-        }
+        onNewChatInFolder={actions.newChatIn}
         onPickSession={actions.pickSession}
         onCompact={actions.compact}
         busy={run.processing}

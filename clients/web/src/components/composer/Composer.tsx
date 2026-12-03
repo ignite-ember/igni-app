@@ -18,6 +18,8 @@ export interface ComposerProps {
   ref?: Ref<ComposerHandle>;
   client: IgniClient;
   connected: boolean;
+  /** Typing stays open while not connected (the cloud reconnecting); sending waits. */
+  editable?: boolean;
   /** The current turn's phase: Stop replaces Send while it is processing. */
   runPhase: RunPhase;
   /** The backend says the session has a run going: Stop replaces Send
@@ -52,6 +54,7 @@ export function Composer({
   ref,
   client,
   connected,
+  editable = connected,
   runPhase,
   sessionActive = false,
   catalog,
@@ -98,12 +101,19 @@ export function Composer({
         <EditableInput
           ref={editorRef}
           value={draft.text}
-          disabled={!connected}
+          disabled={!connected && !editable}
           className={ui.className}
           placeholder={connected ? ui.placeholder(brandName) : DISCONNECTED_PLACEHOLDER}
           codePillLabel={(id) => registry.label(id)}
           onValueChange={(value, caret) => controller.changeValue(value, caret)}
-          onKeyDown={(e) => keymap.handle(e)}
+          onKeyDown={(e) => {
+            // Nothing is sent before the socket is back: the draft stays.
+            if (!connected && e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              return;
+            }
+            keymap.handle(e);
+          }}
           onPaste={(e) => paste.handle(e)}
           controls={completion.menu ? COMPLETION_LIST_ID : undefined}
           activeDescendant={
