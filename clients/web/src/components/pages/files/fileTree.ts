@@ -52,10 +52,21 @@ export function subsequence(haystack: string, needle: string): boolean {
   return i === need.length;
 }
 
-/** The immediate children of ``dir`` — folders first, then files. */
-export function browse(paths: readonly string[], dir: string): FileEntry[] {
+/** The immediate children of ``dir`` — folders first, then files.
+ *  ``folders`` are the ones no file lives in (``complete_files``'s
+ *  ``directories``), which the paths alone cannot name. */
+export function browse(
+  paths: readonly string[],
+  dir: string,
+  folders: readonly string[] = [],
+): FileEntry[] {
   const prefix = dir ? `${dir}/` : "";
   const dirs = new Set<string>();
+  for (const folder of folders) {
+    if (prefix && !folder.startsWith(prefix)) continue;
+    const rest = folder.slice(prefix.length);
+    if (rest) dirs.add(rest.split("/", 1)[0]);
+  }
   const files: FileEntry[] = [];
   for (const path of paths) {
     if (prefix && !path.startsWith(prefix)) continue;
@@ -75,10 +86,14 @@ export function browse(paths: readonly string[], dir: string): FileEntry[] {
 }
 
 /** Whether ``dir`` is a real folder in the project. */
-export function dirExists(paths: readonly string[], dir: string): boolean {
+export function dirExists(
+  paths: readonly string[],
+  dir: string,
+  folders: readonly string[] = [],
+): boolean {
   if (!dir) return true;
   const prefix = `${dir}/`;
-  return paths.some((p) => p.startsWith(prefix));
+  return paths.some((p) => p.startsWith(prefix)) || folders.some((f) => f === dir || f.startsWith(prefix));
 }
 
 /** Files anywhere whose path subsequence-matches ``term``, best first:
@@ -127,9 +142,10 @@ export function entriesFor(
   paths: readonly string[],
   raw: string,
   limit: number,
+  folders: readonly string[] = [],
 ): { rows: FileEntry[]; capped: boolean } {
   const q = readQuery(raw);
   if (q.mode === "find") return findFiles(paths, q.term, limit);
-  const rows = browse(paths, q.dir).filter((e) => subsequence(e.name, q.term));
+  const rows = browse(paths, q.dir, folders).filter((e) => subsequence(e.name, q.term));
   return { rows: rows.slice(0, limit), capped: rows.length > limit };
 }

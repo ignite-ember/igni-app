@@ -201,6 +201,7 @@ function NavigatorSample() {
     <div style={{ height: 260, display: "flex", flexDirection: "column" }}>
       <FileNavigator
         paths={PROJECT_FILES}
+        folders={[]}
         total={PROJECT_FILES.length}
         loading={false}
         error=""

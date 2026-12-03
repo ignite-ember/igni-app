@@ -112,3 +112,31 @@ describe("entriesFor", () => {
     expect(rows.map((r) => r.path)).toContain("app/api/routes.py");
   });
 });
+
+describe("folders no file lives in", () => {
+  const FOLDERS = ["made", "app/empty", "app/empty/deeper"];
+
+  it("browse lists a just-made folder beside the ones files name", () => {
+    expect(browse(PATHS, "", FOLDERS).map((r) => `${r.kind}:${r.name}`)).toContain("dir:made");
+    expect(browse(PATHS, "app", FOLDERS).map((r) => `${r.kind}:${r.name}`)).toContain("dir:empty");
+    expect(browse(PATHS, "app/empty", FOLDERS).map((r) => `${r.kind}:${r.name}`)).toEqual([
+      "dir:deeper",
+    ]);
+  });
+
+  it("a folder named by both a file and the folder list is one row", () => {
+    const rows = browse(PATHS, "", ["app"]).filter((r) => r.name === "app");
+    expect(rows).toHaveLength(1);
+  });
+
+  it("an empty folder exists, and browsing into it is not a dead end", () => {
+    expect(dirExists(PATHS, "made", FOLDERS)).toBe(true);
+    expect(dirExists(PATHS, "app/empty/deeper", FOLDERS)).toBe(true);
+    expect(dirExists(PATHS, "nowhere", FOLDERS)).toBe(false);
+  });
+
+  it("entriesFor browses folders but a find term still finds only files", () => {
+    expect(entriesFor(PATHS, "", 100, FOLDERS).rows.some((r) => r.path === "made")).toBe(true);
+    expect(entriesFor(PATHS, "made", 100, FOLDERS).rows).toEqual([]);
+  });
+});

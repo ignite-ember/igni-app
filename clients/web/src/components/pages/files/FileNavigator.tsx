@@ -27,6 +27,7 @@ function fileGlyph(name: string) {
 
 export function FileNavigator({
   paths,
+  folders,
   total,
   loading,
   error,
@@ -37,6 +38,8 @@ export function FileNavigator({
   inputRef,
 }: {
   paths: string[];
+  /** Folders with no file in them, which ``paths`` cannot name. */
+  folders: string[];
   total: number;
   loading: boolean;
   error: string;
@@ -48,7 +51,10 @@ export function FileNavigator({
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
   const dir = readQuery(value).dir;
-  const { rows, capped } = useMemo(() => entriesFor(paths, value, ROW_LIMIT), [paths, value]);
+  const { rows, capped } = useMemo(
+    () => entriesFor(paths, value, ROW_LIMIT, folders),
+    [paths, value, folders],
+  );
   const cut = capped || total > paths.length;
 
   const openEntry = (entry: FileEntry) => {

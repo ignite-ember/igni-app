@@ -16,7 +16,7 @@ import * as path from "node:path";
 import { FilesDock } from "./FilesDock";
 
 vi.mock("./pages/files/useProjectFiles", () => ({
-  useProjectFiles: () => ({ paths: [], total: 0, loading: false, error: "", reload: vi.fn() }),
+  useProjectFiles: () => ({ paths: [], folders: [], total: 0, loading: false, error: "", reload: vi.fn() }),
 }));
 vi.mock("./pages/files/useFileContents", () => ({
   useFileContents: () => ({
