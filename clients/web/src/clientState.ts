@@ -352,6 +352,10 @@ export class WindowModel {
    *  or an answer older than that is about a value already replaced. */
   private revs = new Map<WindowField, number>();
   private pending = new Map<WindowField, Pending>();
+  /** A draft typed while the backend could not be told (the socket
+   *  closed), with the session it belongs to. The backend's copy is
+   *  older: a hydrate on reconnect keeps this one and sends it. */
+  private unsentDraft: { value: Composer; session: string } | null = null;
   private view: WindowState;
   private hydrated = false;
   /** Fields the backend has nothing lasting for — the view's defaults
@@ -444,6 +448,7 @@ export class WindowModel {
   /** Read the whole model, once the connection is up. A window that
    *  cannot (no backend model) keeps the empty one and works locally. */
   async hydrate(): Promise<void> {
+    let resend: Composer | null = null;
     try {
       const answer = await this.client.rpc<{
         state: Partial<WindowState>;
@@ -459,6 +464,13 @@ export class WindowModel {
         kind: this.viewKind,
       });
       this.confirmed = { ...this.confirmed, ...(answer?.state ?? {}) };
+      const unsent = this.unsentDraft;
+      if (unsent && unsent.session === this.confirmed.session) {
+        this.confirmed.composer = unsent.value;
+        resend = unsent.value;
+      } else {
+        this.unsentDraft = null;
+      }
       this.confirmed.workspace = { ...emptyWorkspace(), ...(this.confirmed.workspace ?? {}) };
       if (this.confirmed.session) this.workspaces.set(this.confirmed.session, this.confirmed.workspace);
       this.unsetFields = answer?.unset ?? [];
@@ -470,6 +482,10 @@ export class WindowModel {
     } finally {
       this.hydrated = true;
       this.recompute();
+    }
+    // The draft typed while unreachable reaches the backend now.
+    if (resend && !this.pending.has("composer")) {
+      this.write("composer", resend, { force: true });
     }
   }
 
@@ -483,6 +499,7 @@ export class WindowModel {
     // is that session's, and already kept for it here.
     const left =
       change.field === "workspace" && own && Number(change.token.split("#").pop()) < this.sessionSeq;
+    if (fresh && !own && change.field === "composer") this.unsentDraft = null;
     if (fresh && !left) {
       this.confirmed = { ...this.confirmed, [change.field]: change.value };
       if (change.field === "workspace" && this.confirmed.session) {
@@ -677,6 +694,7 @@ export class WindowModel {
   private confirmedAt(field: WindowField, entry: Pending, rev: number): void {
     if (this.pending.get(field) !== entry) return;
     this.pending.delete(field);
+    if (field === "composer") this.unsentDraft = null;
     if (rev > (this.revs.get(field) ?? -1)) {
       this.confirmed = { ...this.confirmed, [field]: entry.value };
       this.revs.set(field, rev);
@@ -690,6 +708,9 @@ export class WindowModel {
     if (!isRefusal(error)) {
       // Not refused — unreachable. Keep what the person did.
       this.confirmed = { ...this.confirmed, [field]: entry.value };
+      if (field === "composer") {
+        this.unsentDraft = { value: entry.value as Composer, session: this.confirmed.session };
+      }
     }
     this.bump(field);
     this.recompute();

@@ -511,6 +511,61 @@ describe("WindowModel — the session and its draft", () => {
   });
 });
 
+describe("WindowModel — a draft typed while the backend is unreachable", () => {
+  it("survives the reconnect's hydrate and is sent to the backend", async () => {
+    vi.useFakeTimers();
+    const backend = new FakeBackend();
+    backend.state = { session: "s-1", composer: { text: "", mode: "chat", attachments: [] } };
+    const model = new WindowModel(backend.client(), "w-1", 250);
+    await model.hydrate();
+    // The socket closes; the person keeps typing.
+    backend.unreachable = true;
+    model.write("composer", { text: "typed offline", mode: "chat", attachments: [] }, { debounce: true });
+    vi.advanceTimersByTime(250);
+    await settle();
+    expect(model.get("composer").text).toBe("typed offline");
+    // igni is back: the window reloads the backend's (stale, empty) draft.
+    backend.unreachable = false;
+    await model.hydrate();
+    expect(model.get("composer").text).toBe("typed offline");
+    const resent = backend.writes().filter((w) => w.args.field === "composer").at(-1);
+    expect(resent?.args.value).toEqual({ text: "typed offline", mode: "chat" });
+    await settle();
+    // Confirmed: a later reload takes the backend's word again.
+    backend.state = { session: "s-1", composer: { text: "from elsewhere", mode: "chat", attachments: [] } };
+    await model.hydrate();
+    expect(model.get("composer").text).toBe("from elsewhere");
+  });
+
+  it("a draft the backend already took is replaced by the backend's on reload", async () => {
+    const backend = new FakeBackend();
+    backend.state = { session: "s-1" };
+    const model = new WindowModel(backend.client(), "w-1");
+    await model.hydrate();
+    model.write("composer", { text: "sent fine", mode: "chat", attachments: [] });
+    await settle();
+    backend.state = { session: "s-1", composer: { text: "newer", mode: "chat", attachments: [] } };
+    await model.hydrate();
+    expect(model.get("composer").text).toBe("newer");
+  });
+
+  it("an unsent draft of another session is not put on the one restored", async () => {
+    const backend = new FakeBackend();
+    backend.state = { session: "s-1" };
+    const model = new WindowModel(backend.client(), "w-1");
+    await model.hydrate();
+    backend.unreachable = true;
+    model.write("composer", { text: "for s-1", mode: "chat", attachments: [] });
+    await settle();
+    backend.unreachable = false;
+    backend.state = { session: "s-2", composer: { text: "s-2's", mode: "chat", attachments: [] } };
+    const before = backend.writes().length;
+    await model.hydrate();
+    expect(model.get("composer").text).toBe("s-2's");
+    expect(backend.writes()).toHaveLength(before);
+  });
+});
+
 describe("WindowModel — two tabs of one window (F5, CHAT-027)", () => {
   // Every tab of one browser profile keeps the same id in localStorage,
   // so two tabs are two views of one window model, each writing to it.
