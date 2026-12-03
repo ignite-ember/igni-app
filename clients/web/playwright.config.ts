@@ -37,6 +37,8 @@ export default defineConfig({
   reporter: [
     [process.env.CI ? "github" : "list"],
     ["./e2e/reporters/skips.ts"],
+    // CI's shards each write one, and the `Web E2E` job merges them.
+    ...(process.env.IGNI_E2E_BLOB === "1" ? [["blob"] as ["blob"]] : []),
   ],
   timeout: 20_000 * TIMEOUT_FACTOR,
   // A missing baseline must never write itself. Playwright's default

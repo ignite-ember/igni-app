@@ -7,6 +7,9 @@
 # away from the same outcome.
 coverage/
 playwright-report/
+# CI's sharded E2E: each shard's blob report, and the merge's inputs.
+blob-report/
+all-blob-reports/
 
 # Screenshot output. `app-shots.spec.ts` writes a picture of every main
 # screen for review, and `landing-shot*.spec.ts` writes product shots;
