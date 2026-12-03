@@ -266,6 +266,16 @@ impl Switchboard {
         }
     }
 
+    /// The gateway the relay dials, or why there is none: igni server not
+    /// answering reads as unreachable, not as a gateway it never named.
+    pub fn dial_gateway(&self) -> Result<GatewayUrl, Unreachable> {
+        match (&self.gateway, self.unknown_why) {
+            (Some(gateway), _) => Ok(gateway.clone()),
+            (None, Some(UNREACHABLE)) => Err(Unreachable::Network("igni server can't be reached".into())),
+            (None, _) => Err(Unreachable::Gateway("igni server has not named a gateway yet".into())),
+        }
+    }
+
     // ── Inputs ────────────────────────────────────────────────────
 
     /// The person (or the shell, for them) chose a side, already checked
