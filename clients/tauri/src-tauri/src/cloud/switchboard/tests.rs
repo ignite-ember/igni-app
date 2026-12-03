@@ -521,3 +521,17 @@ fn an_unknown_cloud_says_why_when_the_board_knows() {
     board.credentials(Some(account("p2")), None);
     assert_eq!(board.snapshot().cloud_reason, None, "a new account is being asked about");
 }
+
+#[test]
+fn a_new_pack_asks_igni_server_again_and_changes_nothing_else() {
+    let mut board = on_cloud();
+    let before = board.snapshot();
+    assert_eq!(board.pack_landed(), vec![F::RecheckDiscovery]);
+    assert_eq!(board.snapshot(), before, "the answer decides; the pack alone moves nothing");
+}
+
+#[test]
+fn a_new_pack_with_nobody_signed_in_asks_nobody() {
+    let mut board = Switchboard::launch(GroupMode::LocalAndCloud, None, None, false, None);
+    assert_eq!(board.pack_landed(), Vec::new());
+}

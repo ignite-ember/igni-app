@@ -17,7 +17,7 @@ use serde_json::Value;
 
 use super::account;
 use super::choice::ChoiceStore;
-use super::discovery::{DiscoveryClient, DiscoveryError, EventsOwner};
+use super::discovery::{DiscoveryClient, DiscoveryError, EventsOwner, TaggedDiscovery};
 use super::gateway::GatewayUrl;
 use super::log;
 use super::net::CloudHttp;
@@ -46,6 +46,8 @@ const PACK_EVERY: Duration = Duration::from_secs(5);
 const ACTIVITY_EVERY: Duration = Duration::from_secs(10);
 /// How long a launch waits for igni server before deciding the side.
 const LAUNCH_DISCOVERY_WAIT: Duration = Duration::from_secs(5);
+/// The least time between two discoveries a regained focus asks for.
+const FOCUS_DEBOUNCE: Duration = Duration::from_secs(10);
 
 /// What the controller needs of the app around it.
 pub(crate) trait ShellPort: Send + Sync + 'static {
@@ -86,6 +88,9 @@ struct Inner {
     /// The last discovery failed in a way a retry may fix (offline, a
     /// server error).
     discovery_failed: std::sync::atomic::AtomicBool,
+    /// The last `/v1/me/cloud` answer, for the server and account it came
+    /// from, so the next ask is a 304 when nothing changed.
+    held: Mutex<Option<(String, TaggedDiscovery)>>,
 }
 
 /// Managed in `setup`; cheap to clone.
@@ -103,6 +108,13 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 #[cfg_attr(test, allow(dead_code))]
 fn discovery_due(since_last: Duration, last_failed: bool) -> bool {
     since_last >= if last_failed { DISCOVERY_RETRY } else { DISCOVERY_EVERY }
+}
+
+/// Whether the window just came to the front long enough after the last
+/// discovery to ask igni server again.
+#[cfg_attr(test, allow(dead_code))]
+fn focus_regained(was_focused: bool, focused: bool, since_last: Duration) -> bool {
+    !was_focused && focused && since_last >= FOCUS_DEBOUNCE
 }
 
 /// Whether a discovery error is one a later retry may clear.
@@ -183,6 +195,7 @@ impl CloudController {
                 launched: std::sync::atomic::AtomicBool::new(false),
                 load_settings,
                 discovery_failed: std::sync::atomic::AtomicBool::new(false),
+                held: Mutex::new(None),
             }),
         }
     }
@@ -448,6 +461,7 @@ impl CloudController {
             let mut last_pack = Instant::now();
             let mut last_discovery = Instant::now();
             let mut last_activity = Instant::now();
+            let mut was_focused = me.inner.shell.focused();
             loop {
                 std::thread::sleep(WATCH_EVERY);
                 let now_fp = credentials_fingerprint(&me.inner.home);
@@ -459,7 +473,10 @@ impl CloudController {
                     last_pack = Instant::now();
                     me.recheck_pack((me.inner.load_settings)());
                 }
-                if discovery_due(last_discovery.elapsed(), me.discovery_failed()) && me.inner.shell.focused() {
+                let focused = me.inner.shell.focused();
+                let regained = focus_regained(was_focused, focused, last_discovery.elapsed());
+                was_focused = focused;
+                if regained || (discovery_due(last_discovery.elapsed(), me.discovery_failed()) && focused) {
                     last_discovery = Instant::now();
                     me.recheck_discovery();
                 }
@@ -483,16 +500,17 @@ impl CloudController {
         self.apply(|board| board.credentials(account, remembered));
     }
 
-    /// The settings read again: the verified pack's mode, and igni
-    /// server's address.
+    /// The settings read again: the verified pack's mode, which pack it
+    /// is, and igni server's address.
     pub fn recheck_pack(&self, settings: CloudSettings) {
         let mode = settings.pack_mode;
-        let (changed, server_changed) = {
+        let (changed, server_changed, landed) = {
             let mut current = lock(&self.inner.settings);
             let changed = current.pack_mode != mode;
             let server_changed = current.api_url != settings.api_url;
+            let landed = settings.pack_id.is_some() && current.pack_id != settings.pack_id;
             *current = settings;
-            (changed, server_changed)
+            (changed, server_changed, landed)
         };
         if server_changed {
             log::line("cloud", "igni server's address changed; asking it about the cloud");
@@ -501,6 +519,10 @@ impl CloudController {
         if changed {
             log::line("cloud", format!("the group's mode is now {}", mode.as_str()));
             self.apply(|board| board.pack_mode(mode, Instant::now()));
+        }
+        if landed && !server_changed {
+            log::line("cloud", "a new group pack landed; asking igni server about the cloud");
+            self.apply(|board| board.pack_landed());
         }
     }
 
@@ -572,7 +594,12 @@ impl CloudController {
         let Some(api_url) = lock(&self.inner.settings).api_url.clone() else {
             return (Err(DiscoveryError::NoServer), None);
         };
-        let answer = DiscoveryClient::new(&api_url).cloud(&session);
+        let scope = format!("{api_url}|{}", session.account_key());
+        let held = lock(&self.inner.held).clone().filter(|(of, _)| *of == scope).map(|(_, tagged)| tagged);
+        let answer = DiscoveryClient::new(&api_url).cloud_since(&session, held.as_ref()).map(|tagged| {
+            *lock(&self.inner.held) = Some((scope, tagged.clone()));
+            tagged.discovery
+        });
         let vm = answer
             .as_ref()
             .ok()

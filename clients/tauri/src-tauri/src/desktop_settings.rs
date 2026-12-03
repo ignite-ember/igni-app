@@ -171,6 +171,8 @@ pub(crate) struct CloudSettings {
     /// `fleet.gateway_url` from the managed file only: a pin the user
     /// could write would pin nothing.
     pub gateway_pin: Option<String>,
+    /// Which verified pack this is (its JWS signature); `None` without one.
+    pub pack_id: Option<String>,
 }
 
 impl CloudSettings {
@@ -188,8 +190,15 @@ impl CloudSettings {
             api_url: api_url_in(managed, user),
             pack_mode: GroupMode::from_pack(policy.as_ref().and_then(|p| p.mode.as_deref())),
             gateway_pin: managed.and_then(fleet_gateway_pin_in),
+            pack_id: policy.as_ref().and(home).and_then(pack_id_in),
         }
     }
+}
+
+/// The signature of the pack under `home/.igni`, which tells one pack from the next.
+fn pack_id_in(home: &std::path::Path) -> Option<String> {
+    let compact = std::fs::read_to_string(home.join(".igni/group-policy/pack.jws")).ok()?;
+    compact.trim().rsplit('.').next().filter(|s| !s.is_empty()).map(str::to_string)
 }
 
 /// `fleet.gateway_url` in a managed file's text, YAML or JSON.
@@ -357,6 +366,20 @@ mod tests {
         assert_eq!(settings.pack_mode, GroupMode::LocalAndCloud);
         assert_eq!(settings.api_url.as_deref(), Some("https://igni.example.invalid"));
         assert_eq!(settings.gateway_pin.as_deref(), Some("https://p.example"));
+        assert_eq!(settings.pack_id, None, "a pack that does not verify is no pack to tell apart");
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn a_pack_is_told_apart_by_its_signature() {
+        let home = std::env::temp_dir().join(format!("igni-pack-id-{}", std::process::id()));
+        let dir = home.join(".igni/group-policy");
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(pack_id_in(&home), None);
+        std::fs::write(dir.join("pack.jws"), "aGVhZA.Ym9keQ.c2lnLTE\n").unwrap();
+        assert_eq!(pack_id_in(&home).as_deref(), Some("c2lnLTE"));
+        std::fs::write(dir.join("pack.jws"), "aGVhZA.Ym9keQ.").unwrap();
+        assert_eq!(pack_id_in(&home), None);
         let _ = std::fs::remove_dir_all(&home);
     }
 

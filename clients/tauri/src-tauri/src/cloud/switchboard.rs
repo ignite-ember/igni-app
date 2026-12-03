@@ -389,6 +389,15 @@ impl Switchboard {
         self.mode_changed(mode, now)
     }
 
+    /// A new verified pack landed: the group or its mode changed, so igni
+    /// server is asked again what that means for the cloud.
+    pub fn pack_landed(&mut self) -> Vec<Effect> {
+        if self.account.is_none() {
+            return Vec::new();
+        }
+        vec![Effect::RecheckDiscovery]
+    }
+
     /// `credentials.json` changed: `account` is who is signed in now, and
     /// `remembered` that account's last side.
     pub fn credentials(&mut self, account: Option<Account>, remembered: Option<Side>) -> Vec<Effect> {

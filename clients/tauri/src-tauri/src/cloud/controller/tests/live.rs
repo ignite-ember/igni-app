@@ -303,7 +303,7 @@ async fn a_real_igni_runs_a_chat_turn_through_the_relay_and_the_local_backend_ke
         ("GET /v1/me/cloud ", 200, discovery_body(&gateway, "local_and_cloud", "local")),
         ("PUT /v1/me/cloud/events-owner ", 200, discovery_body(&gateway, "local_and_cloud", "cloud")),
     ]);
-    let settings = CloudSettings { api_url: Some(server.url()), pack_mode: GroupMode::LocalAndCloud, gateway_pin: None };
+    let settings = CloudSettings { api_url: Some(server.url()), pack_mode: GroupMode::LocalAndCloud, gateway_pin: None, pack_id: None };
     let shell = Arc::new(FakeShell::default());
     let controller = CloudController::new(home.clone(), home.join("state"), settings, shell.clone(), true);
     controller.start_with(CloudHttp::direct()).await.unwrap();
@@ -571,7 +571,7 @@ async fn a_cloud_extension_page_its_host_model_and_its_service_token_work_throug
     let vm = start_backend_with("vm15", &vm_home, &[launcher.to_str().unwrap()], &[("IGNI_DEV_EXTENSIONS", "1")]);
     *vm_slot.lock().unwrap() = Some((vm.port, vm.token.clone()));
 
-    let settings = CloudSettings { api_url: Some(server.url()), pack_mode: GroupMode::LocalAndCloud, gateway_pin: None };
+    let settings = CloudSettings { api_url: Some(server.url()), pack_mode: GroupMode::LocalAndCloud, gateway_pin: None, pack_id: None };
     let shell = Arc::new(FakeShell::default());
     let controller = CloudController::new(desktop_home.clone(), desktop_home.join("state"), settings, shell.clone(), true);
     controller.start_with(CloudHttp::direct()).await.unwrap();
