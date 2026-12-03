@@ -65,7 +65,7 @@ impl Uv {
     /// company CA works once IT has installed that CA, and the
     /// environment's `HTTPS_PROXY`/`NO_PROXY`. ureq follows redirects by
     /// default; GitHub release URLs redirect once to a signed S3 URL.
-    fn download(url: &str) -> Result<Vec<u8>, String> {
+    pub(super) fn download(url: &str) -> Result<Vec<u8>, String> {
         let host = tauri::Url::parse(url)
             .ok()
             .and_then(|u| u.host_str().map(str::to_string))
@@ -80,12 +80,12 @@ impl Uv {
             .call()
             .map_err(|e| CauseChain::new(&e, CauseChain::DOWNLOAD).to_string())?;
         if resp.status() < 200 || resp.status() >= 300 {
-            return Err(format!("uv download returned HTTP {} from {url}", resp.status()));
+            return Err(format!("download returned HTTP {} from {url}", resp.status()));
         }
         let mut bytes = Vec::new();
         resp.into_reader()
             .read_to_end(&mut bytes)
-            .map_err(|e| format!("read uv body: {e}"))?;
+            .map_err(|e| format!("read the download from {url}: {e}"))?;
         Ok(bytes)
     }
 

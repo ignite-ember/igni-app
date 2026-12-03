@@ -70,6 +70,11 @@ impl ManagedRuntime {
         ManagedRuntime { root }
     }
 
+    /// The cache directory everything managed lives under.
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
     pub fn venv_python(&self) -> PathBuf {
         let rel = if cfg!(target_os = "windows") {
             "Scripts/python.exe"
@@ -97,8 +102,8 @@ impl ManagedRuntime {
         Uv::in_dir(&self.root)
     }
 
-    /// Wipe igni's cache — uv, the venv, the install marker and the decision
-    /// model — so the next bootstrap rebuilds them. Wired to the "Reinstall
+    /// Wipe igni's cache — uv, the venv, the install marker, workflows' Node
+    /// and the decision model — so the next bootstrap rebuilds them. Wired to the "Reinstall
     /// Backend (Clean)" menu item. uv's own package cache and the CPython it
     /// installed live in uv's directories, shared with whatever else uses
     /// uv, so they stay and the rebuild reuses them rather than downloading
@@ -118,6 +123,7 @@ impl ManagedRuntime {
             self.uv().path().to_path_buf(),
             self.venv_dir(),
             self.hf_home(),
+            self.root.join(super::node::NODE_DIR),
             self.model_stamp(),
             marker.path().to_path_buf(),
             self.root.join(super::marker::LEGACY_FILE_NAME),
@@ -500,6 +506,7 @@ mod tests {
         fs::write(rt.uv().path(), b"").unwrap();
         fs::create_dir_all(rt.venv_dir().join("bin")).unwrap();
         fs::create_dir_all(rt.hf_home().join("hub")).unwrap();
+        fs::create_dir_all(rt.root.join(super::super::node::NODE_DIR).join("node-v1-x").join("bin")).unwrap();
         fs::write(rt.marker().path(), b"{}").unwrap();
         rt.reset().unwrap();
         assert!(!rt.root.exists(), "an emptied cache directory is removed");

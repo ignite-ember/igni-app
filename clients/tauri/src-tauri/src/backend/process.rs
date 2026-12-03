@@ -73,16 +73,7 @@ impl BackendProcess {
         let version = BackendVersionInfo::from(&install);
 
         progress("Starting the igni backend…");
-        let mut cmd = runtime::host_command(&install.python);
-        cmd.args(["-m", "igni_core.backend"])
-            .args(kind.args(project_dir))
-            .env("IGNI_PARENT_PID", std::process::id().to_string())
-        .stdout(Stdio::piped())
-        // Captured so a backend that dies during startup can say why.
-        .stderr(Stdio::piped());
-        for (k, v) in &install.env {
-            cmd.env(k, v);
-        }
+        let cmd = Self::command(&install, kind, project_dir, Self::workflow_node(kind));
         // A pipe only for an igni-core that reads one; an older one would
         // mint its own token and no window could connect.
         let handoff = TokenHandoff::for_core_version(install.actual_cli_version.as_deref());
@@ -110,6 +101,41 @@ impl BackendProcess {
             port,
             version,
         })
+    }
+
+    /// `IGNI_NODE` for the pinned Node.js a full backend runs workflows
+    /// with, its fetch started in the background if it is not here yet.
+    /// The cloud's account-only backend runs no workflows.
+    fn workflow_node(kind: BackendKind) -> Option<(String, String)> {
+        if kind != BackendKind::Full {
+            return None;
+        }
+        let node = runtime::ManagedNode::locate()?;
+        node.fetch_in_background();
+        node.backend_env(crate::update_policy::UpdatePolicy::load().air_gapped())
+    }
+
+    /// The backend's command line and environment.
+    fn command(
+        install: &runtime::BackendInstall,
+        kind: BackendKind,
+        project_dir: &str,
+        node_env: Option<(String, String)>,
+    ) -> Command {
+        let mut cmd = runtime::host_command(&install.python);
+        cmd.args(["-m", "igni_core.backend"])
+            .args(kind.args(project_dir))
+            .env("IGNI_PARENT_PID", std::process::id().to_string())
+            .stdout(Stdio::piped())
+            // Captured so a backend that dies during startup can say why.
+            .stderr(Stdio::piped());
+        for (k, v) in &install.env {
+            cmd.env(k, v);
+        }
+        if let Some((k, v)) = node_env {
+            cmd.env(k, v);
+        }
+        cmd
     }
 
     /// Start `cmd` with `token` handed over as `handoff` says: on a pipe,
@@ -240,6 +266,39 @@ mod tests {
         let account = BackendKind::AccountOnly.args("/p");
         assert_eq!(account, vec!["--account-only", "--ws-port", "0"]);
         assert!(!account.iter().any(|a| a == "--project-dir" || a == "/p"));
+    }
+
+    fn envs(cmd: &Command) -> Vec<(String, String)> {
+        cmd.get_envs()
+            .filter_map(|(k, v)| Some((k.to_string_lossy().into_owned(), v?.to_string_lossy().into_owned())))
+            .collect()
+    }
+
+    #[test]
+    fn the_backend_is_started_with_the_node_workflows_run_on() {
+        let root = std::env::temp_dir().join(format!("igni_backend_node_{}", std::process::id()));
+        let node = runtime::ManagedNode::in_dir(&root).expect("this platform has a pinned Node.js");
+        let install = runtime::BackendInstall {
+            python: "/venv/bin/python".into(),
+            env: vec![("HF_HOME".into(), "/hf".into())],
+            actual_cli_version: None,
+            expected_cli_version: "0".into(),
+            source: runtime::BackendSource::ManagedVenv,
+        };
+
+        let cmd = BackendProcess::command(&install, BackendKind::Full, "/p", node.backend_env(false));
+
+        let set = envs(&cmd);
+        let binary = node.binary().to_string_lossy().into_owned();
+        assert!(set.contains(&("IGNI_NODE".into(), binary)), "{set:?}");
+        assert!(set.contains(&("HF_HOME".into(), "/hf".into())), "{set:?}");
+        let without = envs(&BackendProcess::command(&install, BackendKind::Full, "/p", None));
+        assert!(!without.iter().any(|(k, _)| k == "IGNI_NODE"), "{without:?}");
+    }
+
+    #[test]
+    fn the_account_only_backend_gets_no_node() {
+        assert_eq!(BackendProcess::workflow_node(BackendKind::AccountOnly), None);
     }
 
     // Real child processes: the thing under test is whether a signal is
