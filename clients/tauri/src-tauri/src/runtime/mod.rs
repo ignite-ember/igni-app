@@ -19,6 +19,7 @@ mod interpreter;
 mod managed;
 mod marker;
 mod model_prefetch;
+mod node;
 mod provisioned;
 mod uv;
 
@@ -31,6 +32,7 @@ pub(crate) use host_env::host_command;
 pub(crate) use interpreter::{is_executable, probe_cli_version};
 pub(crate) use managed::ManagedRuntime;
 pub(crate) use model_prefetch::ModelPrefetch;
+pub(crate) use node::ManagedNode;
 pub(crate) use provisioned::ProvisionedRuntime;
 
 const PYTHON_VERSION: &str = "3.12";
