@@ -141,7 +141,7 @@ jobs:
   # merged report holds every listed test, and keeps the name that
   # anything depending on this check already uses. Change SHARDS and
   # the matrix together.
-  web-e2e-shard:
+  web-e2e:
     name: Web E2E (shard ${{ matrix.shard }}/10)
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.64.1-noble
@@ -256,13 +256,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # The shards, as one check under the job's old name. It goes red when
+  # The shards, as one check under the job's old name (the shards keep
+  # the old job key, `web-e2e`: visualBaselineEnvironment.test.ts reads
+  # that job to check the browser runs in the pinned container). It goes red when
   # any shard did, and also when the merged report does not hold every
   # test `playwright test --list` names — a shard that died before its
   # report, or a split that dropped a test, cannot pass as green.
-  web-e2e:
+  web-e2e-report:
     name: Web E2E
-    needs: web-e2e-shard
+    needs: web-e2e
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     defaults:
@@ -351,7 +353,7 @@ jobs:
 
       - name: Every shard passed
         env:
-          SHARDS_RESULT: ${{ needs.web-e2e-shard.result }}
+          SHARDS_RESULT: ${{ needs.web-e2e.result }}
         run: |
           echo "shards: $SHARDS_RESULT"
           test "$SHARDS_RESULT" = "success"
