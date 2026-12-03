@@ -226,7 +226,10 @@ jobs:
       #
       # IGNI_E2E_BLOB=1 adds Playwright's blob reporter (playwright.config.ts)
       # beside the usual ones, for `Web E2E` to merge.
+      # Shards take 3-9 minutes; a test that never ends fails here, not
+      # at the job's 45.
       - name: E2E tests
+        timeout-minutes: 20
         env:
           IGNI_E2E_STRICT: "1"
           IGNI_E2E_BLOB: "1"
@@ -622,13 +625,25 @@ jobs:
           path: igni-core
           persist-credentials: false
 
+      # A slow or stuck mirror ate the job's 40 minutes here (the v1.0.16
+      # release run): each apt call is bounded and retried, and the step
+      # fails in minutes instead.
       - name: Install Linux WebKitGTK deps and a virtual display
+        timeout-minutes: 15
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev libssl-dev libgtk-3-dev \
-            libayatana-appindicator3-dev librsvg2-dev \
-            xvfb dbus-x11 lsof
+          APT=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
+          for attempt in 1 2 3; do
+            if sudo timeout 180 apt-get "${APT[@]}" update &&
+              sudo timeout 420 apt-get "${APT[@]}" install -y \
+                libwebkit2gtk-4.1-dev libssl-dev libgtk-3-dev \
+                libayatana-appindicator3-dev librsvg2-dev \
+                xvfb dbus-x11 lsof; then
+              exit 0
+            fi
+            echo "::warning::apt attempt $attempt failed"
+            sleep 10
+          done
+          exit 1
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
