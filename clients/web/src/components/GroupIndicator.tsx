@@ -50,15 +50,29 @@ export function classify(policy: GroupPolicy | null): GroupBadge {
   };
 }
 
-/** The group this person is in, polled, as a badge the account row shows. */
-export function useGroupBadge(client: Pick<IgniClient, "rpc">): GroupBadge {
+/** How soon a group policy that could not be asked for is asked again. */
+export const GROUP_RETRY_MS = 3_000;
+
+/** How often the group policy is asked for once it is known. */
+export const GROUP_POLL_MS = 60_000;
+
+/**
+ * The group this person is in, polled, as a badge the account row shows.
+ *
+ * A call that fails (the socket not open yet, a reconnect) keeps what
+ * was known and asks again soon; `refreshKey` changing asks at once
+ * (the backend's status arriving, the group's pack applied).
+ */
+export function useGroupBadge(client: Pick<IgniClient, "rpc">, refreshKey = ""): GroupBadge {
   const [policy, setPolicy] = useState<GroupPolicy | null>(null);
+  const [failures, setFailures] = useState(0);
 
   const refresh = useCallback(async () => {
     try {
       setPolicy(await client.rpc<GroupPolicy>("get_group_policy"));
+      setFailures(0);
     } catch {
-      setPolicy(null);
+      setFailures((n) => n + 1);
     }
   }, [client]);
 
@@ -67,9 +81,15 @@ export function useGroupBadge(client: Pick<IgniClient, "rpc">): GroupBadge {
     // The pack is revalidated when a dialogue starts and on a
     // five-minute timer, so a slow poll; nothing here changes second to
     // second.
-    const interval = setInterval(() => void refresh(), 60_000);
+    const interval = setInterval(() => void refresh(), GROUP_POLL_MS);
     return () => clearInterval(interval);
-  }, [refresh]);
+  }, [refresh, refreshKey]);
+
+  useEffect(() => {
+    if (failures === 0) return;
+    const timer = setTimeout(() => void refresh(), GROUP_RETRY_MS);
+    return () => clearTimeout(timer);
+  }, [failures, refresh]);
 
   return classify(policy);
 }

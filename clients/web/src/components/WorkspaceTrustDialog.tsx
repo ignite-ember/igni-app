@@ -10,6 +10,7 @@
 
 import { useEffect, useState } from "react";
 
+import { ClickShield } from "../lib/clickShield";
 import type { IgniClient } from "../protocol/client";
 import type { TrustAnswer, WorkspaceTrustStatus } from "../workspaceTrust/model";
 import { Button } from "./page/Button";
@@ -41,6 +42,8 @@ export function WorkspaceTrustDialog({
     setError(null);
     try {
       await client.rpc("set_workspace_trust", { decision });
+      // A second press on the button must not reach what lies beneath it.
+      ClickShield.raise();
       onClose();
     } catch (e) {
       setBusy(false);

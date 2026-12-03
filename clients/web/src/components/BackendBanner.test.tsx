@@ -71,6 +71,18 @@ describe("BackendBanner", () => {
     }
   });
 
+  it("follows igni in the VM retrying the session itself, with nothing to press, until it says otherwise", () => {
+    const { rerender } = render(
+      <BackendBanner backend={snap({ side: "cloud", state: "cloud_needs_sign_in", sign_in_waiting: true })} actions={actions()} />,
+    );
+    expect(screen.getByRole("status").textContent).toBe(
+      "Your cloud igni is signing in. It keeps trying igni server on its own…",
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    rerender(<BackendBanner backend={snap({ side: "cloud", state: "cloud_needs_sign_in" })} actions={actions()} />);
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
+  });
+
   it("shows why a sign-in gave up beside the Sign in it brings back", async () => {
     const a = actions();
     a.signIn = vi.fn(async () => {

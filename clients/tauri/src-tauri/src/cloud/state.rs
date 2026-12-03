@@ -142,7 +142,9 @@ impl BackendState {
             (S::Dialing | S::Waking | S::CloudReady { .. } | S::CloudNeedsSignIn, E::Credential(CredentialPush::Ready)) => {
                 S::CloudReady { credential_unreachable: false }
             }
-            (S::Dialing | S::Waking | S::CloudReady { .. } | S::CloudNeedsSignIn, E::Credential(CredentialPush::Unreachable)) => {
+            // A VM without a credential retrying a sign-in still needs one.
+            (S::CloudNeedsSignIn, E::Credential(CredentialPush::Unreachable)) => S::CloudNeedsSignIn,
+            (S::Dialing | S::Waking | S::CloudReady { .. }, E::Credential(CredentialPush::Unreachable)) => {
                 S::CloudReady { credential_unreachable: true }
             }
             (_, E::Credential(_)) => self.clone(),
@@ -159,6 +161,11 @@ impl BackendState {
             (S::CloudUnreachable(_) | S::Refused(_), E::Retry) => S::Dialing,
             (_, E::Retry) => self.clone(),
         }
+    }
+
+    /// Whether the cloud is being dialled or woken.
+    pub fn connecting(&self) -> bool {
+        matches!(self, BackendState::Dialing | BackendState::Waking)
     }
 
     /// The token the webview keys on.
@@ -226,6 +233,7 @@ mod tests {
             (S::CloudNeedsSignIn, E::Credential(CredentialPush::Ready), ready.clone()),
             (ready.clone(), E::Credential(CredentialPush::Unreachable), warned.clone()),
             (warned.clone(), E::Credential(CredentialPush::Ready), ready.clone()),
+            (S::CloudNeedsSignIn, E::Credential(CredentialPush::Unreachable), S::CloudNeedsSignIn),
             (ready.clone(), E::Credential(CredentialPush::NeedsReissue), ready.clone()),
             (S::Dialing, E::Unauthorized, S::NeedsDesktopSignIn),
             (ready.clone(), E::Unauthorized, S::NeedsDesktopSignIn),

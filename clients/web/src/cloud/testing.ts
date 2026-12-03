@@ -24,6 +24,7 @@ export function shellSnapshot(overrides: Record<string, unknown> = {}): Record<s
     vm: null,
     group_name: "Engineering",
     retry_in_ms: null,
+    sign_in_waiting: false,
     ...overrides,
   };
 }

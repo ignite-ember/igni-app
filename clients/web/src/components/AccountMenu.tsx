@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { authPhaseOf, type AuthPhase } from "../chat/useShellStatus";
+import { useBackendState } from "../cloud/useBackendState";
 import { nameFromEmail } from "../lib/displayName";
 import { host } from "../lib/host";
 import type { IgniClient } from "../protocol/client";
@@ -62,9 +63,13 @@ export function AccountMenu({
   // group read as one control, not two stacked rows. The address keeps
   // to the menu. When no group is known at all (the chip used without
   // one), the address stands in.
+  // On the cloud, a VM that could not apply the group's pack still
+  // belongs to the group igni server named (`/v1/me/cloud`).
+  const backend = useBackendState();
+  const namedGroup = backend?.side === "cloud" ? backend.groupName : "";
   const subtitle = group
     ? group.label === "none"
-      ? "No group"
+      ? namedGroup || "No group"
       : group.label
     : status?.cloud_email || "";
 
