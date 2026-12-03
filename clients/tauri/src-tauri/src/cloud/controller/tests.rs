@@ -459,3 +459,59 @@ fn discovery_is_due_every_five_minutes_or_30_s_after_a_failure() {
 }
 
 mod live;
+
+/// A controller on the cloud whose gateway's `POST /v1/sign-in` answers `script`.
+async fn signing_in(name: &str, script: Vec<(u16, String)>) -> (World, FakeHttp) {
+    let w = world(name, GroupMode::LocalAndCloud, Some(Side::Cloud)).await;
+    let c = w.controller.clone();
+    blocking(move || c.launch()).await;
+    let gateway = FakeHttp::start(script);
+    lock(&w.controller.inner.board).gateway = Some(GatewayUrl::parse(&gateway.url(), true).unwrap());
+    (w, gateway)
+}
+
+const TAKEN: &str = r#"{"producer":"person:p1","node":"n1","how":"warm","credential":{"state":"ready","message":""}}"#;
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sign_in_the_gateway_did_not_get_through_is_tried_again_and_every_window_is_told() {
+    let (w, gateway) = signing_in(
+        "signin-retry",
+        vec![
+            (502, r#"{"error":"sign_in_failed"}"#.into()),
+            (503, r#"{"error":"busy"}"#.into()),
+            (200, TAKEN.into()),
+        ],
+    )
+    .await;
+    let before = w.shell.snapshots.lock().unwrap().len();
+    let c = w.controller.clone();
+    let slept = Arc::new(StdMutex::new(Vec::new()));
+    let s = Arc::clone(&slept);
+    blocking(move || c.cloud_sign_in_with(move |d| s.lock().unwrap().push(d))).await.unwrap();
+    assert_eq!(gateway.requests().iter().filter(|r| r.starts_with("POST /v1/sign-in ")).count(), 3);
+    assert_eq!(*slept.lock().unwrap(), vec![Duration::from_secs(1), Duration::from_secs(3)]);
+    let told: Vec<_> = w.shell.snapshots.lock().unwrap()[before..].iter().map(|s| s.sign_in_retry.map(|r| r.attempt)).collect();
+    assert_eq!(told, vec![Some(2), Some(3), None], "each wait, then that it is over");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sign_in_that_never_gets_through_leaves_the_cloud_needing_one_with_a_reason() {
+    let (w, gateway) = signing_in("signin-gaveup", vec![(504, String::new()); 4]).await;
+    lock(&w.controller.inner.board).state = BackendState::CloudReady { credential_unreachable: true };
+    let c = w.controller.clone();
+    let err = blocking(move || c.cloud_sign_in_with(|_| {})).await.unwrap_err();
+    assert_eq!(err, "Couldn't sign your cloud igni in after 4 tries. igni server answered 504. Press Sign in to try again.");
+    assert_eq!(gateway.requests().len(), 4);
+    let last = w.shell.last();
+    assert_eq!((last.state, last.sign_in_retry), ("cloud_needs_sign_in", None), "the banner's Sign in is back");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_refused_sign_in_is_not_tried_again() {
+    let (w, gateway) = signing_in("signin-refused", vec![(403, r#"{"reason":"group_local_only"}"#.into()), (200, TAKEN.into())]).await;
+    let c = w.controller.clone();
+    let err = blocking(move || c.cloud_sign_in_with(|_| panic!("a refusal waits for nothing"))).await.unwrap_err();
+    assert_eq!(err, "igni server refused the cloud: group_local_only.");
+    assert_eq!(gateway.requests().len(), 1);
+    assert_eq!(w.shell.last().sign_in_retry, None);
+}

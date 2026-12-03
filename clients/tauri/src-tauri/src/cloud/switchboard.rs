@@ -18,6 +18,7 @@ use super::mode::{CloudAvailability, GroupMode, SidePolicy};
 use super::relay::close::{Upstream, CLOSE_GOING_AWAY, CLOSE_RESTART, GROUP_LOCAL_ONLY};
 use super::relay::dial::DialError;
 use super::relay::RelayEvent;
+use super::sign_in::SignInRetry;
 use super::state::{BackendState, CredentialPush, Event, LocalActivity, Side};
 
 /// How long a move to the cloud the organisation asked for waits for a
@@ -117,6 +118,8 @@ pub(crate) struct BackendSnapshot {
     pub vm: Option<VmStatus>,
     pub group_name: Option<String>,
     pub retry_in_ms: Option<u64>,
+    /// A sign-in being tried again (the needs-sign-in banner's).
+    pub sign_in_retry: Option<SignInRetry>,
 }
 
 /// The board.
@@ -141,6 +144,8 @@ pub(crate) struct Switchboard {
     /// Why the availability is unknown, when the board knows
     /// (`no_session`, `no_server`, `unreachable`); sent as `cloud_reason`.
     pub unknown_why: Option<&'static str>,
+    /// The needs-sign-in banner's sign-in, while it is tried again.
+    pub sign_in_retry: Option<SignInRetry>,
     allow_insecure: bool,
     gateway_pin: Option<String>,
 }
@@ -175,6 +180,7 @@ impl Switchboard {
             want_cloud: !cloud_mode && remembered_side == Side::Cloud,
             cloud_move_since: None,
             unknown_why,
+            sign_in_retry: None,
             allow_insecure,
             gateway_pin,
         }
@@ -245,6 +251,7 @@ impl Switchboard {
             vm: self.vm.clone(),
             group_name: self.group_name.clone(),
             retry_in_ms: None,
+            sign_in_retry: self.sign_in_retry,
         }
     }
 

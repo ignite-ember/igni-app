@@ -37,6 +37,18 @@ describe("BackendSnapshot.parse", () => {
     expect(s.groupName).toBe("Engineering");
   });
 
+  it("reads a sign-in being tried again, and none when the shell sent none or half of one", () => {
+    expect(parse({ sign_in_retry: { attempt: 3, attempts: 4, retry_in_ms: 3000 } }).signInRetry).toEqual({
+      attempt: 3,
+      attempts: 4,
+      retryInMs: 3000,
+    });
+    expect(parse().signInRetry).toBeNull();
+    expect(parse({ sign_in_retry: null }).signInRetry).toBeNull();
+    expect(parse({ sign_in_retry: { attempt: 2 } }).signInRetry).toBeNull();
+    expect(parse({ sign_in_retry: "soon" }).signInRetry).toBeNull();
+  });
+
   it("reads what an older or odd shell sends as the safe fallback", () => {
     const s = BackendSnapshot.parse({ state: "melting", side: "elsewhere", notice: { kind: "unknown" } })!;
     expect(s.side).toBe("local");

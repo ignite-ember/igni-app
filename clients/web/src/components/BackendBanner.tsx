@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 
 import type { BackendSnapshot } from "../cloud/backendState";
-import { noticeText, refusalText, unreachableText } from "../cloud/backendTexts";
+import { noticeText, refusalText, signInRetryText, unreachableText } from "../cloud/backendTexts";
 import { host } from "../lib/host";
 import { SeverityIcon } from "./Icons";
 import { Button } from "./page/Button";
@@ -61,7 +61,9 @@ export function BackendBanner({
   );
 
   let body: { tone: "warn" | "bad" | "info"; text: string; buttons: ReactNode } | null = null;
-  if (backend.side === "cloud" && backend.state === "cloud_needs_sign_in") {
+  if (backend.side === "cloud" && backend.signInRetry) {
+    body = { tone: "info", text: signInRetryText(backend.signInRetry), buttons: null };
+  } else if (backend.side === "cloud" && backend.state === "cloud_needs_sign_in") {
     body = {
       tone: "warn",
       text: "Your cloud igni needs you to sign in again.",
