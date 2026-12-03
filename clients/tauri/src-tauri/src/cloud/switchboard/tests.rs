@@ -475,9 +475,12 @@ fn the_snapshot_names_the_group_and_the_vm() {
     assert_eq!(snap.group_name.as_deref(), Some("Eng"));
     assert_eq!(snap.vm.unwrap().state, "running");
     let json = serde_json::to_value(board.snapshot()).unwrap();
-    for key in ["side", "state", "reason", "mode", "cloud", "switch_visible", "chip_visible", "can_use_local", "backend_key", "local_activity", "notice", "retry_in_ms"] {
+    for key in ["side", "state", "reason", "mode", "cloud", "switch_visible", "chip_visible", "can_use_local", "backend_key", "local_activity", "notice", "retry_in_ms", "sign_in_retry"] {
         assert!(json.get(key).is_some(), "{key} missing from {json}");
     }
+    assert_eq!(json["sign_in_retry"], serde_json::Value::Null);
+    board.sign_in_retry = Some(crate::cloud::sign_in::SignInRetry { attempt: 2, attempts: 4, retry_in_ms: 1000 });
+    assert_eq!(serde_json::to_value(board.snapshot()).unwrap()["sign_in_retry"], serde_json::json!({"attempt": 2, "attempts": 4, "retry_in_ms": 1000}));
     assert_eq!(json["side"], "cloud");
     assert_eq!(json["mode"], "local_and_cloud");
 }

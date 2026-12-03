@@ -55,6 +55,40 @@ describe("BackendBanner", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/group_local_only/);
   });
 
+  it("says a sign-in is being tried again, whatever the cloud's state meanwhile, and offers nothing to press", () => {
+    for (const state of ["cloud_needs_sign_in", "cloud_ready"]) {
+      render(
+        <BackendBanner
+          backend={snap({ side: "cloud", state, sign_in_retry: { attempt: 2, attempts: 4, retry_in_ms: 1000 } })}
+          actions={actions()}
+        />,
+      );
+      expect(screen.getByRole("status").textContent).toBe(
+        "Signing in to your cloud igni didn't go through. Trying again (2 of 4)…",
+      );
+      expect(screen.queryByRole("button")).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("shows why a sign-in gave up beside the Sign in it brings back", async () => {
+    const a = actions();
+    a.signIn = vi.fn(async () => {
+      throw new Error("Couldn't sign your cloud igni in after 4 tries. igni server answered 504. Press Sign in to try again.");
+    });
+    const { rerender } = render(<BackendBanner backend={snap({ side: "cloud", state: "cloud_needs_sign_in" })} actions={a} />);
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    rerender(
+      <BackendBanner
+        backend={snap({ side: "cloud", state: "cloud_needs_sign_in", sign_in_retry: { attempt: 4, attempts: 4, retry_in_ms: 9000 } })}
+        actions={a}
+      />,
+    );
+    rerender(<BackendBanner backend={snap({ side: "cloud", state: "cloud_needs_sign_in" })} actions={a} />);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/after 4 tries.*Press Sign in/);
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
+  });
+
   it("offers Retry and Use this computer when the cloud is unreachable", async () => {
     const a = actions();
     render(<BackendBanner backend={snap({ side: "cloud", state: "cloud_unreachable", reason: "network" })} actions={a} />);

@@ -4,7 +4,7 @@
  */
 
 import { countOf } from "../lib/plural";
-import type { BackendNotice, BackendSnapshot } from "./backendState";
+import type { BackendNotice, BackendSnapshot, SignInRetry } from "./backendState";
 
 /** The chip in the status line: the active side, and the cloud's state. */
 export function chipLabel(s: BackendSnapshot): string {
@@ -146,4 +146,9 @@ export function noticeText(n: BackendNotice): string {
 export function badgeText(s: BackendSnapshot): string {
   const waiting = s.localActivity.runs + s.localActivity.approvals;
   return waiting > 0 ? `${waiting} waiting on this computer` : "";
+}
+
+/** The banner while the shell tries a sign-in that did not go through again. */
+export function signInRetryText(retry: SignInRetry): string {
+  return `Signing in to your cloud igni didn't go through. Trying again (${retry.attempt} of ${retry.attempts})…`;
 }

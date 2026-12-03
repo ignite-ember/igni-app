@@ -21,6 +21,7 @@ pub(crate) mod pages;
 pub(crate) mod relay;
 pub(crate) mod session;
 pub(crate) mod shell;
+pub(crate) mod sign_in;
 pub(crate) mod state;
 pub(crate) mod switchboard;
 

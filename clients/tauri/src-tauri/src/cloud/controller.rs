@@ -25,7 +25,8 @@ use super::pages::PageOrigins;
 use super::relay::dial::DialError;
 use super::relay::{Relay, RelayEvent, RelayHooks};
 use super::session::{credentials_fingerprint, Session};
-use super::state::{BackendState, Side, Unreachable};
+use super::sign_in::{sign_in_with_retry, SignInFailure};
+use super::state::{BackendState, CredentialPush, Side, Unreachable};
 use super::switchboard::{Account, BackendSnapshot, Effect, Switchboard, WindowActivity, WindowTarget};
 use crate::backend::{cloud_app_url, BackendConn};
 use crate::desktop_settings::CloudSettings;
@@ -351,16 +352,35 @@ impl CloudController {
 
     /// **Sign in** on the needs-sign-in banner: the gateway hands igni in
     /// the VM the desktop's session again. The banner clears when igni
-    /// pushes `ready`.
+    /// pushes `ready`. A try that did not get through is made again a few
+    /// times ([`super::sign_in`]), every window told meanwhile; when none
+    /// does, the cloud still needs a sign-in and the error says why.
     pub fn cloud_sign_in(&self) -> Result<(), String> {
+        self.cloud_sign_in_with(std::thread::sleep)
+    }
+
+    pub(crate) fn cloud_sign_in_with(&self, sleep: impl Fn(Duration)) -> Result<(), String> {
         let session = Session::read(&self.inner.home).ok_or_else(|| DiscoveryError::NoSession.to_string())?;
         let gateway = lock(&self.inner.board).gateway.clone().ok_or("igni server has not named your cloud's gateway yet.")?;
-        DiscoveryClient::vm_sign_in(&gateway, &session).map_err(|e| match e {
-            DiscoveryError::Unauthorized => {
-                self.apply(|board| board.relay(RelayEvent::DialFailed { error: DialError::Unauthorized, retry_in: Duration::ZERO }));
-                e.to_string()
+        let outcome = sign_in_with_retry(
+            || DiscoveryClient::vm_sign_in(&gateway, &session),
+            |retry| {
+                self.apply(|board| {
+                    board.sign_in_retry = retry;
+                    Vec::new()
+                })
+            },
+            sleep,
+        );
+        outcome.map_err(|failure| {
+            match &failure {
+                SignInFailure::Refused(DiscoveryError::Unauthorized) => {
+                    self.apply(|board| board.relay(RelayEvent::DialFailed { error: DialError::Unauthorized, retry_in: Duration::ZERO }))
+                }
+                SignInFailure::GaveUp { .. } => self.apply(|board| board.relay(RelayEvent::Credential(CredentialPush::NeedsSignIn))),
+                SignInFailure::Refused(_) => {}
             }
-            other => other.to_string(),
+            failure.to_string()
         })
     }
 

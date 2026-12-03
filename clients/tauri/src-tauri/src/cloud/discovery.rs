@@ -129,6 +129,33 @@ pub(crate) enum DiscoveryError {
     Network(String),
     /// A body that is not the contract's.
     BadAnswer,
+    /// igni in the VM was handed the session, and igni server refused it.
+    SignInRefused(String),
+}
+
+/// What igni in the VM made of the session `POST /v1/sign-in` handed it
+/// (the answer's `credential`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum SignInAnswer {
+    /// It holds a credential now, or says so later (`ready`, or a state
+    /// this app does not know).
+    Taken,
+    /// It could not reach igni server (`unreachable`).
+    Unreachable(String),
+    /// igni server refused the session (`needs_sign_in`).
+    Refused(String),
+}
+
+impl SignInAnswer {
+    fn parse(body: &str) -> Self {
+        let credential = serde_json::from_str::<Value>(body).ok().and_then(|v| v.get("credential").cloned());
+        let field = |name: &str| credential.as_ref().and_then(|c| c.get(name)).and_then(Value::as_str).unwrap_or("").to_string();
+        match field("state").as_str() {
+            "unreachable" => SignInAnswer::Unreachable(field("message")),
+            "needs_sign_in" => SignInAnswer::Refused(field("message")),
+            _ => SignInAnswer::Taken,
+        }
+    }
 }
 
 impl std::fmt::Display for DiscoveryError {
@@ -143,6 +170,7 @@ impl std::fmt::Display for DiscoveryError {
             DiscoveryError::Status(code) => write!(f, "igni server answered {code}."),
             DiscoveryError::Network(why) => write!(f, "Can't reach igni server ({why})."),
             DiscoveryError::BadAnswer => f.write_str("igni server's answer could not be read."),
+            DiscoveryError::SignInRefused(why) => write!(f, "igni server refused the sign-in: {why}."),
         }
     }
 }
@@ -248,14 +276,14 @@ impl DiscoveryClient {
 
     /// The gateway's `POST /v1/sign-in`: igni in the VM is handed the
     /// session to exchange for its credential again.
-    pub fn vm_sign_in(gateway: &GatewayUrl, session: &Session) -> Result<(), DiscoveryError> {
+    pub fn vm_sign_in(gateway: &GatewayUrl, session: &Session) -> Result<SignInAnswer, DiscoveryError> {
         let url = gateway.http("/v1/sign-in");
-        Self::agent(gateway.host(), gateway.tls())?
+        let response = Self::agent(gateway.host(), gateway.tls())?
             .post(&url)
             .set("Authorization", &session.token.bearer())
             .call()
             .map_err(from_ureq)?;
-        Ok(())
+        Ok(SignInAnswer::parse(&response.into_string().unwrap_or_default()))
     }
 }
 
@@ -388,7 +416,7 @@ mod tests {
         ]);
         let gw = GatewayUrl::parse(&server.url(), true).unwrap();
         assert_eq!(DiscoveryClient::vm_status(&gw, &session()).unwrap().state, "running");
-        DiscoveryClient::vm_sign_in(&gw, &session()).unwrap();
+        assert_eq!(DiscoveryClient::vm_sign_in(&gw, &session()).unwrap(), SignInAnswer::Taken);
         assert_eq!(
             DiscoveryClient::vm_sign_in(&gw, &session()).unwrap_err(),
             DiscoveryError::Forbidden("group_local_only".into())
@@ -397,6 +425,24 @@ mod tests {
         assert!(requests[0].starts_with("GET /v1/me "));
         assert!(requests[1].starts_with("POST /v1/sign-in "));
         assert!(requests.iter().all(|r| r.to_ascii_lowercase().contains("authorization: bearer ")));
+    }
+
+    #[test]
+    fn the_sign_in_answer_says_what_igni_in_the_vm_made_of_the_session() {
+        let answer = |credential: &str| SignInAnswer::parse(&format!(r#"{{"producer":"person:p1","node":"n1","how":"warm","credential":{credential}}}"#));
+        assert_eq!(answer(r#"{"state":"ready","message":""}"#), SignInAnswer::Taken);
+        assert_eq!(
+            answer(r#"{"state":"unreachable","message":"igni server answered 503"}"#),
+            SignInAnswer::Unreachable("igni server answered 503".into())
+        );
+        assert_eq!(
+            answer(r#"{"state":"needs_sign_in","message":"the sign-in was refused: expired"}"#),
+            SignInAnswer::Refused("the sign-in was refused: expired".into())
+        );
+        // an older gateway's empty answer, or a state this app does not know, waits for igni's push
+        assert_eq!(SignInAnswer::parse("{}"), SignInAnswer::Taken);
+        assert_eq!(SignInAnswer::parse(""), SignInAnswer::Taken);
+        assert_eq!(answer(r#"{"state":"later"}"#), SignInAnswer::Taken);
     }
 
     /// The contract igni-sdk owns (`contracts/cloud-discovery.schema.json`),

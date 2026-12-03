@@ -43,6 +43,13 @@ export interface BackendNotice {
   approvalsDropped: number;
 }
 
+/** The shell trying a sign-in again: the try about to be made, of how many. */
+export interface SignInRetry {
+  attempt: number;
+  attempts: number;
+  retryInMs: number;
+}
+
 export interface LocalActivity {
   runs: number;
   approvals: number;
@@ -72,6 +79,8 @@ export class BackendSnapshot {
      *  (`no_session`, `no_server`, `unreachable`); empty when nobody
      *  said. */
     readonly cloudReason: string = "",
+    /** The needs-sign-in banner's sign-in, while the shell tries it again. */
+    readonly signInRetry: SignInRetry | null = null,
   ) {}
 
   static parse(raw: unknown): BackendSnapshot | null {
@@ -97,7 +106,17 @@ export class BackendSnapshot {
       p.optionalNumber("retry_in_ms") ?? null,
       p.string("group_name"),
       p.string("cloud_reason"),
+      BackendSnapshot.signInRetryFrom(p.plainObject("sign_in_retry")),
     );
+  }
+
+  private static signInRetryFrom(raw: Record<string, unknown> | undefined): SignInRetry | null {
+    if (!raw) return null;
+    const p = new WirePayload(raw);
+    const attempt = p.optionalNumber("attempt");
+    const attempts = p.optionalNumber("attempts");
+    if (attempt === undefined || attempts === undefined) return null;
+    return { attempt, attempts, retryInMs: p.optionalNumber("retry_in_ms") ?? 0 };
   }
 
   private static noticeFrom(p: WirePayload): BackendNotice | null {
