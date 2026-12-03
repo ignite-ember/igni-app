@@ -117,7 +117,7 @@ async fn world(name: &str, mode: GroupMode, remembered: Option<Side>) -> World {
     if let Some(side) = remembered {
         ChoiceStore::in_dir(&state_dir).set("https://igni.example|o1|p1", side, Some(gw.clone())).unwrap();
     }
-    let settings = CloudSettings { api_url: Some(server.url()), pack_mode: mode, gateway_pin: None };
+    let settings = CloudSettings { api_url: Some(server.url()), pack_mode: mode, gateway_pin: None, pack_id: None };
     let shell = Arc::new(FakeShell::default());
     let controller = CloudController::new(home, state_dir.clone(), settings, shell.clone(), true);
     controller.start_with(CloudHttp::direct()).await.unwrap();
@@ -271,7 +271,7 @@ async fn a_live_mode_change_from_the_pack_moves_the_app() {
     let w = world("livemode", GroupMode::LocalAndCloud, None).await;
     let c = w.controller.clone();
     blocking(move || c.launch()).await;
-    let settings = CloudSettings { api_url: Some(w.server.url()), pack_mode: GroupMode::Cloud, gateway_pin: None };
+    let settings = CloudSettings { api_url: Some(w.server.url()), pack_mode: GroupMode::Cloud, gateway_pin: None, pack_id: None };
     w.controller.recheck_pack(settings.clone());
     until("the move to the cloud", || w.shell.calls.lock().unwrap().contains(&"account_only".to_string())).await;
     assert_eq!(w.controller.target(), WindowTarget::Relay);
@@ -360,7 +360,7 @@ async fn settable(name: &str, api_url: Option<String>, signed_in: bool) -> (Clou
     if signed_in {
         std::fs::write(home.join(".igni/credentials.json"), credentials("https://igni.example", "o1", "p1", SECRET)).unwrap();
     }
-    let settings = CloudSettings { api_url, pack_mode: GroupMode::LocalAndCloud, gateway_pin: None };
+    let settings = CloudSettings { api_url, pack_mode: GroupMode::LocalAndCloud, gateway_pin: None, pack_id: None };
     let source = Arc::new(StdMutex::new(settings.clone()));
     let read = source.clone();
     let shell = Arc::new(FakeShell::default());
@@ -377,7 +377,7 @@ async fn settable(name: &str, api_url: Option<String>, signed_in: bool) -> (Clou
 }
 
 fn settings_for(url: &str) -> CloudSettings {
-    CloudSettings { api_url: Some(url.to_string()), pack_mode: GroupMode::LocalAndCloud, gateway_pin: None }
+    CloudSettings { api_url: Some(url.to_string()), pack_mode: GroupMode::LocalAndCloud, gateway_pin: None, pack_id: None }
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -447,6 +447,66 @@ async fn a_server_that_did_not_answer_is_asked_again_sooner() {
     blocking(move || asker.recheck_discovery()).await;
     assert!(!bare.discovery_failed());
     assert_eq!(bare.snapshot().cloud_reason.as_deref(), Some("no_server"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_pack_asks_igni_server_again() {
+    let w = world("pack-landed", GroupMode::LocalAndCloud, None).await;
+    let c = w.controller.clone();
+    blocking(move || c.launch()).await;
+    let asked = || w.server.requests().iter().filter(|r| r.starts_with("GET /v1/me/cloud ")).count();
+    let before = asked();
+
+    let pack = |id: &str| CloudSettings { pack_id: Some(id.into()), ..settings_for(&w.server.url()) };
+    w.controller.recheck_pack(pack("sig-2"));
+    until("the new pack asked igni server again", || asked() == before + 1).await;
+
+    // The same pack read again asks nobody.
+    w.controller.recheck_pack(pack("sig-2"));
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(asked(), before + 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn discovery_sends_the_tag_it_holds_and_keeps_the_answer_on_a_304() {
+    let gw = gateway().await;
+    let server = FakeHttp::revalidating("\"t1\"", &discovery_body(&gw, "local_and_cloud", "local"));
+    let (c, _shell, _source, _home) = settable("etag", Some(server.url()), true).await;
+    let asker = c.clone();
+    blocking(move || asker.recheck_discovery()).await;
+    assert!(c.snapshot().switch_visible);
+    let asker = c.clone();
+    blocking(move || asker.recheck_discovery()).await;
+
+    let requests = server.requests();
+    assert_eq!(requests.len(), 2);
+    assert!(!requests[0].to_ascii_lowercase().contains("if-none-match"));
+    assert!(requests[1].to_ascii_lowercase().contains("if-none-match: \"t1\""), "{}", requests[1]);
+    assert!(c.snapshot().switch_visible, "a 304 keeps what the server said");
+    assert!(!c.discovery_failed());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_tag_from_another_server_is_not_sent() {
+    let gw = gateway().await;
+    let first = FakeHttp::revalidating("\"t1\"", &discovery_body(&gw, "local_and_cloud", "local"));
+    let second = FakeHttp::revalidating("\"t2\"", &discovery_body(&gw, "local_and_cloud", "local"));
+    let (c, _shell, source, _home) = settable("etag-scope", Some(first.url()), true).await;
+    let asker = c.clone();
+    blocking(move || asker.recheck_discovery()).await;
+    *source.lock().unwrap() = settings_for(&second.url());
+    c.recheck_pack(settings_for(&second.url()));
+    until("the new server was asked", || !second.requests().is_empty()).await;
+    assert!(!second.requests()[0].to_ascii_lowercase().contains("if-none-match"));
+}
+
+#[test]
+fn a_regained_focus_asks_again_unless_it_just_did() {
+    assert!(focus_regained(false, true, FOCUS_DEBOUNCE));
+    assert!(!focus_regained(false, true, FOCUS_DEBOUNCE - Duration::from_millis(1)), "debounced");
+    assert!(!focus_regained(true, true, DISCOVERY_EVERY), "still focused is not regained");
+    assert!(!focus_regained(true, false, DISCOVERY_EVERY));
+    assert!(!focus_regained(false, false, DISCOVERY_EVERY));
 }
 
 #[test]

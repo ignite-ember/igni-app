@@ -94,6 +94,43 @@ impl FakeHttp {
         FakeHttp { port, requests }
     }
 
+    /// igni server's `/v1/me/cloud` with an `ETag`: 304 to a request
+    /// that sends `etag` as `If-None-Match`, `body` with the tag otherwise.
+    pub fn revalidating(etag: &'static str, body: &str) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let seen = Arc::clone(&requests);
+        let body = body.to_string();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(stream) = stream else { return };
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut head = String::new();
+                loop {
+                    let mut line = String::new();
+                    if reader.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" {
+                        break;
+                    }
+                    head.push_str(&line);
+                }
+                let held = head.to_ascii_lowercase().contains(&format!("if-none-match: {}", etag.to_ascii_lowercase()));
+                seen.lock().unwrap().push(head);
+                let mut stream = stream;
+                let _ = if held {
+                    write!(stream, "HTTP/1.1 304 Not Modified\r\nETag: {etag}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                } else {
+                    write!(
+                        stream,
+                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nETag: {etag}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                        body.len()
+                    )
+                };
+            }
+        });
+        FakeHttp { port, requests }
+    }
+
     pub fn url(&self) -> String {
         format!("http://127.0.0.1:{}", self.port)
     }

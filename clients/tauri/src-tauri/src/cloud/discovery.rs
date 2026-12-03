@@ -186,6 +186,13 @@ fn from_ureq(error: ureq::Error) -> DiscoveryError {
     }
 }
 
+/// A `/v1/me/cloud` answer and the tag igni server gave it, sent back as `If-None-Match`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct TaggedDiscovery {
+    pub etag: Option<String>,
+    pub discovery: CloudDiscovery,
+}
+
 /// The calls, against one igni server.
 pub(crate) struct DiscoveryClient {
     api_url: String,
@@ -212,15 +219,28 @@ impl DiscoveryClient {
     }
 
     /// `GET /v1/me/cloud`.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn cloud(&self, session: &Session) -> Result<CloudDiscovery, DiscoveryError> {
+        self.cloud_since(session, None).map(|tagged| tagged.discovery)
+    }
+
+    /// `GET /v1/me/cloud` with `held`'s tag as `If-None-Match`: a 304 is `held` again.
+    pub fn cloud_since(&self, session: &Session, held: Option<&TaggedDiscovery>) -> Result<TaggedDiscovery, DiscoveryError> {
         let url = format!("{}/v1/me/cloud", self.api_url);
-        let response = Self::agent_for(&url)?
+        let mut request = Self::agent_for(&url)?
             .get(&url)
             .set("Authorization", &session.token.bearer())
-            .set("Accept", "application/json")
-            .call()
-            .map_err(from_ureq)?;
-        CloudDiscovery::parse(&response.into_string().map_err(|_| DiscoveryError::BadAnswer)?)
+            .set("Accept", "application/json");
+        if let Some(tag) = held.and_then(|h| h.etag.as_deref()) {
+            request = request.set("If-None-Match", tag);
+        }
+        let response = request.call().map_err(from_ureq)?;
+        if response.status() == 304 {
+            return held.cloned().ok_or(DiscoveryError::BadAnswer);
+        }
+        let etag = response.header("ETag").map(str::to_string);
+        let discovery = CloudDiscovery::parse(&response.into_string().map_err(|_| DiscoveryError::BadAnswer)?)?;
+        Ok(TaggedDiscovery { etag, discovery })
     }
 
     /// `PUT /v1/me/cloud/events-owner {owner}`; answers like `GET`.
@@ -343,6 +363,35 @@ mod tests {
         assert!(request.starts_with("GET /v1/me/cloud "), "{request}");
         assert!(request.to_ascii_lowercase().contains("authorization: bearer h."), "{request}");
         assert!(request.contains("SECRETSIG"), "the token goes to igni server");
+    }
+
+    #[test]
+    fn an_answer_is_asked_again_with_its_tag_and_a_304_is_that_answer() {
+        let server = FakeHttp::revalidating("\"tag-1\"", AVAILABLE);
+        let client = DiscoveryClient::new(&server.url());
+        let first = client.cloud_since(&session(), None).unwrap();
+        assert_eq!(first.etag.as_deref(), Some("\"tag-1\""));
+        let again = client.cloud_since(&session(), Some(&first)).unwrap();
+        assert_eq!(again, first, "unchanged: the answer held");
+        let requests = server.requests();
+        assert!(!requests[0].to_ascii_lowercase().contains("if-none-match"), "{}", requests[0]);
+        assert!(requests[1].to_ascii_lowercase().contains("if-none-match: \"tag-1\""), "{}", requests[1]);
+    }
+
+    #[test]
+    fn a_changed_answer_replaces_the_one_held() {
+        let server = FakeHttp::revalidating("\"tag-2\"", &AVAILABLE.replace("local_and_cloud", "cloud"));
+        let held = TaggedDiscovery { etag: Some("\"tag-1\"".into()), discovery: CloudDiscovery::parse(AVAILABLE).unwrap() };
+        let fresh = DiscoveryClient::new(&server.url()).cloud_since(&session(), Some(&held)).unwrap();
+        assert_eq!(fresh.discovery.mode, GroupMode::Cloud);
+        assert_eq!(fresh.etag.as_deref(), Some("\"tag-2\""));
+    }
+
+    #[test]
+    fn a_304_with_nothing_held_is_a_bad_answer() {
+        let server = FakeHttp::start(vec![(304, String::new())]);
+        let err = DiscoveryClient::new(&server.url()).cloud_since(&session(), None).unwrap_err();
+        assert_eq!(err, DiscoveryError::BadAnswer);
     }
 
     #[test]
