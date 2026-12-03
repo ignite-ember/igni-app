@@ -348,6 +348,17 @@ describe("disabled states", () => {
     expect(sendButton()!.disabled).toBe(true);
   });
 
+  it("while the cloud reconnects the editor takes typing, and Enter keeps the draft for later", () => {
+    const { editor, props, sendButton, windowModel } = mount({ connected: false, editable: true });
+
+    expect(editor.getAttribute("contenteditable")).toBe("true");
+    typeInto(editor, "keep this");
+    expect(press(editor, "Enter")).toBe(false);
+    expect(props.actions.onSubmit).not.toHaveBeenCalled();
+    expect(windowModel.get("composer")).toMatchObject({ text: "keep this" });
+    expect(sendButton()!.disabled).toBe(true);
+  });
+
   it("with a backend, Send waits for text", () => {
     const { editor, sendButton } = mount();
 

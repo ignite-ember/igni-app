@@ -163,7 +163,11 @@ export function Sidebar({
   /** The task groups open at first (by task id); every other starts collapsed. */
   openRunGroups?: readonly string[];
 }) {
-  const groupBadge = useGroupBadge(client);
+  // Asked again when the backend's status arrives or the group's look changes (its pack applied).
+  const groupBadge = useGroupBadge(
+    client,
+    status ? JSON.stringify([status.cloud_connected, status.cloud_org, status.theme ?? null]) : "",
+  );
   const [catShown] = useCatShown();
   // Which folder groups are collapsed (by folder key).
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());

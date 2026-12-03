@@ -16,6 +16,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 
+import { CLICK_SHIELD_MS, ClickShield } from "../lib/clickShield";
 import { WorkspaceTrustDialog } from "./WorkspaceTrustDialog";
 import {
   isTrustStatus,
@@ -33,7 +34,10 @@ const asking: WorkspaceTrustStatus = {
   gated: "project tools, hooks, workflows",
 };
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  ClickShield.lowerAll();
+});
 
 function rpcStub(result: unknown = asking) {
   return vi.fn(
@@ -149,3 +153,29 @@ describe("workspace trust push", () => {
     );
   });
 });
+
+describe("after an answer", () => {
+  it("a second press does not reach what lay beneath the dialog", async () => {
+    vi.useFakeTimers();
+    try {
+      const beneath = vi.fn();
+      const { rerender } = render(
+        <>
+          <button onClick={beneath}>Scheduled tasks</button>
+          <WorkspaceTrustDialog client={{ rpc: rpcStub() }} status={asking} onClose={() => {}} />
+        </>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Trust" }));
+      await vi.advanceTimersByTimeAsync(0);
+      rerender(<button onClick={beneath}>Scheduled tasks</button>);
+      fireEvent.click(screen.getByRole("button", { name: "Scheduled tasks" }));
+      expect(beneath).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(CLICK_SHIELD_MS);
+      fireEvent.click(screen.getByRole("button", { name: "Scheduled tasks" }));
+      expect(beneath).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+

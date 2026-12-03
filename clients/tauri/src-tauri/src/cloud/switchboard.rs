@@ -19,11 +19,13 @@ use super::relay::close::{Upstream, CLOSE_GOING_AWAY, CLOSE_RESTART, GROUP_LOCAL
 use super::relay::dial::DialError;
 use super::relay::RelayEvent;
 use super::sign_in::SignInRetry;
-use super::state::{BackendState, CredentialPush, Event, LocalActivity, Side};
+use super::state::{BackendState, CredentialPush, Event, LocalActivity, Side, Unreachable};
 
 /// How long a move to the cloud the organisation asked for waits for a
 /// local run to end before it goes anyway (§6.6).
 pub(crate) const CLOUD_MOVE_WAIT: Duration = Duration::from_secs(10 * 60);
+/// How long igni in a VM that was ready may not answer before it reads as could not start.
+pub(crate) const RESTART_GRACE: Duration = Duration::from_secs(60);
 
 /// `cloud_reason` while unknown: nobody is signed in on this computer.
 pub(crate) const NO_SESSION: &str = "no_session";
@@ -120,6 +122,8 @@ pub(crate) struct BackendSnapshot {
     pub retry_in_ms: Option<u64>,
     /// A sign-in being tried again (the needs-sign-in banner's).
     pub sign_in_retry: Option<SignInRetry>,
+    /// igni in the VM took the session and is trying igni server again itself.
+    pub sign_in_waiting: bool,
 }
 
 /// The board.
@@ -146,6 +150,10 @@ pub(crate) struct Switchboard {
     pub unknown_why: Option<&'static str>,
     /// The needs-sign-in banner's sign-in, while it is tried again.
     pub sign_in_retry: Option<SignInRetry>,
+    /// igni in the VM took the session and retries it; cleared by the VM's next word.
+    pub sign_in_waiting: bool,
+    /// Since when a cloud that was ready has said its igni is not answering (a restart).
+    pub restarting_since: Option<Instant>,
     allow_insecure: bool,
     gateway_pin: Option<String>,
 }
@@ -181,6 +189,8 @@ impl Switchboard {
             cloud_move_since: None,
             unknown_why,
             sign_in_retry: None,
+            sign_in_waiting: false,
+            restarting_since: None,
             allow_insecure,
             gateway_pin,
         }
@@ -252,6 +262,7 @@ impl Switchboard {
             group_name: self.group_name.clone(),
             retry_in_ms: None,
             sign_in_retry: self.sign_in_retry,
+            sign_in_waiting: self.sign_in_waiting,
         }
     }
 
@@ -262,6 +273,8 @@ impl Switchboard {
     /// igni server the events owner.
     pub fn switch(&mut self, side: Side) -> Vec<Effect> {
         self.want_cloud = false;
+        self.sign_in_waiting = false;
+        self.restarting_since = None;
         self.notice = None;
         match side {
             Side::Cloud => {
@@ -300,8 +313,19 @@ impl Switchboard {
 
     /// What the relay saw.
     pub fn relay(&mut self, event: RelayEvent) -> Vec<Effect> {
+        self.relay_at(event, Instant::now())
+    }
+
+    /// [`Switchboard::relay`] at `now`.
+    pub fn relay_at(&mut self, event: RelayEvent, now: Instant) -> Vec<Effect> {
         if self.side != Side::Cloud {
             return Vec::new();
+        }
+        if matches!(event, RelayEvent::Welcome) {
+            self.restarting_since = None;
+        }
+        if !matches!(event, RelayEvent::Upgraded | RelayEvent::Credential(CredentialPush::Unreachable)) {
+            self.sign_in_waiting = false;
         }
         match event {
             RelayEvent::Upgraded => self.step(Event::Upgraded),
@@ -313,8 +337,8 @@ impl Switchboard {
             RelayEvent::Credential(push) => self.step(Event::Credential(push)),
             RelayEvent::DialFailed { error: DialError::Unauthorized, .. } => self.desktop_signed_out(),
             RelayEvent::DialFailed { error: DialError::Refused(reason), .. } => self.refused(&reason),
-            RelayEvent::DialFailed { error: DialError::Unreachable(why), .. } => self.step(Event::Unreachable(why)),
-            RelayEvent::Closed(Upstream::Unreachable(why)) => self.step(Event::Unreachable(why)),
+            RelayEvent::DialFailed { error: DialError::Unreachable(why), .. } => self.unreachable(why, now),
+            RelayEvent::Closed(Upstream::Unreachable(why)) => self.unreachable(why, now),
             RelayEvent::Closed(Upstream::Refused(reason)) => self.refused(&reason),
             RelayEvent::Closed(Upstream::Ended) => Vec::new(),
         }
@@ -492,6 +516,7 @@ impl Switchboard {
         if self.side != Side::Cloud {
             return Vec::new();
         }
+        self.restarting_since = None;
         self.state = self.state.next(&Event::Retry);
         vec![Effect::RetryNow]
     }
@@ -506,6 +531,26 @@ impl Switchboard {
     }
 
     // ── Internals ─────────────────────────────────────────────────
+
+    /// The cloud went out of reach. igni in a VM that was ready not
+    /// answering is a restart: the windows read it as reconnecting until
+    /// [`RESTART_GRACE`] has passed, and only then as could not start.
+    fn unreachable(&mut self, why: Unreachable, now: Instant) -> Vec<Effect> {
+        if let Unreachable::CouldNotStart(_) = why {
+            let was_ready = matches!(self.state, BackendState::CloudReady { .. });
+            if was_ready && self.restarting_since.is_none() {
+                self.restarting_since = Some(now);
+            }
+            if let Some(since) = self.restarting_since.filter(|_| was_ready || self.state.connecting()) {
+                if now.duration_since(since) < RESTART_GRACE {
+                    self.state = BackendState::Waking;
+                    return Vec::new();
+                }
+            }
+        }
+        self.restarting_since = None;
+        self.step(Event::Unreachable(why))
+    }
 
     fn step(&mut self, event: Event) -> Vec<Effect> {
         self.state = self.state.next(&event);

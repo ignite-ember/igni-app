@@ -186,6 +186,36 @@ fn unreachable_busy_and_could_not_start_are_banners_with_retry() {
 }
 
 #[test]
+fn igni_restarting_in_a_ready_vm_reads_as_reconnecting_until_the_grace_has_passed() {
+    let mut board = on_cloud();
+    let start = Instant::now();
+    let not_answering = || RelayEvent::Closed(Upstream::Unreachable(Unreachable::CouldNotStart("igni is not answering".into())));
+    board.relay_at(not_answering(), start);
+    let snap = board.snapshot();
+    assert_eq!((snap.state, snap.reason), ("waking", None), "a restart is no failure");
+    board.relay_at(RelayEvent::Upgraded, start + Duration::from_secs(5));
+    board.relay_at(not_answering(), start + Duration::from_secs(13));
+    assert_eq!(board.snapshot().state, "waking");
+    board.relay_at(RelayEvent::Welcome, start + Duration::from_secs(14));
+    assert_eq!(board.snapshot().state, "cloud_ready");
+    // A fresh restart starts a fresh grace.
+    board.relay_at(not_answering(), start + Duration::from_secs(200));
+    assert_eq!(board.snapshot().state, "waking");
+    board.relay_at(not_answering(), start + Duration::from_secs(200) + RESTART_GRACE);
+    let snap = board.snapshot();
+    assert_eq!((snap.state, snap.reason.as_deref()), ("cloud_unreachable", Some("could_not_start")), "a real failure");
+}
+
+#[test]
+fn a_vm_that_never_answered_could_not_start_at_once() {
+    let mut board = both();
+    board.switch(Side::Cloud);
+    board.relay(RelayEvent::Upgraded);
+    board.relay(RelayEvent::Closed(Upstream::Unreachable(Unreachable::CouldNotStart("vm did not start".into()))));
+    assert_eq!(board.snapshot().state, "cloud_unreachable");
+}
+
+#[test]
 fn in_cloud_mode_unreachable_offers_no_way_to_local() {
     let mut board = cloud_mode();
     board.relay(RelayEvent::DialFailed {

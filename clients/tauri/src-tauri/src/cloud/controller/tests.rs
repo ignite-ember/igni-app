@@ -567,6 +567,36 @@ async fn a_sign_in_that_never_gets_through_leaves_the_cloud_needing_one_with_a_r
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_vm_retrying_the_session_itself_keeps_the_banner_until_its_credential_says_otherwise() {
+    const RETRYING: &str = r#"{"producer":"person:p1","node":"n1","how":"warm","credential":{"state":"unreachable","message":"igni server answered 503; trying again in 5 s"}}"#;
+    let (w, gateway) = signing_in("signin-vm-retrying", vec![(200, RETRYING.into()), (200, TAKEN.into())]).await;
+    lock(&w.controller.inner.board).state = BackendState::CloudNeedsSignIn;
+    let c = w.controller.clone();
+    blocking(move || c.cloud_sign_in_with(|_| panic!("the VM's own clock runs the retries"))).await.unwrap();
+    assert_eq!(gateway.requests().iter().filter(|r| r.starts_with("POST /v1/sign-in ")).count(), 1);
+    let last = w.shell.last();
+    assert_eq!((last.state, last.sign_in_waiting), ("cloud_needs_sign_in", true));
+    w.controller.apply(|board| board.relay(RelayEvent::Credential(CredentialPush::Unreachable)));
+    let last = w.shell.last();
+    assert_eq!((last.state, last.sign_in_waiting), ("cloud_needs_sign_in", true), "the VM still has no credential");
+    w.controller.apply(|board| board.relay(RelayEvent::Credential(CredentialPush::Ready)));
+    let last = w.shell.last();
+    assert_eq!((last.state, last.sign_in_waiting), ("cloud_ready", false));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_vm_that_gave_up_its_own_retries_asks_for_the_sign_in_again() {
+    const RETRYING: &str = r#"{"producer":"person:p1","node":"n1","how":"warm","credential":{"state":"unreachable","message":"x"}}"#;
+    let (w, _gateway) = signing_in("signin-vm-gaveup", vec![(200, RETRYING.into())]).await;
+    lock(&w.controller.inner.board).state = BackendState::CloudNeedsSignIn;
+    let c = w.controller.clone();
+    blocking(move || c.cloud_sign_in_with(|_| {})).await.unwrap();
+    w.controller.apply(|board| board.relay(RelayEvent::Credential(CredentialPush::NeedsSignIn)));
+    let last = w.shell.last();
+    assert_eq!((last.state, last.sign_in_waiting), ("cloud_needs_sign_in", false), "the banner's Sign in is back");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_refused_sign_in_is_not_tried_again() {
     let (w, gateway) = signing_in("signin-refused", vec![(403, r#"{"reason":"group_local_only"}"#.into()), (200, TAKEN.into())]).await;
     let c = w.controller.clone();

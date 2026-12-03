@@ -124,6 +124,7 @@ export function AppComposer({
       ref={composerRef}
       client={client}
       connected={ready}
+      editable={ready || (backend?.side === "cloud" && backend.connecting)}
       runPhase={run.runPhase}
       sessionActive={sessionActive}
       catalog={catalog}

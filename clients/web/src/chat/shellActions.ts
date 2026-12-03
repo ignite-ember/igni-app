@@ -58,7 +58,18 @@ export class ShellActions {
     void this.deps.controller.commands.run(cmd, false);
   };
 
-  newChat = (): void => this.runCommand("/clear");
+  /** A new chat, shown in place of whatever page is open. */
+  newChat = (): void => {
+    this.deps.navigator.closePages();
+    this.runCommand("/clear");
+  };
+
+  /** A new chat in `folder` (this folder's when empty), shown in place of whatever page is open. */
+  newChatIn = (folder: string): void => {
+    if (!folder) return this.newChat();
+    this.deps.navigator.closePages();
+    this.attachFolder(folder);
+  };
 
   /** Compact the open chat, back on the chat to watch it happen. */
   compact = (): void => {

@@ -152,3 +152,6 @@ export function badgeText(s: BackendSnapshot): string {
 export function signInRetryText(retry: SignInRetry): string {
   return `Signing in to your cloud igni didn't go through. Trying again (${retry.attempt} of ${retry.attempts})…`;
 }
+
+/** The banner while igni in the VM keeps trying a sign-in it was handed. */
+export const SIGN_IN_WAITING_TEXT = "Your cloud igni is signing in. It keeps trying igni server on its own…";
