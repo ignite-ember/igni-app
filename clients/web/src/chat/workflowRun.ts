@@ -6,6 +6,7 @@
 import type {
   AgentCompletedEvent,
   AgentStartedEvent,
+  ParallelCompletedEvent,
   ParallelStartedEvent,
   PhaseCompletedEvent,
   PhaseStartedEvent,
@@ -31,7 +32,13 @@ export interface WorkflowRunState {
   /** The ``parallel()`` block open right now: agents that start inside
    *  it join its group. */
   activeParallelGroupId?: string;
+  /** Every ``parallel()`` block still open, outermost first: a block
+   *  that ends inside another leaves the outer one open. */
+  openParallelGroupIds?: string[];
 }
+
+/** The phase an agent called outside any ``phase()`` is drawn in. */
+export const UNPHASED_ID = "";
 
 export interface WorkflowPhase {
   phaseId: string;
@@ -69,7 +76,7 @@ export class WorkflowRunModel {
     phase_started: (ev) => this.onPhaseStarted(ev),
     phase_completed: (ev) => this.onPhaseCompleted(ev),
     parallel_started: (ev) => this.onParallelStarted(ev),
-    parallel_completed: () => this.with({ activeParallelGroupId: undefined }),
+    parallel_completed: (ev) => this.onParallelCompleted(ev),
     agent_started: (ev) => this.onAgentStarted(ev),
     agent_completed: (ev) => this.onAgentCompleted(ev),
     workflow_completed: (ev) => this.onWorkflowCompleted(ev),
@@ -100,8 +107,11 @@ export class WorkflowRunModel {
     );
   }
 
-  /** Tape the event, then fold it into the typed state. */
+  /** Tape the event, then fold it into the typed state. An event the
+   *  tape already holds — the history and the live push both carrying
+   *  it across a reload — changes nothing. */
   apply(ev: WorkflowEvent): WorkflowRunModel {
+    if (this.state.events.some((seen) => sameEvent(seen, ev))) return this;
     const taped = this.with({ events: [...this.state.events, ev] });
     const handle = taped.handlers[ev.type] as (ev: WorkflowEvent) => WorkflowRunModel;
     return handle(ev);
@@ -149,12 +159,38 @@ export class WorkflowRunModel {
   }
 
   private onParallelStarted(ev: ParallelStartedEvent): WorkflowRunModel {
-    return this.with({ activeParallelGroupId: ev.payload.group_id });
+    const id = ev.payload.group_id;
+    if (!id) return this.with({ activeParallelGroupId: undefined });
+    return this.withParallel([...(this.state.openParallelGroupIds ?? []), id]);
+  }
+
+  private onParallelCompleted(ev: ParallelCompletedEvent): WorkflowRunModel {
+    const open = this.state.openParallelGroupIds ?? [];
+    const id = ev.payload.group_id;
+    return this.withParallel(id ? open.filter((g) => g !== id) : open.slice(0, -1));
+  }
+
+  private withParallel(open: string[]): WorkflowRunModel {
+    return this.with({ openParallelGroupIds: open, activeParallelGroupId: open.at(-1) });
+  }
+
+  /** The phase an agent call belongs in: the one running now, else —
+   *  a call made before any ``phase()`` — the run's unphased section. */
+  private phaseFor(ev: AgentStartedEvent): { model: WorkflowRunModel; phaseId: string } {
+    const current = this.currentPhase();
+    if (current) return { model: this, phaseId: current.phaseId };
+    const unphased: WorkflowPhase = {
+      phaseId: UNPHASED_ID,
+      title: "",
+      startedAtMs: ev.ts,
+      status: "running",
+      agents: [],
+    };
+    return { model: this.with({ phases: [...this.state.phases, unphased] }), phaseId: UNPHASED_ID };
   }
 
   private onAgentStarted(ev: AgentStartedEvent): WorkflowRunModel {
-    const phase = this.currentPhase();
-    if (phase === null) return this;
+    const { model, phaseId } = this.phaseFor(ev);
     const agent: WorkflowAgentRun = {
       agentId: ev.payload.id,
       label: ev.payload.label,
@@ -163,9 +199,9 @@ export class WorkflowRunModel {
       startedAtMs: ev.ts,
       parallelGroupId: this.state.activeParallelGroupId,
     };
-    return this.with({
-      phases: this.state.phases.map((p) =>
-        p.phaseId === phase.phaseId ? { ...p, agents: [...p.agents, agent] } : p,
+    return model.with({
+      phases: model.state.phases.map((p) =>
+        p.phaseId === phaseId ? { ...p, agents: [...p.agents, agent] } : p,
       ),
     });
   }
@@ -183,10 +219,28 @@ export class WorkflowRunModel {
   }
 
   private onWorkflowCompleted(ev: WorkflowCompletedEvent): WorkflowRunModel {
-    return this.with({ status: ev.payload.status, endedAtMs: ev.ts, result: ev.payload.result });
+    const { status, result } = ev.payload;
+    return this.with({ status, endedAtMs: ev.ts, result, phases: this.phasesEndedAs(status, ev.ts) });
   }
 
   private onWorkflowFailed(ev: WorkflowFailedEvent): WorkflowRunModel {
-    return this.with({ status: ev.payload.status, endedAtMs: ev.ts, error: ev.payload.error });
+    const { status, error } = ev.payload;
+    return this.with({ status, endedAtMs: ev.ts, error, phases: this.phasesEndedAs(status, ev.ts) });
   }
+
+  /** The phases once the run ended as ``status``: one nobody closed —
+   *  the unphased section — ends with it. */
+  private phasesEndedAs(status: WorkflowPhase["status"], ts: number): WorkflowPhase[] {
+    return this.state.phases.map((p) => (p.status === "running" ? { ...p, status, endedAtMs: ts } : p));
+  }
+}
+
+/** The same envelope twice: its place in the run, its kind and its content. */
+function sameEvent(a: WorkflowEvent, b: WorkflowEvent): boolean {
+  return (
+    a.seq === b.seq &&
+    a.ts === b.ts &&
+    a.type === b.type &&
+    JSON.stringify(a.payload) === JSON.stringify(b.payload)
+  );
 }

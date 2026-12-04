@@ -108,6 +108,12 @@ export class WorkflowPhaseSection {
     return `${this.done}/${this.phase.agents.length}`;
   }
 
+  /** Where the phase is, after its title when it has one: the calls
+   *  made outside any ``phase()`` have none. */
+  get label(): string {
+    return this.title ? `${this.title} · ${this.progress}` : this.progress;
+  }
+
   private get done(): number {
     return this.phase.agents.filter((a) => a.status !== "running").length;
   }
@@ -186,7 +192,9 @@ export class WorkflowPanel {
    *  and where it is. */
   get chipText(): string {
     const section = this.currentSection;
-    return section ? `${this.run.name} · ${section.title} ${section.shortProgress}` : this.run.name;
+    if (!section) return this.run.name;
+    const where = section.title ? `${section.title} ${section.shortProgress}` : section.shortProgress;
+    return `${this.run.name} · ${where}`;
   }
 
   /** The run can be started again with the same args, once it is over. */

@@ -22,6 +22,8 @@ export class AgentCard {
   constructor(
     readonly agent: OrchestrateAgent,
     private readonly cardId: string,
+    /** Its card's events still arrive: the run that spawned it is on. */
+    private readonly live = true,
   ) {}
 
   get name(): string {
@@ -33,9 +35,11 @@ export class AgentCard {
   }
 
   /** The agent is still working: its form is live, the way the
-   *  conversation's own turn is live while it runs. */
+   *  conversation's own turn is live while it runs. Not once the run
+   *  that spawned it is over: an agent it never heard the end of is not
+   *  working any more, and its form does not spin for ever. */
   get running(): boolean {
-    return this.agent.status === "running" || this.agent.status === "paused";
+    return this.live && (this.agent.status === "running" || this.agent.status === "paused");
   }
 
   /** The group the conversation draws for this agent's turn: the brief
@@ -80,7 +84,7 @@ export class TeamPanel {
   /** The panel of the card in the transcript. */
   static of(item: OrchestrateItem): TeamPanel {
     return new TeamPanel(
-      TeamSummary.of(item).agents.map((agent) => new AgentCard(agent, item.cardId)),
+      TeamSummary.of(item).agents.map((agent) => new AgentCard(agent, item.cardId, item.streaming)),
     );
   }
 
