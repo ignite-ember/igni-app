@@ -1665,7 +1665,8 @@ function buildOrchestrateItem(events: OrchestrateEvent[]): OrchestrateItem {
     cardId: "demo",
     agents: tree.agents,
     order: tree.order,
-    streaming: events[events.length - 1]?.type !== "agent_completed",
+    // Mid-flight while any agent it started has not completed, as a live run is.
+    streaming: Object.values(tree.agents).some((agent) => agent.status === "running" || agent.status === "paused"),
   };
 }
 
