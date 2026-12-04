@@ -118,6 +118,7 @@ export function AppOverlays({
           key={dialog.id}
           client={client}
           status={dialog.spec}
+          session={typeof dialog.spec.session === "string" ? dialog.spec.session : ""}
           onClose={() => windowModel.answerDialog(dialog.id, null)}
         />
       )}

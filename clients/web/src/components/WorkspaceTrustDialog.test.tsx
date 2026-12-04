@@ -48,11 +48,19 @@ function rpcStub(result: unknown = asking) {
   ) => Promise<never>;
 }
 
+/** A client whose session-addressed call fails the test if reached. */
+function clientOf(rpc: ReturnType<typeof rpcStub>) {
+  const rpcInSession = vi.fn(async () => {
+    throw new Error("answered in a named session");
+  }) as unknown as (session: string, method: string, args?: Record<string, unknown>) => Promise<never>;
+  return { rpc, rpcInSession };
+}
+
 describe("WorkspaceTrustDialog", () => {
   it("shows the folder and its git remote", () => {
     render(
       <WorkspaceTrustDialog
-        client={{ rpc: rpcStub() }}
+        client={clientOf(rpcStub())}
         status={asking}
         onClose={() => {}}
       />,
@@ -71,7 +79,7 @@ describe("WorkspaceTrustDialog", () => {
     const onClose = vi.fn();
     render(
       <WorkspaceTrustDialog
-        client={{ rpc }}
+        client={clientOf(rpc)}
         status={asking}
         onClose={onClose}
       />,
@@ -81,8 +89,30 @@ describe("WorkspaceTrustDialog", () => {
     expect(rpc).toHaveBeenCalledWith("set_workspace_trust", { decision });
   });
 
+  it("answers in the session it asked about, not the one bound since", async () => {
+    const rpc = rpcStub();
+    const rpcInSession = vi.fn(async () => asking) as unknown as (
+      session: string,
+      method: string,
+      args?: Record<string, unknown>,
+    ) => Promise<never>;
+    const onClose = vi.fn();
+    render(
+      <WorkspaceTrustDialog
+        client={{ rpc, rpcInSession }}
+        status={asking}
+        session="s-boot"
+        onClose={onClose}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Trust" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(rpcInSession).toHaveBeenCalledWith("s-boot", "set_workspace_trust", { decision: "trust" });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("draws Trust as the kit's primary and the other answers as secondary", () => {
-    render(<WorkspaceTrustDialog client={{ rpc: rpcStub() }} status={asking} onClose={() => undefined} />);
+    render(<WorkspaceTrustDialog client={clientOf(rpcStub())} status={asking} onClose={() => undefined} />);
     const cls = (name: string) => screen.getByRole("button", { name }).className;
     expect(cls("Trust")).toContain("button--primary");
     expect(cls("Don't trust")).toContain("button--secondary");
@@ -99,7 +129,7 @@ describe("WorkspaceTrustDialog", () => {
     };
     render(
       <WorkspaceTrustDialog
-        client={{ rpc: rpcStub() }}
+        client={clientOf(rpcStub())}
         status={refused}
         onClose={() => {}}
       />,
@@ -119,7 +149,7 @@ describe("WorkspaceTrustDialog", () => {
     const onClose = vi.fn();
     render(
       <WorkspaceTrustDialog
-        client={{ rpc }}
+        client={clientOf(rpc)}
         status={asking}
         onClose={onClose}
       />,
@@ -162,7 +192,7 @@ describe("after an answer", () => {
       const { rerender } = render(
         <>
           <button onClick={beneath}>Scheduled tasks</button>
-          <WorkspaceTrustDialog client={{ rpc: rpcStub() }} status={asking} onClose={() => {}} />
+          <WorkspaceTrustDialog client={clientOf(rpcStub())} status={asking} onClose={() => {}} />
         </>,
       );
       fireEvent.click(screen.getByRole("button", { name: "Trust" }));

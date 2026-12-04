@@ -6,6 +6,9 @@
  * does not allow this folder to be trusted, it says why and offers only
  * OK. Dismissing it (Escape, the backdrop, OK) answers nothing: the folder
  * keeps running untrusted, and the dialog comes back next time.
+ *
+ * The answer goes to the session the dialog asked about (`session`), not
+ * whichever one the window is bound to by the time the person answers.
  */
 
 import { useEffect, useState } from "react";
@@ -18,10 +21,13 @@ import { Button } from "./page/Button";
 export function WorkspaceTrustDialog({
   client,
   status,
+  session = "",
   onClose,
 }: {
-  client: Pick<IgniClient, "rpc">;
+  client: Pick<IgniClient, "rpc" | "rpcInSession">;
   status: WorkspaceTrustStatus;
+  /** The session whose folder it asks about; empty for the bound one. */
+  session?: string;
   onClose: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -41,7 +47,8 @@ export function WorkspaceTrustDialog({
     setBusy(true);
     setError(null);
     try {
-      await client.rpc("set_workspace_trust", { decision });
+      if (session) await client.rpcInSession(session, "set_workspace_trust", { decision });
+      else await client.rpc("set_workspace_trust", { decision });
       // A second press on the button must not reach what lies beneath it.
       ClickShield.raise();
       onClose();
