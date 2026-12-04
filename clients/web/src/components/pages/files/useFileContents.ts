@@ -32,8 +32,9 @@ export interface LoadedFile {
   error: string;
 }
 
-/** Reads ``path`` whenever it changes; ``""`` clears to nothing. */
-export function useFileContents(client: IgniClient, path: string): LoadedFile {
+/** Reads ``path`` whenever it changes, and again when ``revision`` does
+ *  (the chat changed the file); ``""`` clears to nothing. */
+export function useFileContents(client: IgniClient, path: string, revision = 0): LoadedFile {
   const [file, setFile] = useState<FileContents>(EMPTY);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -74,7 +75,7 @@ export function useFileContents(client: IgniClient, path: string): LoadedFile {
     return () => {
       cancelled = true;
     };
-  }, [client, path]);
+  }, [client, path, revision]);
 
   return { file, loading, error };
 }

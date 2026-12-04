@@ -11,6 +11,7 @@ import type {
   TeamTurn,
   ThinkingTurn,
   ToolTurn,
+  UserShellTurn,
   UserTurn,
   VisualizationTurn,
   WorkflowTurn,
@@ -44,6 +45,7 @@ export class HistoryTurnMapper {
     visualization: (turn) => this.fromVisualization(turn),
     team: (turn) => this.fromTeam(turn),
     workflow: (turn) => this.fromWorkflow(turn),
+    user_shell: (turn) => this.fromUserShell(turn),
   };
 
   constructor(private readonly items: ChatItemFactory) {}
@@ -102,7 +104,8 @@ export class HistoryTurnMapper {
     return text ? this.items.thinking(text) : null;
   }
 
-  /** Already complete: history keeps no diff rows. */
+  /** Already complete: history keeps no diff rows, but an edit keeps
+   *  its change. */
   private fromTool(turn: ToolTurn): ChatItem {
     return {
       kind: "tool",
@@ -114,7 +117,15 @@ export class HistoryTurnMapper {
       result: toolOutputForDisplay(turn.content),
       isError: turn.is_error,
       diffRows: null,
+      toolCallId: turn.tool_call_id || undefined,
+      toolName: turn.tool_name || undefined,
+      edit: turn.edit,
     };
+  }
+
+  /** The card the ``$`` line drew, ended as it ended. */
+  private fromUserShell(turn: UserShellTurn): ChatItem {
+    return { ...this.items.shell(turn.command), output: turn.output, exitCode: turn.exit_code };
   }
 
   private fromPlan(turn: PlanTurn): ChatItem | null {

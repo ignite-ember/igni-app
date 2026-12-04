@@ -6,7 +6,7 @@
  * lives on ``ChatTranscript``.
  */
 
-import type { DiffRow } from "../protocol/messages";
+import type { DiffRow, ToolEdit } from "../protocol/messages";
 import type { OrchestrateAgent } from "./orchestrateAgentTree";
 import type { PlanTask } from "./planTasks";
 import type { WorkflowRunState } from "./workflowRun";
@@ -89,6 +89,12 @@ export interface ToolItem {
   diffRows: DiffRow[] | null;
   /** The sub-agent that called the tool; empty for the main team. */
   agentName?: string;
+  /** The call's id, which its result names; absent from older backends. */
+  toolCallId?: string;
+  /** The tool's own name (``name`` is the friendly one). */
+  toolName?: string;
+  /** What an edit, write or notebook call changes, with full values. */
+  edit?: ToolEdit | null;
 }
 
 export interface AgentItem {

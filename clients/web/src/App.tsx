@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { AttachmentContext } from "./chat/attachmentContext";
 import { SidebarLayout } from "./chat/sidebarLayout";
 import { useChatController } from "./chat/useChatController";
@@ -45,6 +45,7 @@ import { terminalWorkspaceHooks } from "./components/terminal/terminalWorkspaces
 import { useTerminals } from "./components/terminal/useTerminals";
 import { useFilesSession } from "./components/pages/files/useFilesSession";
 import { FileViewerContext } from "./components/pages/files/viewerContext";
+import { ChatChangesContext, type ChangesTarget } from "./components/pages/files/chatChanges";
 import { FPSCounterOverlay } from "./components/FPSCounter";
 import { ScrollIndicator } from "./components/ScrollIndicator";
 import { SignedOutApp } from "./components/SignedOutApp";
@@ -132,14 +133,26 @@ export default function App() {
   // Opening a file in the read-only viewer from a chat pill, wherever it
   // is. It docks the Files split open at that file, over whichever
   // backend is live — the local project or a cloud VM's.
+  // "Changes in this chat": the file (and change) last asked about,
+  // shown in the viewer as a diff of what this chat did to it.
+  const [changesTarget, setChangesTarget] = useState<ChangesTarget | null>(null);
   const fileViewer = useMemo(
     () => ({
       open: (path: string) => {
         filesSession.open(path);
         windowModel.write("panel", { kind: "files" });
       },
+      openChanges: (path: string, focusItemId?: number) => {
+        setChangesTarget((prev) => ({ path, focusItemId: focusItemId ?? null, ask: (prev?.ask ?? 0) + 1 }));
+        filesSession.open(path);
+        windowModel.write("panel", { kind: "files" });
+      },
     }),
     [windowModel, filesSession.open],
+  );
+  const chatChanges = useMemo(
+    () => ({ items, projectDir, target: changesTarget }),
+    [items, projectDir, changesTarget],
   );
 
   // What a message's attachments need from the window: the project the
@@ -204,6 +217,7 @@ export default function App() {
     <ExtensionNamesContext.Provider value={extensionNames}>
     <BackendStateContext.Provider value={backend}>
     <FileViewerContext.Provider value={fileViewer}>
+    <ChatChangesContext.Provider value={chatChanges}>
     <AttachmentContext.Provider value={attachmentPlace}>
     <div className="shell" style={SidebarLayout.styleFor(sidebar)}>
       {/* Live FPS overlay, hidden by default: Ctrl/Cmd+Alt+Shift+F. */}
@@ -374,6 +388,7 @@ export default function App() {
       />
     </div>
     </AttachmentContext.Provider>
+    </ChatChangesContext.Provider>
     </FileViewerContext.Provider>
     </BackendStateContext.Provider>
     </ExtensionNamesContext.Provider>
