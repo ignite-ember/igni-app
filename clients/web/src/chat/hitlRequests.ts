@@ -24,9 +24,17 @@ export class HitlRequests {
     return this.current;
   }
 
-  /** A run paused on these. */
+  /** A run paused on these. Merged by ``requirement_id`` into what is
+   *  open: a team's members pause one by one, each ``run_paused`` naming
+   *  only its own, so one batch never closes another's. */
   show(requirements: HITLRequest[]): void {
-    this.write(requirements);
+    const merged = [...(this.current ?? [])];
+    for (const r of requirements) {
+      const at = merged.findIndex((o) => o.requirement_id === r.requirement_id);
+      if (at === -1) merged.push(r);
+      else merged[at] = r;
+    }
+    this.write(merged.length ? merged : null);
   }
 
   /** The safety check's reason for one, arriving after its dialog. */
@@ -34,7 +42,8 @@ export class HitlRequests {
     this.write(withDetails(this.current, update));
   }
 
-  /** Another view answered one: drop it here. */
+  /** Answered elsewhere (another view, or a mode change that released
+   *  it): drop it here. */
   resolved(requirementId: string): void {
     if (!this.current) return;
     const left = this.current.filter((r) => r.requirement_id !== requirementId);

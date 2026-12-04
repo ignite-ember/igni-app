@@ -91,14 +91,16 @@ export class MirrorEventRouter {
   }
 
   /** A run of this session paused on an approval — this view's after a
-   *  reload (the attach re-sends the pause), or another view's. */
+   *  reload (the attach re-sends one pause per waiting run), or another
+   *  view's. Each pause adds to the open approvals. */
   private onPaused(m: RunPaused): void {
     this.deps.hitl.show(m.requirements);
     this.deps.run.setRunPhase("awaiting_approval");
   }
 
-  /** Another view answered: once nothing is left to answer, the run
-   *  resumes on that answer and this view follows it as busy. */
+  /** Another view answered, or a mode change released it: once
+   *  nothing is left to answer, the run resumes on that answer and
+   *  this view follows it as busy. */
   private onResolved(m: RequirementResolved): void {
     const { hitl, run } = this.deps;
     hitl.resolved(m.requirement_id);
