@@ -331,13 +331,13 @@ jobs:
             const fs = require("fs");
             const ids = (file) => {
               const out = [];
-              const walk = (s) => {
+              const walk = (s, path) => {
                 for (const spec of s.specs ?? [])
                   for (const t of spec.tests)
-                    out.push(`${spec.file}:${spec.line}:${spec.column} ${t.projectName} ${spec.title}`);
-                for (const c of s.suites ?? []) walk(c);
+                    out.push(`${spec.file}:${spec.line}:${spec.column} ${t.projectName} ${[...path, spec.title].join(" › ")}`);
+                for (const c of s.suites ?? []) walk(c, [...path, c.title]);
               };
-              for (const s of JSON.parse(fs.readFileSync(file, "utf8")).suites) walk(s);
+              for (const s of JSON.parse(fs.readFileSync(file, "utf8")).suites) walk(s, []);
               return out;
             };
             const listed = ids("listed.json");
