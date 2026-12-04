@@ -5,7 +5,8 @@
  */
 
 import { stepKindOf, type StepKind } from "./activityGroups";
-import type { ChatItem, ToolItem } from "./chatItem";
+import type { ChatItem } from "./chatItem";
+import { EditToolCall, projectRelative } from "./editToolCall";
 
 /** How a step went. ``live``: the one the turn is on now. */
 export type StepState = "done" | "live" | "failed" | "rejected";
@@ -141,17 +142,13 @@ export function tailLines(text: string, maxLines: number): string[] {
     .slice(-maxLines);
 }
 
-/** The file an edit tool's ``args`` names: its first word. */
-function editedPath(tool: ToolItem): string {
-  return tool.args.trim().split(/\s+/)[0] ?? "";
-}
-
-/** The files a group's finished edits changed, once each, in order. */
-export function editedFiles(items: readonly ChatItem[]): string[] {
+/** The files a group's finished edits changed, once each, in order;
+ *  a path inside ``projectDir`` is given relative to it. */
+export function editedFiles(items: readonly ChatItem[], projectDir = ""): string[] {
   const seen: string[] = [];
   for (const it of items) {
     if (it.kind !== "tool" || it.status !== "done" || stepKindOf(it.name) !== "edit") continue;
-    const path = editedPath(it);
+    const path = projectRelative(new EditToolCall(it).path(), projectDir);
     if (path && !seen.includes(path)) seen.push(path);
   }
   return seen;

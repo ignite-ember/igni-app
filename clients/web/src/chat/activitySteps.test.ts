@@ -188,6 +188,20 @@ describe("editedFiles", () => {
     ).toEqual(["a.ts", "b.ts"]);
   });
 
+  it("lists the files the wire's summaries name, relative to the project", () => {
+    expect(
+      editedFiles(
+        [
+          tool("Write", "contents=import os\nimport sys, file_name=tools/run.py, overwrite=True", "done", "tools/run.py"),
+          tool("Edit", "file_path=src/chat/activitySt..., old_string=a, new_string=b", "done", "Successfully edited /p/src/chat/activitySteps.ts"),
+          tool("Edit", "file_path=src/chat/activitySteps.ts old_string=a new_string=b"),
+          tool("edit_file_replace_all", "file_path=/p/lib/x.py, old_string=a, new_string=b"),
+        ],
+        "/p",
+      ),
+    ).toEqual(["tools/run.py", "src/chat/activitySteps.ts", "lib/x.py"]);
+  });
+
   it("names a file by its last part", () => {
     expect(["src/a/b.tsx", "C:\\x\\y.ts", "plain", "dir/"].map(baseName)).toEqual(["b.tsx", "y.ts", "plain", "dir"]);
   });
