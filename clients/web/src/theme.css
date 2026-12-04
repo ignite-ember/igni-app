@@ -12143,6 +12143,38 @@ button.activity-file-chip:focus-visible {
    them and let the tokens show on the pane's own ground. */
 .files-code .hljs { background: transparent; color: var(--fg, #f0efea); padding: 0; }
 .files-code-state { padding: 28px 24px; font-size: var(--text-sm); }
+/* "Changes in this chat": the file with the chat's changes inline. The
+   colour is the theme's success/danger, so it follows light and dark;
+   the +/− marker and the screen-reader words carry it without colour. */
+.files-diff-line.add { background: color-mix(in srgb, var(--success, #4cb05c) 14%, transparent); }
+.files-diff-line.del { background: color-mix(in srgb, var(--danger, #ef6a5a) 12%, transparent); }
+.files-diff-line.add .files-line-no,
+.files-diff-line.del .files-line-no { background: transparent; }
+.files-diff-marker {
+  flex: 0 0 auto;
+  width: 16px;
+  user-select: none;
+  color: var(--fg-faint, #a5a49e);
+}
+.files-diff-line.add .files-diff-marker { color: var(--success, #4cb05c); }
+.files-diff-line.del .files-diff-marker { color: var(--danger, #ef6a5a); }
+.files-diff-line.is-focused { box-shadow: inset 3px 0 0 var(--accent, #ee6138); }
+.files-diff-note {
+  margin: 0 16px 8px;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--fg-muted, #b8b5ad);
+}
+.files-diff-hunk { margin: 0 0 14px; }
+.files-diff-hunk.is-focused { box-shadow: inset 3px 0 0 var(--accent, #ee6138); }
+.files-diff-hunk-title {
+  margin: 0 16px 4px;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--fg, #f0efea);
+}
+
 .files-code-empty { color: var(--fg-faint, #a5a49e); }
 
 /* The navigator: one search box, then the folder-or-find list. */

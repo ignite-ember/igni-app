@@ -13,13 +13,16 @@
  * only render.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { host } from "../lib/host";
 import type { IgniClient } from "../protocol/client";
 import { CloseIcon, ExpandIcon, ListTreeIcon, MoreIcon, XIcon } from "./Icons";
 import { Button } from "./page/Button";
 import { isTerminalKey } from "./terminal/terminalKeys";
+import { FileChangeHistory } from "../chat/fileChanges";
+import { useChatChanges } from "./pages/files/chatChanges";
+import { FileChangesPane } from "./pages/files/FileChangesPane";
 import { FileNavigator } from "./pages/files/FileNavigator";
 import { FileViewer } from "./pages/files/FileViewer";
 import { classify, isReadable } from "./pages/files/fileKind";
@@ -66,7 +69,27 @@ export function FilesDock({
   // Only text and markdown are read; a binary file (image, PDF) would
   // come back as mojibake, so it is not even fetched.
   const activeKind = classify(activePath);
-  const loaded = useFileContents(client, isReadable(activeKind) ? activePath : "");
+  // This chat's changes to the shown file, and whether they are shown.
+  const changes = useChatChanges();
+  const history = useMemo(
+    () => (changes && activePath ? FileChangeHistory.of(changes.items, activePath, changes.projectDir) : null),
+    [changes?.items, changes?.projectDir, activePath],
+  );
+  const changeCount = history?.steps.length ?? 0;
+  const [changesShown, setChangesShown] = useState<{ path: string; focus: number | null } | null>(null);
+  const target = changes?.target ?? null;
+  useEffect(() => {
+    if (target) setChangesShown({ path: target.path, focus: target.focusItemId });
+  }, [target]);
+  // Read again when the chat changes the file, so the diff is against it as it is.
+  const loaded = useFileContents(client, isReadable(activeKind) ? activePath : "", changeCount);
+  const diffOn = changeCount > 0 && changesShown?.path === activePath;
+  const reading = loaded.loading && loaded.file.path !== activePath;
+  const current = loaded.file.path === activePath && !loaded.error ? loaded.file.contents : null;
+  const changesView = useMemo(
+    () => (diffOn && history && !reading ? history.view(current, changesShown?.focus ?? null) : null),
+    [diffOn, history, reading, current, changesShown?.focus],
+  );
   // An image or a PDF is read as bytes and rendered inline.
   const bytesKind = activeKind === "image" || activeKind === "pdf";
   const loadedBytes = useFileBytes(client, bytesKind ? activePath : "");
@@ -158,6 +181,17 @@ export function FilesDock({
         </span>
         <span className="files-spacer" />
         {activePath && <span className="files-readonly">Read-only</span>}
+        {changeCount > 0 && (
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-pressed={diffOn}
+            title={diffOn ? "Show the file as it is now" : "Show this chat's changes to the file"}
+            onClick={() => setChangesShown(diffOn ? null : { path: activePath, focus: null })}
+          >
+            {diffOn ? "Current file" : "Changes in this chat"}
+          </Button>
+        )}
         {activeKind === "markdown" && (
           <Button
             variant="secondary"
@@ -253,6 +287,13 @@ export function FilesDock({
 
       <div className="files-layout" data-side={prefs.treeOpen ? prefs.treeSide : "none"}>
         <div className="files-viewer-wrap">
+          {diffOn ? (
+            changesView ? (
+              <FileChangesPane view={changesView} wordWrap={prefs.wordWrap} tabSize={prefs.tabSize} />
+            ) : (
+              <div className="files-code-state msg-info">Loading…</div>
+            )
+          ) : (
           <FileViewer
             path={activePath}
             file={loaded.file}
@@ -271,6 +312,7 @@ export function FilesDock({
               activePath && host.canOpenNatively ? () => void host.openFile(activePath) : undefined
             }
           />
+          )}
         </div>
         {prefs.treeOpen && (
           <FileNavigator

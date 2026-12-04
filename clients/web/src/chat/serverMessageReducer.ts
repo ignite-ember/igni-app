@@ -30,6 +30,14 @@ type Handlers = {
 const isRunningTool = (it: ChatItem): it is ToolItem =>
   it.kind === "tool" && it.status === "running";
 
+/** A call found for a result, in the transcript it was found in — the
+ *  reducer's own, or that one with the call's new card appended. */
+interface CallAt {
+  transcript: ChatTranscript;
+  index: number;
+  item: ToolItem;
+}
+
 export class ServerMessageReducer {
   private readonly handlers: Handlers = {
     content_delta: (msg) => this.onContentDelta(msg),
@@ -61,17 +69,42 @@ export class ServerMessageReducer {
   }
 
   private onToolCompleted(msg: ToolCompleted): ChatTranscript {
-    const hit = this.runningToolOf(msg.run_id);
-    if (!hit) return this.transcript;
+    const call = this.callOf(msg);
+    if (!call) return this.transcript;
     const raw = msg.full_result || msg.summary;
-    const done = this.transcript.replaceAt(hit.index, {
-      ...hit.item,
+    const done = call.transcript.replaceAt(call.index, {
+      ...call.item,
       status: msg.is_rejected ? "rejected" : msg.is_error ? "error" : "done",
       result: toolOutputForDisplay(raw),
       isError: msg.is_error,
       diffRows: msg.diff_rows ?? null,
     });
-    return this.takeInjected(done, raw, hit.index, hit.item.runId);
+    return this.takeInjected(done, raw, call.index, call.item.runId);
+  }
+
+  /**
+   * The call a result is for. One naming its call id goes to the card
+   * with that id; else to the oldest card still running in its run that
+   * has no id (started by an older backend); else it is a call this
+   * window never saw start — begun before a reload — and gets a card of
+   * its own, named for the tool. One naming no id is placed by
+   * {@link runningToolOf}.
+   */
+  private callOf(msg: ToolCompleted | ToolError): CallAt | null {
+    const t = this.transcript;
+    const id = msg.tool_call_id;
+    if (!id) {
+      const hit = this.runningToolOf(msg.run_id);
+      return hit ? { transcript: t, ...hit } : null;
+    }
+    const byId = t.lastWhere((it): it is ToolItem => it.kind === "tool" && it.toolCallId === id);
+    if (byId) return { transcript: t, ...byId };
+    const index = t.items.findIndex((it) => isRunningTool(it) && !it.toolCallId && it.runId === msg.run_id);
+    const unnamed = t.items[index];
+    if (unnamed?.kind === "tool") return { transcript: t, index, item: unnamed };
+    const card = t.factory.unseenTool(msg.run_id, msg.tool_name ?? "", id);
+    const withCard = t.append(card);
+    return { transcript: withCard, index: withCard.items.indexOf(card), item: card };
   }
 
   /** The tool call carried queued messages to the model: they are sent
@@ -112,6 +145,7 @@ export class ServerMessageReducer {
   }
 
   private onToolError(msg: ToolError): ChatTranscript {
+    if (msg.tool_call_id) return this.onNamedToolError(msg);
     const failed = this.failedCall(msg.run_id, msg.error);
     if (failed) {
       if (failed.item.status === "error") return this.transcript;
@@ -123,6 +157,22 @@ export class ServerMessageReducer {
       ...hit.item,
       status: "error",
       result: msg.error,
+      isError: true,
+    });
+  }
+
+  /** A failure naming its call: the card with that id fails — keeping
+   *  the output a ``tool_completed`` already gave it — or, for a call
+   *  this window never saw start, a card of its own does. */
+  private onNamedToolError(msg: ToolError): ChatTranscript {
+    const call = this.callOf(msg);
+    if (!call) return this.transcript;
+    if (call.item.status === "error") return call.transcript;
+    const running = call.item.status === "running";
+    return call.transcript.replaceAt(call.index, {
+      ...call.item,
+      status: "error",
+      result: running ? msg.error : call.item.result,
       isError: true,
     });
   }

@@ -5,6 +5,8 @@
  * never reaches the mapper as ``undefined`` or ``NaN``.
  */
 
+import type { ToolEdit } from "./messages";
+import { parseToolEdit } from "./toolEdit";
 import { WirePayload } from "./wirePayload";
 
 interface TurnBase {
@@ -36,6 +38,11 @@ export interface ToolTurn extends TurnBase {
   args: string;
   is_error: boolean;
   is_rejected: boolean;
+  /** The call's id; empty from older backends. */
+  tool_call_id: string;
+  tool_name: string;
+  /** What an edit, write or notebook call changed, with full values. */
+  edit: ToolEdit | null;
 }
 
 /** Spliced in where ``exit_plan_mode`` returned. */
@@ -84,6 +91,16 @@ export interface WorkflowTurn extends TurnBase {
   events: unknown[];
 }
 
+/** A command the person ran with ``$``, with what it printed; placed
+ *  where it was run. */
+export interface UserShellTurn extends TurnBase {
+  role: "user_shell";
+  command: string;
+  output: string;
+  exit_code: number;
+  backgrounded: boolean;
+}
+
 /** A role this client does not render (``system``, anything newer). */
 export interface UnknownTurn extends TurnBase {
   role: "unknown";
@@ -100,6 +117,7 @@ export type HistoryTurn =
   | TeamTurn
   | StatsTurn
   | WorkflowTurn
+  | UserShellTurn
   | UnknownTurn;
 
 type KnownTurn = Exclude<HistoryTurn, UnknownTurn>;
@@ -132,6 +150,14 @@ class HistoryTurnParser {
       name: this.p.text("name"),
       events: this.p.list("events"),
     }),
+    user_shell: (run_id) => ({
+      role: "user_shell",
+      run_id,
+      command: this.p.text("command"),
+      output: this.p.text("output"),
+      exit_code: this.p.number("exit_code"),
+      backgrounded: this.p.flag("backgrounded"),
+    }),
   };
 
   constructor(private readonly p: WirePayload) {}
@@ -157,6 +183,9 @@ class HistoryTurnParser {
       args: this.p.text("args"),
       is_error: this.p.flag("is_error"),
       is_rejected: this.p.flag("is_rejected"),
+      tool_call_id: this.p.string("tool_call_id"),
+      tool_name: this.p.string("tool_name"),
+      edit: parseToolEdit(this.p.value("edit")),
     };
   }
 

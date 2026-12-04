@@ -43,7 +43,11 @@ export interface ToolCompletedOrchestrateEvent {
   agent_path: string;
   tool: string;
   tool_call_id?: string;
+  /** A one-line preview of the output. */
   result: string;
+  /** The whole output, cut only at the wire's size cap; empty from
+   *  older backends, which send only the preview. */
+  output?: string;
   is_error: boolean;
 }
 
@@ -167,6 +171,7 @@ class OrchestrateEventParser {
       tool: this.p.string("tool"),
       tool_call_id: this.p.optionalString("tool_call_id") || undefined,
       result: this.p.string("result"),
+      output: this.p.string("output"),
       is_error: this.p.flag("is_error"),
     };
   }

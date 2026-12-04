@@ -38,8 +38,11 @@ interface SummaryValue {
 export class EditToolCall {
   constructor(private readonly tool: ToolItem) {}
 
-  /** The changed file, as the call named it; ``""`` when it cannot be told. */
+  /** The changed file, as the call named it; ``""`` when it cannot be told.
+   *  The call's ``edit`` names it whole; without one (an older backend)
+   *  it is read from the summary and the result. */
   path(): string {
+    if (this.tool.edit?.file_path) return this.tool.edit.file_path;
     const named = this.namedPath();
     if (named && !named.cut) return named.text;
     if (named) {
