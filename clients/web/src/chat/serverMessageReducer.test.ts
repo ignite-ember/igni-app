@@ -177,10 +177,10 @@ describe("ChatTranscript#applyServerMessage", () => {
     expect((items[0] as { text: string }).text).toBe("out-of-band failure");
   });
 
-  it("tool_error patches the MOST RECENT running tool (multiple cards)", () => {
-    // Two concurrent tool cards both running. The error
-    // should patch the most recent one (closest match
-    // to whatever caused the error).
+  it("tool_error patches its run's OLDEST running tool (multiple cards)", () => {
+    // Two concurrent tool cards both running. Agno starts a turn's
+    // parallel calls together and reports them in the order it
+    // started them, so the error is the oldest one's.
     const second: ServerMessage = {
       ...toolStarted,
       tool_name: "edit_file",
@@ -198,11 +198,11 @@ describe("ChatTranscript#applyServerMessage", () => {
     ]);
     const first = items[0] as Extract<ChatItem, { kind: "tool" }>;
     const last = items[1] as Extract<ChatItem, { kind: "tool" }>;
-    // First tool still running.
-    expect(first.status).toBe("running");
-    // Second tool got the error.
-    expect(last.status).toBe("error");
-    expect(last.result).toBe("edit failed");
+    // Second tool still running.
+    expect(last.status).toBe("running");
+    // First tool got the error.
+    expect(first.status).toBe("error");
+    expect(first.result).toBe("edit failed");
   });
 
   // ── run_error / error / info top-level events ─────────────

@@ -153,7 +153,7 @@ class HistoryTurnParser {
       role: "tool",
       run_id,
       content: this.p.text("content"),
-      name: String(this.p.value("friendly_name") ?? this.p.value("tool_name") ?? ""),
+      name: this.p.text("friendly_name") || this.p.text("tool_name"),
       args: this.p.text("args"),
       is_error: this.p.flag("is_error"),
       is_rejected: this.p.flag("is_rejected"),

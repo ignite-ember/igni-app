@@ -234,7 +234,7 @@ describe("nested spawns", () => {
 });
 
 describe("parallel spawns in one turn", () => {
-  it("keeps each agent's events on its own card", () => {
+  it("keeps each agent's events on its own card and each spawn's answer on its own call", () => {
     const chat = new ChatHarness();
     const run = new RunTape("r1");
     chat.runs(run.started(), run.tool("spawn_agent", "Agent", "researcher"), run.tool("spawn_agent", "Agent", "writer"));
@@ -252,9 +252,15 @@ describe("parallel spawns in one turn", () => {
     const order = [0, 0, 1, 1, 1, 0, 1, 0];
     const queues = [[...a.events], [...b.events]];
     chat.push(ORCH, ...order.map((i) => queues[i].shift()!));
+    // Agno reports a turn's parallel calls in the order it started them.
+    chat.runs(run.toolDone("researcher's answer"), run.toolDone("writer's answer"));
 
     expect(callsOf(chat.forms("cA")[0])).toEqual(["grep_files:done:3 matches"]);
     expect(callsOf(chat.forms("cB")[0])).toEqual(["edit_file:done:edited README.md"]);
+    expect(chat.tools().map((t) => [t.args, t.result])).toEqual([
+      ["researcher", "researcher's answer"],
+      ["writer", "writer's answer"],
+    ]);
   });
 
   it("settles every card of the turn when its run completes", () => {

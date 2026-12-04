@@ -29,7 +29,9 @@ describe("parseHistoryTurn", () => {
       name: "Bash",
     });
     expect(parseHistoryTurn({ role: "tool", tool_name: "run" })).toMatchObject({ name: "run" });
-    expect(parseHistoryTurn({ role: "tool", friendly_name: "", tool_name: "run" })).toMatchObject({ name: "" });
+    // As the live card names it (``friendly_name || tool_name``): an
+    // empty display name left the reopened card nameless.
+    expect(parseHistoryTurn({ role: "tool", friendly_name: "", tool_name: "run" })).toMatchObject({ name: "run" });
   });
 
   it("reads tool flags as booleans", () => {

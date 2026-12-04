@@ -37,11 +37,13 @@ describe("MessageSubmitter", () => {
     expect(s.t.items).toMatchObject([{ kind: "shell", command: "ls -la", output: "nope\n", exitCode: 2 }]);
   });
 
-  it("leaves the shell card and adds the error when the command cannot run", async () => {
-    const s = setup({ runShell: async () => Promise.reject(new Error("no shell")) });
+  // A card left at "running…" for ever, with nothing behind its row,
+  // was all a failed or timed-out `$` line left.
+  it("ends the shell card with the reason when the command cannot run", async () => {
+    const s = setup({ runShell: async () => Promise.reject(new Error("RPC run_shell timed out")) });
     await s.submitter.submit("$ ls");
-    expect(s.t.kinds()).toEqual(["shell", "error"]);
-    expect(s.t.items[0]).toMatchObject({ exitCode: null });
+    expect(s.t.kinds()).toEqual(["shell"]);
+    expect(s.t.items[0]).toMatchObject({ exitCode: -1, output: "RPC run_shell timed out" });
   });
 
   it("paints the bubble and sends the message as a run", async () => {
