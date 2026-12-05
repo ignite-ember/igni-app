@@ -14,10 +14,10 @@ general version, with the air-gapped procedure and the signing details, is
 
 | File | What it is |
 |---|---|
-| the installers | `.dmg` (macOS), `.msi` and `-setup.exe` (Windows), `.AppImage` (Linux) |
-| `igni_aarch64.app.tar.gz` | the macOS updater payload — the signed, notarized `.app`, as the installed app downloads it |
-| `igni_aarch64.app.tar.gz.sig` | the minisign signature over that payload |
+| the installers | `.dmg` (macOS), `.msi` and `-setup.exe` (Windows), `.AppImage`, `.deb` and `.rpm` (Linux), for example `igni_1.0.18_aarch64.dmg` |
+| `igni_aarch64.app.tar.gz` | the macOS updater payload — the signed, notarized `.app`, as the installed app downloads it. Its minisign signature is in `latest.json`, not in a file of its own |
 | `*.AppImage.sig`, `*.msi.sig`, `*-setup.exe.sig` | the minisign signatures over the Linux and Windows installers, which are their own updater payloads |
+| `*.deb.sig`, `*.rpm.sig` | the minisign signatures over the `.deb` and `.rpm` packages. Those installs do not update themselves |
 | `latest.json` | what the updater reads: for each installer kind (macOS app, AppImage, .msi, NSIS setup), the payload's URL and its signature, and the version |
 | `SHA256SUMS` | the SHA-256 of every other file on the release, SBOMs included |
 | `SHA256SUMS.sig` | a cosign signature over `SHA256SUMS`. **Absent until the key ceremony has happened** |
@@ -50,14 +50,14 @@ names this repository, the workflow and the commit. It needs the GitHub CLI
 (`gh` 2.49 or later):
 
 ```bash
-gh attestation verify igni-desktop-installer.dmg \
+gh attestation verify igni_1.0.18_aarch64.dmg \
   --repo ignite-ember/igni-app
 ```
 
 To also insist on the workflow and the tag that built it:
 
 ```bash
-gh attestation verify igni-desktop-installer.dmg \
+gh attestation verify igni_1.0.18_aarch64.dmg \
   --repo ignite-ember/igni-app \
   --signer-workflow ignite-ember/igni-app/.github/workflows/release.yml \
   --source-ref refs/tags/v1.0.18
@@ -98,7 +98,7 @@ or later; with `--bundle` and `--custom-trusted-root` it contacts nothing):
 ```bash
 cd igni-app-1.0.18
 sha256sum --check --ignore-missing SHA256SUMS
-gh attestation verify igni-desktop-installer.dmg \
+gh attestation verify igni_1.0.18_aarch64.dmg \
   --repo ignite-ember/igni-app \
   --bundle igni-1.0.18.provenance.sigstore.json \
   --custom-trusted-root trusted_root.jsonl

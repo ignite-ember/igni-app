@@ -35,9 +35,10 @@ what it hosts, so the identifier is requested from the advisory itself.
    as SECURITY.md says. It names the fixed version, and the release notes
    name the advisory.
 
-Watching the repository for security alerts is how to hear of one. Because
-only the macOS desktop app updates itself, the advisory is what tells
-everyone else to upgrade. The SDKs published from igni-sdk
+Watching the repository for security alerts is how to hear of one. The
+desktop app updates itself on macOS, from an AppImage, and from the Windows
+`.msi` or setup; a `.deb` or `.rpm` install, the CLI and the SDKs do not, so
+the advisory is what tells everyone else to upgrade. The SDKs published from igni-sdk
 (`igni-service`, `igni-extension`, `igni-client` and the `@ignite-ember` npm
 packages) are covered by the same advisories. The paid modules are not public
 repositories, so their customers are told directly instead. The policy is
@@ -121,8 +122,11 @@ the same pull request as the code that reads the change.
   with the test that fails without the fix. A test that passes either way
   proves nothing.
 - **The docs a reader would otherwise find wrong.** igni's documentation is
-  igni-core's (`docs/` there, where it is checked); this repository's own is
-  `docs/DESIGN_SYSTEM.md`.
+  igni-core's (`docs/` there, where it is checked) and the public site's;
+  this repository's own is the release notes (a user-visible change adds its
+  lines to `docs/releases/unreleased.md`, which becomes
+  `docs/releases/v<version>.md` at the release and is the GitHub Release's
+  text), `docs/VERIFYING_RELEASES.md` and `docs/DESIGN_SYSTEM.md`.
 - **The code standards.** [CODE_STANDARDS.md](CODE_STANDARDS.md) describes
   how the code here is written; review holds a change to it.
 

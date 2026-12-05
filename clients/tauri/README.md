@@ -2,13 +2,34 @@
 
 Thin native shell around the shared web UI (`clients/web`). On launch it:
 
-1. spawns `python -m igni_core.backend --ws-port 0 --project-dir <arg or cwd>`
-   (override the interpreter with `IGNI_PYTHON=/path/to/venv/bin/python`),
-2. reads the backend's JSON ready line to learn the bound WS port,
-3. opens the web UI pointed at `ws://127.0.0.1:<port>`.
+1. finds a Python with `igni-core` at this app's version
+   (`igni-core.version`), first match wins:
+   - a developer override, `IGNI_DEV_BACKEND` or `IGNI_PYTHON`, honoured only
+     with `IGNITE_EMBER_DEV=1` (or `true`) (`src-tauri/src/runtime/dev_override.rs`);
+   - a provisioned interpreter, `IGNI_RUNTIME_PYTHON` or the `runtime_python`
+     setting, used as it is (`runtime/provisioned.rs`);
+   - otherwise the managed runtime in the per-user cache
+     (`~/Library/Caches/igni`, `$XDG_CACHE_HOME/igni`, `%LOCALAPPDATA%\igni`):
+     on first launch it downloads `uv`, installs Python 3.12 and
+     `igni-core[decisions]==<version>` into a private venv
+     (`runtime/managed.rs`);
+2. spawns `python -m igni_core.backend --ws-port 0 --project-dir <dir>`
+   (the cloud's account-only backend gets `--account-only` instead), with
+   `IGNI_NODE` naming the pinned Node.js 24.23.0 that workflows run on,
+   fetched once in the background from nodejs.org and checked against a
+   pinned SHA-256 (`runtime/node.rs`; not fetched when air-gapped);
+3. reads the backend's JSON ready line to learn the bound WS port,
+4. opens the web UI pointed at `ws://127.0.0.1:<port>`.
+
+The project folder is the first positional argument, else
+`IGNI_PROJECT_DIR`, else the git repository around the working directory,
+else `~/Documents` (`launch_args.rs`). The decision model is not part of the
+install: it is fetched in the background on the first local run
+(`runtime/model_prefetch.rs`), never on Cloud.
 
 The backend is killed on app exit and also self-terminates if the app
-dies (IGNI_PARENT_PID watchdog).
+dies (IGNI_PARENT_PID watchdog). A backend that crashes is started again,
+up to three crashes in five minutes.
 
 ## igni:// links
 
@@ -51,8 +72,10 @@ chat.
 ## Prerequisites
 
 - Rust toolchain (`rustup`), see https://v2.tauri.app/start/prerequisites/
-- Node 20+ (builds `clients/web`)
-- `ignite-ember` installed in the Python the app spawns
+- Node 24 (builds `clients/web`)
+- Nothing for the backend: the app installs it on first launch. To run
+  against an igni-core checkout instead, set `IGNITE_EMBER_DEV=1` and
+  `IGNI_PYTHON=/path/to/igni-core/.venv/bin/python`
 
 ## Dev
 
@@ -69,9 +92,9 @@ Pass a project directory: `cargo run -- /path/to/project`.
 cd clients/tauri/src-tauri && cargo tauri build
 ```
 
-> NOTE: not compiled in CI yet — requires the Rust toolchain. The web UI
-> and backend protocol it embeds are covered by tests; the Rust shell is
-> ~100 lines of spawn/window glue.
+CI runs the shell's Rust tests (`make tauri-test`, `cargo test
+--no-default-features`) on every pull request, and `release.yml` builds and
+signs the bundles for macOS, Windows and Linux.
 
 ## Release signing (macOS)
 

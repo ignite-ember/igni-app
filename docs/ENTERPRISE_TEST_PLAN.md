@@ -504,7 +504,7 @@ Paths are relative to `clients/web/src/`, `clients/tauri/src-tauri/` or igni-cor
 **Docs**
 
 33. docs/releases/v1.0.4.md says nothing moves on upgrade, but `~/.ember` → `~/.igni`, the managed-settings paths and the runtime cache all move (SESS-013, ENT-030).
-34. The published artefacts and the docs disagree: docs name only the dmg, msi and AppImage, but `bundle.targets: "all"` also builds NSIS, deb and rpm (ENT-022). The `igni-desktop-installer.dmg` example in docs/VERIFYING_RELEASES.md is not produced.
+34. The published artefacts and the docs disagree: docs name only the dmg, msi and AppImage, but `bundle.targets: "all"` also builds NSIS, deb and rpm (ENT-022). The `igni-desktop-installer.dmg` example in docs/VERIFYING_RELEASES.md is not produced. Fixed in the docs (2026-12-05): README.md, docs/VERIFYING_RELEASES.md and the release notes from 1.0.8 on list every installer, and the examples name the real `igni_<version>_aarch64.dmg`.
 35. Stale text elsewhere:
     - SECURITY.md links `docs/SECURITY.md` and `docs/VULNERABILITY_MANAGEMENT.md`, which are not in this repo.
     - `clients/tauri/README.md` still requires "ignite-ember installed".
