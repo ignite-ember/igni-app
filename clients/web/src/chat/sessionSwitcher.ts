@@ -88,7 +88,8 @@ export class SessionSwitcher {
   }
 
   /** A fresh session whose tools and $-shell run in ``dir``; the
-   *  binding persists with the session. */
+   *  binding persists with the session. The chat opens empty, on the
+   *  welcome page: the composer's folder chip already says where it runs. */
   async attachFolder(dir: string): Promise<void> {
     const { view, shell, windowModel } = this.deps;
     windowModel.closePanel();
@@ -96,7 +97,6 @@ export class SessionSwitcher {
       const res = await this.attach({ project_dir: dir });
       this.bindTo(res.sessionId);
       view.reset();
-      view.info(`Session locked to ${res.projectDir}`);
       void shell.refreshSessions();
       void shell.refreshStatus();
     } catch (e) {
