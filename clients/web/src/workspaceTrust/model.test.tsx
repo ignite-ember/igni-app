@@ -7,7 +7,9 @@
  * folder's state; a push from the backend (someone answered, here or in
  * another window) re-decides. A policy refusal is explained once per
  * folder, not on every reconnect, and a backend without the RPC leaves
- * the folder untrusted without an error.
+ * the folder untrusted without an error. The read and the dialog name the
+ * window's own session: unstamped, the read answered for the backend's
+ * boot folder, and the "yes" went to another folder.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
@@ -43,10 +45,11 @@ function status(
 function rig(answer: unknown | Error = status()) {
   const listeners = new Set<(m: unknown) => void>();
   const client = {
-    rpc: vi.fn(async () => {
+    rpc: vi.fn(async (_method: string) => {
       if (answer instanceof Error) throw answer;
       return answer;
     }),
+    rpcInSession: vi.fn(async (_session: string, method: string) => client.rpc(method)),
     onEvent: vi.fn((fn: (m: unknown) => void) => {
       listeners.add(fn);
       return () => listeners.delete(fn);
@@ -153,7 +156,7 @@ describe("the dialog", () => {
     await waitFor(() =>
       expect(r.windowModel.openDialog).toHaveBeenCalledOnce(),
     );
-    expect(r.client.rpc).toHaveBeenCalledWith("get_workspace_trust");
+    expect(r.client.rpcInSession).toHaveBeenCalledWith("s1", "get_workspace_trust");
     expect(r.windowModel.openDialog.mock.calls[0][0]).toMatchObject({
       kind: TRUST_DIALOG_KIND,
       path: "/work/app",
@@ -305,5 +308,70 @@ describe("the dialog", () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(r.windowModel.openDialog).not.toHaveBeenCalled();
+  });
+
+  // Unstamped, a read reaches the backend's boot session; stamped, the
+  // session named. The boot folder is undecided, the window's is trusted.
+  function bootAndBound(bound: WorkspaceTrustStatus) {
+    const r = rig(status({ path: "/Users/me/Documents" }));
+    r.client.rpcInSession.mockImplementation(async (session: string) =>
+      session === "s1" ? bound : status({ path: "/Users/me/Documents" }),
+    );
+    return r;
+  }
+
+  it("never asks about the backend's boot folder before the window is bound", async () => {
+    const r = bootAndBound(status({ state: "trusted" }));
+    const view = mount(r, { sessionId: "" });
+    view.rerender({ connected: true, projectDir: "/work/app", dialog: null, sessionId: "s1" });
+    await waitFor(() =>
+      expect(r.client.rpcInSession).toHaveBeenCalledWith("s1", "get_workspace_trust"),
+    );
+    await Promise.resolve();
+    expect(r.client.rpc).not.toHaveBeenCalled();
+    expect(r.windowModel.openDialog).not.toHaveBeenCalled();
+  });
+
+  it("does not ask again for a trusted folder after the backend restarts", async () => {
+    const r = bootAndBound(status({ state: "trusted" }));
+    const view = mount(r);
+    await waitFor(() => expect(r.client.rpcInSession).toHaveBeenCalledTimes(1));
+    // Asleep: the socket drops, the backend restarts, the window rebinds.
+    view.rerender({ connected: false, projectDir: "/work/app", dialog: null, sessionId: "s1" });
+    view.rerender({ connected: true, projectDir: "/work/app", dialog: null, sessionId: "" });
+    view.rerender({ connected: true, projectDir: "/work/app", dialog: null, sessionId: "s1" });
+    await waitFor(() => expect(r.client.rpcInSession).toHaveBeenCalledTimes(2));
+    await Promise.resolve();
+    expect(r.windowModel.openDialog).not.toHaveBeenCalled();
+  });
+
+  it("still asks after the backend restarts when the folder is undecided", async () => {
+    const r = bootAndBound(status());
+    const view = mount(r, { connected: false });
+    view.rerender({ connected: true, projectDir: "/work/app", dialog: null, sessionId: "s1" });
+    await waitFor(() =>
+      expect(r.windowModel.openDialog).toHaveBeenCalledWith(
+        expect.objectContaining({ path: "/work/app", state: "ask", session: "s1" }),
+      ),
+    );
+  });
+
+  it("closes a trust dialog left open for another folder once its own folder reads trusted", async () => {
+    const r = bootAndBound(status({ state: "trusted" }));
+    mount(r, { dialog: trustDialog("/Users/me/Documents") });
+    await waitFor(() =>
+      expect(r.windowModel.answerDialog).toHaveBeenCalledWith("d1", null),
+    );
+    expect(r.windowModel.openDialog).not.toHaveBeenCalled();
+  });
+
+  it("asks about its own folder in place of a dialog left open for another", async () => {
+    const r = bootAndBound(status());
+    mount(r, { dialog: trustDialog("/Users/me/Documents") });
+    await waitFor(() =>
+      expect(r.windowModel.openDialog).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: TRUST_DIALOG_KIND, path: "/work/app", session: "s1" }),
+      ),
+    );
   });
 });

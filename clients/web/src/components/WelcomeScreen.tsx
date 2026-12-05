@@ -4,7 +4,6 @@ import { BrandMark } from "./BrandMark";
 import { FirstRunSetup } from "./FirstRunSetup";
 import { CardGrid } from "./page/CardGrid";
 import { EntityCard } from "./page/EntityCard";
-import { HeroChip } from "./page/HeroChip";
 
 /** What the empty chat offers, as the command each card runs. */
 const WELCOME_CAPS: readonly { command: string; desc: string }[] = [
@@ -61,18 +60,18 @@ export function WelcomeScreen({
                 (scrollable-region-focusable, R683's spec). No
                 `label`: the card's own words are its name, and an
                 `aria-label` that left them out failed axe's
-                label-content-name-mismatch. */}
+                label-content-name-mismatch. The command is the title: a
+                name, a chip and a two-letter tile said it three times. */}
             {WELCOME_CAPS.map(({ command, desc }) => (
               <EntityCard
                 key={command}
                 className="welcome-cap"
-                name={command.slice(1)}
-                description={desc}
-                chips={
-                  <HeroChip>
-                    <code>{command}</code>
-                  </HeroChip>
-                }
+                name={<code>{command}</code>}
+                icon={false}
+                compact
+                // Two lines at most; the full words on hover when a
+                // narrow column clamps them.
+                description={<span title={desc}>{desc}</span>}
                 onOpen={() => onCommand(command)}
               />
             ))}

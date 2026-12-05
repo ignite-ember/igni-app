@@ -1905,12 +1905,12 @@ button {
 
 .welcome-caps {
   margin: 28px auto 0;
+  gap: var(--space-4);
   text-align: left;
 }
 
-/* The command rides in the card's chip row: it keeps its mono look,
-   but the accent hue it carried meant nothing beside the card's own
-   text. */
+/* The command is the title: it keeps its mono look, but the accent hue
+   it once carried meant nothing beside the card's own text. */
 .welcome-cap code {
   font-family: var(--font-mono);
   font-size: inherit;
@@ -8996,6 +8996,28 @@ button.activity-file-chip:focus-visible {
 
 .entity-card-foot > * {
   min-width: 0;
+}
+
+/* A compact card (`compact`): a title and a line or two of description,
+   for a grid that should fit on one screen — the empty chat's commands.
+   Less padding, a smaller radius to match, and a title row one line
+   tall, since there is no action to make room for. */
+.entity-card.is-compact {
+  padding: var(--space-5) var(--space-7);
+  border-radius: var(--radius);
+}
+
+.entity-card.is-compact .entity-card-top {
+  min-height: 0;
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Set outright: a hero's own `p` rule (`.welcome p`) would otherwise
+   size and space the description. */
+.entity-card.is-compact .entity-card-desc {
+  margin: 0;
+  font-size: var(--text-md);
 }
 
 /* The extension detail page reuses the plugin detail's vocabulary

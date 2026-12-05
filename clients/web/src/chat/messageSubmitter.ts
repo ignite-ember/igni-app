@@ -33,22 +33,24 @@ export class MessageSubmitter {
     else await this.sendMessage(text);
   }
 
+  /** A ``$`` line's card, filled in with what the command printed and
+   *  how it ended; a command that could not run ends its card with the
+   *  reason, as ``run_shell`` ends one that could not start (``-1``). */
   private async runShell(command: string): Promise<void> {
     const { client, view } = this.deps;
     const item = view.chatItems.shell(command);
     view.append(item);
+    let ended: { output: string; exitCode: number };
     try {
-      const res = await client.calls.runShell(command);
-      view.edit((items) =>
-        items.map((it) =>
-          it.id === item.id && it.kind === "shell"
-            ? { ...it, output: res.output, exitCode: res.exitCode }
-            : it,
-        ),
-      );
+      ended = await client.calls.runShell(command);
     } catch (e) {
-      view.error(String(e));
+      ended = { output: e instanceof Error ? e.message : String(e), exitCode: -1 };
     }
+    view.edit((items) =>
+      items.map((it) =>
+        it.id === item.id && it.kind === "shell" ? { ...it, output: ended.output, exitCode: ended.exitCode } : it,
+      ),
+    );
   }
 
   /** A message while a turn works is queued for it — between the turn's

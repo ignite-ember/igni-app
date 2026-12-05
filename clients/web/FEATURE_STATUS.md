@@ -1,5 +1,11 @@
 # Web UI feature status
 
+> **A snapshot from June 2026, not kept up to date.** It predates the
+> desktop app's redesign (1.0.6 onwards), the cloud workspace, the terminal and
+> the scheduled-run chats, and it still uses the old names (Ember Chat, the
+> TUI). What each release changed is in
+> [`docs/releases/`](../../docs/releases/).
+
 Living verification log, maintained by the `/loop` deep-verification
 runs. **Verified** = exercised end-to-end against a live BE (real
 model where applicable), not just code-reviewed.

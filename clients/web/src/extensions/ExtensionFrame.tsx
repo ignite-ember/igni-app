@@ -166,6 +166,15 @@ export interface ExtensionFrameProps {
    */
   serviceUrl?: string | null;
   /**
+   * The version of igni's host object model the backend speaks, sent
+   * in `hello` as `schemaVersion` so the page's bridge can hold it
+   * against the one it was generated from (EXTENSIBILITY §8). Left out
+   * of `hello` when the backend reports none — an older igni-core — so
+   * that page is not checked rather than told a version that is not
+   * the backend's.
+   */
+  schemaVersion?: string | null;
+  /**
    * Host-model signals for this extension, oldest first, each with a
    * monotonic `n`.
    *
@@ -227,6 +236,7 @@ export function ExtensionFrame({
   onHost,
   onServiceToken,
   serviceUrl,
+  schemaVersion,
   signals,
   params,
   settings,
@@ -476,13 +486,16 @@ export function ExtensionFrame({
       params: sent,
       settings: settings ?? {},
       serviceUrl: serviceUrl ?? null,
+      // Only a version: the bridge drops a hello whose schemaVersion is
+      // anything but a string, and would wait for another one.
+      ...(schemaVersion ? { schemaVersion } : {}),
       theme,
       // Read at send time, not at render time: a token defined in a
       // media query resolves to what the user is actually looking at
       // only once the document has settled.
       tokens,
     });
-  }, [extensionId, nonce, params, post, serviceUrl, settings, theme]);
+  }, [extensionId, nonce, params, post, schemaVersion, serviceUrl, settings, theme]);
 
   // Parameters that change under a mounted frame.
   //

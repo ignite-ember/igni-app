@@ -7,6 +7,7 @@ import type { ActivityGroup } from "../../chat/activityGroups";
 import { activitySteps } from "../../chat/activitySteps";
 import type { ChatItem, ToolItem, ToolStatus } from "../../chat/chatItem";
 import { formatElapsed } from "../../lib/duration";
+import { AttachmentContext, type AttachmentContextValue } from "../../chat/attachmentContext";
 import { FileViewerContext } from "../pages/files/viewerContext";
 import {
   ActivityGroupView,
@@ -695,11 +696,11 @@ describe("the finished summary", () => {
       <FileViewerContext.Provider value={{ open }}>
         <ActivityGroupView
           group={group([
-            tool("Edit", "src/components/Button.tsx"),
-            tool("Write", "src/theme.css"),
-            tool("Edit", "src/components/Button.tsx"),
-            tool("Edit", "src/broken.ts", "error"),
-            tool("Read", "src/other.ts"),
+            tool("Edit", "file_path=src/components/Button.tsx, old_string=a, new_string=b"),
+            tool("Write", "contents=import x from 'y', file_name=src/theme.css, overwrite=True"),
+            tool("Edit", "file_path=src/components/Button.tsx old_string=b new_string=c"),
+            tool("Edit", "file_path=src/broken.ts, old_string=a, new_string=b", "error"),
+            tool("Read", "file_path=src/other.ts"),
           ])}
           running={false}
           store={new ActivityDisclosure(null)}
@@ -710,6 +711,35 @@ describe("the finished summary", () => {
     expect(chips.map((c) => c.textContent)).toEqual(["Button.tsx", "theme.css"]);
     fireEvent.click(chips[0]);
     expect(open).toHaveBeenCalledWith("src/components/Button.tsx");
+  });
+
+  it("opens the edited file's whole path, not the words its summary starts with", () => {
+    const open = vi.fn();
+    const place = { projectDir: "/home/me/p", client: {} as AttachmentContextValue["client"] };
+    render(
+      <AttachmentContext.Provider value={place}>
+        <FileViewerContext.Provider value={{ open }}>
+          <ActivityGroupView
+            group={group([
+              tool("Write", "contents=import { a } from \"b\"..., file_name=src/app/main.ts, overwrite=True", "done", "src/app/main.ts"),
+              tool(
+                "Edit",
+                "file_path=clients/web/src/chat/activ..., old_string=x, new_string=y",
+                "done",
+                "Successfully edited /home/me/p/clients/web/src/chat/activitySteps.ts",
+              ),
+            ])}
+            running={false}
+            store={new ActivityDisclosure(null)}
+          />
+        </FileViewerContext.Provider>
+      </AttachmentContext.Provider>,
+    );
+    const chips = screen.getAllByRole("button", { name: /^Open / });
+    expect(chips.map((c) => c.textContent)).toEqual(["main.ts", "activitySteps.ts"]);
+    fireEvent.click(chips[0]);
+    fireEvent.click(chips[1]);
+    expect(open.mock.calls).toEqual([["src/app/main.ts"], ["clients/web/src/chat/activitySteps.ts"]]);
   });
 
   it("shows the edited files as plain chips where there is no viewer, and none while running", () => {

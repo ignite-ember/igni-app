@@ -32,6 +32,7 @@ import {
   type ActivityStep,
   type StepGlyph,
 } from "../../chat/activitySteps";
+import { useAttachmentContext } from "../../chat/attachmentContext";
 import type { ChatItem } from "../../chat/chatItem";
 import { formatElapsed } from "../../lib/duration";
 import { useFileViewer } from "../pages/files/viewerContext";
@@ -546,7 +547,8 @@ function ActivityGroupViewImpl({
   const failed = counts.failed > 0;
   const stepCount = `${counts.steps} ${counts.steps === 1 ? "step" : "steps"}`;
   const announcement = running ? "Working" : `${summaryText(counts)}${failed ? `, ${counts.failed} failed` : ""}`;
-  const files = running ? [] : editedFiles(group.items);
+  const projectDir = useAttachmentContext()?.projectDir ?? "";
+  const files = running ? [] : editedFiles(group.items, projectDir);
   const headline = running ? headlineStep(steps) : null;
 
   // A step picked from its marker: once its card is drawn, bring it

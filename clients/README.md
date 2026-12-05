@@ -1,8 +1,9 @@
 # igni GUI clients
 
-One shared web UI, served as the web client and hosted by one thin
-native shell — all speaking the same FE↔BE protocol the TUI used, over a
-loopback WebSocket added in```
+One shared web UI, served as the web client and hosted by one thin native
+shell. Both speak igni-core's FE↔BE protocol over a loopback WebSocket.
+
+```
                        ┌──────────────────────────────┐
                        │   python -m igni_core.backend │
                        │   --ws-port 0                 │
@@ -22,34 +23,25 @@ loopback WebSocket added in```
                               └────────────────┘
 ```
 
-- **web/** — React + Vite + TS chat UI styled after the portal's
-  LandingPage (ember orange→red gradient, Primer-style tokens).
-  Streaming chat, thinking blocks, tool-call cards, HITL permission
-  dialogs, slash commands, model picker, sessions. The WS URL comes
-  from `?ws=` (set by the Tauri shell), else the dev port.
-- **tauri/** — Tauri v2 standalone app; spawns the BE, opens the UI.
+- **web/** — React + Vite + TypeScript. The chat (streaming, activity groups,
+  tool and command cards, team and workflow forms, approvals), the sidebar of
+  chats and scheduled runs, the files and terminal dock, the pages (Agents,
+  Skills, Workflows, MCPs, Extensions, Plugins, Scheduled tasks, Hooks,
+  Context and the rest), notifications and the Local/Cloud switch. The WS URL
+  comes from `?ws=` (set by the Tauri shell), else the dev port.
+  `?demo=gallery` draws every component the app uses.
+- **tauri/** — the Tauri v2 desktop app: installs and supervises the backend,
+  opens the UI, relays the cloud connection, updates itself. See
+  [tauri/README.md](tauri/README.md).
 
 The VS Code and JetBrains plugins that used to live here were dropped
 (D19); they are in the git history.
 
-The shell spawns `python -m igni_core.backend --ws-port 0
---project-dir <dir>` (interpreter override: `IGNI_PYTHON`), parses the
-JSON ready line for `ws_port`, and points the web UI at it. Process
-lifecycle: killed by the shell on close + BE's `IGNI_PARENT_PID`
-watchdog as backstop.
+On Cloud, the shell runs only an account-only backend on this computer
+(`--account-only`, for the sign-in and the group's policy) and relays the
+window to igni in the cloud workspace; files, terminals and settings then come
+from the workspace.
 
-## Build status
-
-| Client    | Builds verified here | Needs |
-|-----------|----------------------|-------|
-| web       | yes (`npm run build`, e2e against real BE) | Node 20+ |
-| tauri     | scaffold only — no Rust toolchain on this machine | rustup |
-
-no JDK on this machine | JDK 17+ |
-
-## First-pass scope (core)
-
-Streaming chat, tool rendering, HITL dialogs, slash commands, model
-picker, sessions, status bar, cancel, queued messages. Not yet ported
-from the TUI: login flow, MCP/codeindex/queue/task panels, shell mode,
-@-file autocomplete, /loop and /schedule panels.
+The release notes in [`docs/releases/`](../docs/releases/) say what each
+version changed. The verification log that used to be kept in
+`web/FEATURE_STATUS.md` is a June 2026 snapshot and is not kept up to date.

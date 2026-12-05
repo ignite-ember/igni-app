@@ -58,6 +58,12 @@ export interface ExtensionSummary {
    */
   service_url?: string | null;
   /**
+   * The version of the host object model its page talks to, which the
+   * page's `hello` carries as `schemaVersion`. Absent from a backend
+   * that does not report it.
+   */
+  host_schema_version?: string;
+  /**
    * What it does not get because it collides with an extension higher
    * in the super admin's priority order.
    */
@@ -210,6 +216,7 @@ export function ExtensionPage({
       onHost={onHost}
       onServiceToken={onServiceToken}
       serviceUrl={extension.service_url ?? null}
+      schemaVersion={extension.host_schema_version}
       params={params}
       // What an administrator set it to, from `list_extensions`.
       // The backend has already filled defaults in and dropped keys

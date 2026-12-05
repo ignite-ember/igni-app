@@ -11,6 +11,13 @@
  * `set_workspace_trust`; the backend pushes `workspace_trust_required`
  * with the new status, so every window showing the dialog for that folder
  * closes it. Until someone answers, the folder runs untrusted.
+ *
+ * Both the read and the answer name the window's session. Sent unstamped,
+ * before the window had bound one (every load, every reconnect after a
+ * backend restart), the read reached the backend's boot session and asked
+ * about its folder instead, and the answer then trusted the session the
+ * window bound meanwhile: the boot folder stayed undecided and asked again
+ * the next time.
  */
 
 import { useEffect, useRef } from "react";
@@ -56,6 +63,13 @@ export function trustFromPush(
   return isTrustStatus(message.payload) ? message.payload : null;
 }
 
+/** The trust dialog's spec: the status, and the session it asks for. */
+export interface TrustDialogSpec extends WorkspaceTrustStatus {
+  kind: typeof TRUST_DIALOG_KIND;
+  /** The session whose folder it asks about; the answer goes there. */
+  session?: string;
+}
+
 /** Whether the open dialog is the trust dialog for `path`. */
 export function isTrustDialogFor(dialog: Dialog | null, path: string): boolean {
   return dialog?.spec.kind === TRUST_DIALOG_KIND && dialog.spec.path === path;
@@ -88,20 +102,30 @@ export function useWorkspaceTrust(
   const explained = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    if (!connected) return;
+    // Unbound, a read would answer for the backend's boot session.
+    if (!connected || !sessionId) return;
     let alive = true;
 
-    const apply = (status: WorkspaceTrustStatus) => {
+    /** `read`: the answer for this window's own session, which also
+     *  settles a trust dialog left open for another folder. */
+    const apply = (status: WorkspaceTrustStatus, read: boolean) => {
       const open = dialogRef.current;
       const refused =
         status.state === "untrusted" &&
         !status.can_trust &&
         !explained.current.has(status.path);
+      const stale =
+        read &&
+        open?.spec.kind === TRUST_DIALOG_KIND &&
+        !isTrustDialogFor(open, status.path);
       if (status.state === "ask" || refused) {
         if (refused) explained.current.add(status.path);
-        if (open?.spec.kind !== TRUST_DIALOG_KIND) {
-          windowModel.openDialog({ kind: TRUST_DIALOG_KIND, ...status });
+        if (open?.spec.kind !== TRUST_DIALOG_KIND || stale) {
+          const spec: TrustDialogSpec = { kind: TRUST_DIALOG_KIND, ...status, session: sessionId };
+          windowModel.openDialog({ ...spec });
         }
+      } else if (open && stale) {
+        windowModel.answerDialog(open.id, null);
       } else if (open && isTrustDialogFor(open, status.path)) {
         // The explanation of a policy refusal stays until the person
         // dismisses it. The same refusal read again — a window's first
@@ -117,9 +141,9 @@ export function useWorkspaceTrust(
     };
 
     void client
-      .rpc<unknown>("get_workspace_trust")
+      .rpcInSession<unknown>(sessionId, "get_workspace_trust")
       .then((answer) => {
-        if (alive && isTrustStatus(answer)) apply(answer);
+        if (alive && isTrustStatus(answer)) apply(answer, true);
       })
       .catch(() => {
         // A backend without the RPC (older) or a failure: the folder stays
@@ -127,7 +151,7 @@ export function useWorkspaceTrust(
       });
     const off = client.onEvent((message) => {
       const status = trustFromPush(message);
-      if (status) apply(status);
+      if (status) apply(status, false);
     });
     return () => {
       alive = false;

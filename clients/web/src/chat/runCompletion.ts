@@ -46,14 +46,18 @@ export class RunCompletion {
     return settled.insertAt(this.insertionIndex(settled, owner.index), stats);
   }
 
-  /** The latest turn's streaming card stops spinning. */
+  /** Every card the latest turn spawned stops being live: the turn's
+   *  spawns all returned before its run could complete. */
   private settleOrchestrateCard(): ChatTranscript {
-    const hit = this.transcript.lastWhere(
-      (it): it is OrchestrateItem => it.kind === "orchestrate" && it.streaming,
-      true,
-    );
-    if (!hit) return this.transcript;
-    return this.transcript.replaceAt(hit.index, { ...hit.item, streaming: false });
+    let settled = this.transcript;
+    for (;;) {
+      const hit = settled.lastWhere(
+        (it): it is OrchestrateItem => it.kind === "orchestrate" && it.streaming,
+        true,
+      );
+      if (!hit) return settled;
+      settled = settled.replaceAt(hit.index, { ...hit.item, streaming: false });
+    }
   }
 
   private ownerUser(transcript: ChatTranscript): ItemAt<UserItem> | null {

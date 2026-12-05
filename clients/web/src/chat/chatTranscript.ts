@@ -12,6 +12,7 @@ import type { WorkflowEvent } from "../protocol/workflowEvents";
 import type { AssistantInterrupted, ChatItem, OrchestrateItem, UserItem } from "./chatItem";
 import type { ChatItemFactory } from "./chatItemFactory";
 import { OrchestrateAgentTree } from "./orchestrateAgentTree";
+import { NestedCardPlacement } from "./orchestrateCardPlacement";
 import { ServerMessageReducer } from "./serverMessageReducer";
 import { WorkflowRunModel } from "./workflowRun";
 
@@ -215,18 +216,41 @@ export class ChatTranscript {
   }
 
   /** Fold into the card the envelope names, or the last active card
-   *  when it names none; otherwise open a card. */
+   *  when it names none; otherwise open a card. A card is live while its
+   *  events arrive, and a nested spawn's card sits under its parent's. */
   applyOrchestrateEvent(envelope: OrchestrateEventEnvelope): ChatTranscript {
     const ids = this.factory.ids;
     const hit = this.orchestrateCard(envelope.cardId);
     if (!hit) {
       const tree = OrchestrateAgentTree.empty(ids).apply(envelope.event);
-      return this.append(this.factory.orchestrate(envelope.cardId, tree));
+      const card = this.factory.orchestrate(envelope.cardId, tree);
+      return this.append(card).placedUnderParent(card.id);
     }
     const tree = OrchestrateAgentTree.of(hit.item, ids);
     const next = tree.apply(envelope.event);
     if (next === tree) return this;
-    return this.replaceAt(hit.index, { ...hit.item, agents: next.agents, order: next.order });
+    const card = { ...hit.item, agents: next.agents, order: next.order, streaming: true };
+    return this.replaceAt(hit.index, card).placedUnderParent(card.id);
+  }
+
+  /** The agents ``paths`` name wait on an approval: each one's form
+   *  shows it, on whichever card it is. */
+  pauseAgents(paths: readonly string[]): ChatTranscript {
+    const ids = this.factory.ids;
+    let next: ChatTranscript = this;
+    this.items.forEach((item, index) => {
+      if (item.kind !== "orchestrate") return;
+      const tree = OrchestrateAgentTree.of(item, ids);
+      const paused = paths.reduce((t, path) => t.pausedAt(path), tree);
+      if (paused !== tree) next = next.replaceAt(index, { ...item, agents: paused.agents, order: paused.order });
+    });
+    return next;
+  }
+
+  /** The card with item id ``cardItemId``, under its parent's card. */
+  private placedUnderParent(cardItemId: number): ChatTranscript {
+    const items = new NestedCardPlacement(this.items).place(cardItemId);
+    return items === this.items ? this : this.with(items);
   }
 
   replaceAt(index: number, item: ChatItem): ChatTranscript {

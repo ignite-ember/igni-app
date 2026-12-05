@@ -159,7 +159,8 @@ describe("WorkflowRunModel.fromEvents", () => {
     expect(run.phases[0].title).toBe("Assess");
     expect(run.phases[0].status).toBe("completed");
     expect(run.phases[1].title).toBe("Design");
-    expect(run.phases[1].status).toBe("running");
+    // Never closed on the tape: it ends with the run, not running under it.
+    expect(run.phases[1].status).toBe("completed");
     expect(run.status).toBe("completed");
     expect(run.result).toEqual({ ok: true });
   });

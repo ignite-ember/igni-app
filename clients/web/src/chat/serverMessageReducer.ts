@@ -15,7 +15,7 @@ import type {
   ToolStarted,
 } from "../protocol/messages";
 import type { ChatItem, ToolItem, UserItem } from "./chatItem";
-import type { ChatTranscript } from "./chatTranscript";
+import type { ChatTranscript, ItemAt } from "./chatTranscript";
 import { InjectedUserNote } from "./injectedUserNote";
 import { RunCompletion } from "./runCompletion";
 import { toolOutputForDisplay } from "./toolOutput";
@@ -61,7 +61,7 @@ export class ServerMessageReducer {
   }
 
   private onToolCompleted(msg: ToolCompleted): ChatTranscript {
-    const hit = this.transcript.lastWhere(isRunningTool);
+    const hit = this.runningToolOf(msg.run_id);
     if (!hit) return this.transcript;
     const raw = msg.full_result || msg.summary;
     const done = this.transcript.replaceAt(hit.index, {
@@ -81,8 +81,43 @@ export class ServerMessageReducer {
     return note ? t.takeQueued(note.takenFrom(t.queuedTexts), index, runId) : t;
   }
 
+  /**
+   * The call a result closes: its run's oldest call still running —
+   * Agno starts a turn's parallel calls together and reports their
+   * results in the order it started them — else the latest running
+   * call, for a result that names no run of a call on screen.
+   */
+  private runningToolOf(runId: string): ItemAt<ToolItem> | null {
+    const items = this.transcript.items;
+    const index = runId ? items.findIndex((it) => isRunningTool(it) && it.runId === runId) : -1;
+    const item = items[index];
+    if (item?.kind === "tool") return { index, item };
+    return this.transcript.lastWhere(isRunningTool);
+  }
+
+  /** The call of ``runId`` that finished with ``error`` as its output:
+   *  Agno follows a failed call's ``tool_completed`` with a
+   *  ``tool_error`` saying the same thing. */
+  private failedCall(runId: string, error: string): ItemAt<ToolItem> | null {
+    const said = toolOutputForDisplay(error).trim();
+    if (!said) return null;
+    return this.transcript.lastWhere(
+      (it): it is ToolItem =>
+        it.kind === "tool" &&
+        it.status !== "running" &&
+        it.runId === runId &&
+        toolOutputForDisplay(it.result).trim() === said,
+      true,
+    );
+  }
+
   private onToolError(msg: ToolError): ChatTranscript {
-    const hit = this.transcript.lastWhere(isRunningTool);
+    const failed = this.failedCall(msg.run_id, msg.error);
+    if (failed) {
+      if (failed.item.status === "error") return this.transcript;
+      return this.transcript.replaceAt(failed.index, { ...failed.item, status: "error", isError: true });
+    }
+    const hit = this.runningToolOf(msg.run_id);
     if (!hit) return this.transcript.append(this.transcript.factory.error(msg.error));
     return this.transcript.replaceAt(hit.index, {
       ...hit.item,

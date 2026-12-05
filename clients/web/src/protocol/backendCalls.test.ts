@@ -7,7 +7,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-import { BackendCalls } from "./backendCalls";
+import { BackendCalls, SHELL_RPC_TIMEOUT_MS } from "./backendCalls";
 import { MAX_ATTACHMENT_BYTES } from "./composerWire";
 
 type Rpc = (method: string, params?: Record<string, unknown>) => Promise<unknown>;
@@ -180,6 +180,10 @@ describe("the chat-side calls", () => {
   it("parses run_shell output and file completions", async () => {
     const shell = clientAnswering(async () => ({ output: "ok", exit_code: 2 }));
     expect(await shell.client.runShell("ls")).toMatchObject({ output: "ok", exitCode: 2 });
+    // The backend answers up to two minutes later; the default 60 s
+    // timed the card out and dropped the answer when it came.
+    expect(shell.rpc).toHaveBeenCalledWith("run_shell", { command: "ls" }, SHELL_RPC_TIMEOUT_MS);
+    expect(SHELL_RPC_TIMEOUT_MS).toBeGreaterThan(120_000);
 
     const files = clientAnswering(async () => ({ matches: ["a.ts", 7], total: 9 }));
     expect(await files.client.completeFiles("a")).toMatchObject({ matches: ["a.ts"], total: 9 });

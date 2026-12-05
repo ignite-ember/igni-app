@@ -220,6 +220,35 @@ describe("starting up", () => {
     });
     expect(await screen.findByText("Trust this folder?", {}, { timeout: 5000 })).toBeTruthy();
   });
+
+  it("does not ask about the backend's boot folder when its own folder is trusted", async () => {
+    // Unstamped, the read reaches the boot session, whose folder nobody
+    // decided; the window's own session's folder was trusted long ago.
+    const trust = (path: string, state: string) => ({
+      state,
+      can_trust: true,
+      reason: "",
+      path,
+      remote: null,
+      policy_mode: "ask",
+      gated: "project tools",
+    });
+    await boot({
+      get_workspace_trust: (_args, envelope) =>
+        envelope.session_id === "test-session-001"
+          ? trust("/tmp/test-project", "trusted")
+          : trust("/Users/me/Documents", "ask"),
+    });
+    await waitFor(() => expect(rpcs()).toContain("get_workspace_trust"));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(screen.queryByText("Trust this folder?")).toBeNull();
+    expect(
+      be
+        .received()
+        .filter((m) => m.method === "get_workspace_trust")
+        .every((m) => m.session_id === "test-session-001"),
+    ).toBe(true);
+  });
 });
 
 describe("a session waiting for an answer", () => {

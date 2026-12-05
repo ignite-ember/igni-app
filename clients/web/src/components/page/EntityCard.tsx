@@ -16,7 +16,8 @@ export interface EntityCardProps {
   /** The name the initials come from, when `name` is not a string. */
   glyph?: string;
   /** Replaces the initials tile — a category's own icon, say. Wrap it
-   *  in `.entity-glyph` to keep the tile's shape. */
+   *  in `.entity-glyph` to keep the tile's shape. `false` draws no tile,
+   *  for a card whose name already says everything the tile would. */
   icon?: ReactNode;
   /** One control at the top right — a {@link CardAction}, or a chevron.
    *  Its keys never open the card; a button here stops its own click
@@ -29,6 +30,9 @@ export interface EntityCardProps {
   /** Faint meta along the bottom — a source, a count, a model — as
    *  `.entity-meta` spans; spaced, never coloured. */
   footer?: ReactNode;
+  /** Less padding and a one-line title row, for a grid that should fit
+   *  on one screen. */
+  compact?: boolean;
   /** Makes the whole card a button: click, Enter or Space opens it. */
   onOpen?: () => void;
   /** Accessible name when the card is a button and `name` is not text. */
@@ -46,6 +50,7 @@ export function EntityCard({
   description,
   chips,
   footer,
+  compact = false,
   onOpen,
   label,
   className,
@@ -63,14 +68,16 @@ export function EntityCard({
   };
   return (
     <div
-      className={className ? `entity-card ${className}` : "entity-card"}
+      className={["entity-card", compact && "is-compact", className].filter(Boolean).join(" ")}
       {...(onOpen
         ? { role: "button", tabIndex: 0, "aria-label": label, onClick: onOpen, onKeyDown }
         : {})}
     >
-      <span className="entity-card-icon" aria-hidden="true">
-        {icon ?? <EntityGlyph name={initials} size={38} />}
-      </span>
+      {icon !== false && (
+        <span className="entity-card-icon" aria-hidden="true">
+          {icon ?? <EntityGlyph name={initials} size={38} />}
+        </span>
+      )}
       <div className="entity-card-body">
         <div className="entity-card-top">
           <span className="entity-card-name">{name}</span>

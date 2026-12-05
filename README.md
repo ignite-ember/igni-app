@@ -6,7 +6,7 @@ also igni's web client.
 
 | | |
 |---|---|
-| Download | [Releases](https://github.com/ignite-ember/igni-app/releases): `.dmg`, `.msi`, `.AppImage`; installed apps update themselves |
+| Download | [Releases](https://github.com/ignite-ember/igni-app/releases): `.dmg`, `.msi`, `-setup.exe`, `.AppImage`, `.deb`, `.rpm`; every install but a `.deb` or `.rpm` updates itself. What each version changed: [`docs/releases/`](docs/releases/) |
 | Backend | [igni-core](https://github.com/ignite-ember/igni-core), installed on first launch as `igni-core==<this app's version>` |
 | SDKs | [igni-sdk](https://github.com/ignite-ember/igni-sdk): the extension bridge, the React floor and the stylesheet this UI is drawn with |
 

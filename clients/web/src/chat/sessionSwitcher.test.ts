@@ -351,7 +351,8 @@ describe("SessionSwitcher#attachFolder", () => {
     await s.switcher.attachFolder("/work/new");
     expect(s.windowModel.closePanel).toHaveBeenCalled();
     expect(s.windowModel.state.session).toBe("s-new");
-    expect(s.t.items).toMatchObject([{ kind: "info", text: "Session locked to /work/new" }]);
+    // Empty, so the welcome page shows; the folder chip names the folder.
+    expect(s.t.items).toEqual([]);
     expect(s.shell.refreshSessions).toHaveBeenCalled();
   });
 

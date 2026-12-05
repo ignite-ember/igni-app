@@ -92,10 +92,13 @@ export class MirrorEventRouter {
 
   /** A run of this session paused on an approval — this view's after a
    *  reload (the attach re-sends one pause per waiting run), or another
-   *  view's. Each pause adds to the open approvals. */
+   *  view's. Each pause adds to the open approvals, and the form of
+   *  each sub-agent that asked shows it waiting. */
   private onPaused(m: RunPaused): void {
     this.deps.hitl.show(m.requirements);
     this.deps.run.setRunPhase("awaiting_approval");
+    const asking = m.requirements.flatMap((r) => (r.agent_path?.length ? [r.agent_path.join(".")] : []));
+    if (asking.length) this.deps.view.update((t) => t.pauseAgents(asking));
   }
 
   /** Another view answered, or a mode change released it: once

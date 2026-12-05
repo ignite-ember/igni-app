@@ -33,10 +33,14 @@ import {
 /** What these calls need of the transport: send one RPC, get back an
  *  answer this class parses. */
 export interface RpcTransport {
-  rpc(method: string, args?: Record<string, unknown>): Promise<unknown>;
+  rpc(method: string, args?: Record<string, unknown>, timeoutMs?: number): Promise<unknown>;
   /** One RPC addressed to ``sessionId`` rather than the session the window is bound to. */
   rpcInSession?(sessionId: string, method: string, args?: Record<string, unknown>): Promise<unknown>;
 }
+
+/** How long a ``$`` line's answer is waited for: past the two minutes
+ *  ``run_shell`` waits before it moves a command to the background. */
+export const SHELL_RPC_TIMEOUT_MS = 150_000;
 
 export class BackendCalls {
   constructor(private readonly transport: RpcTransport) {}
@@ -116,8 +120,11 @@ export class BackendCalls {
   }
 
   /** $-prefix shell mode — captured output from the BE. */
+  /** A ``$`` line. The backend answers once the command ends, or after
+   *  two minutes with the command gone on in the background, so the
+   *  answer is waited for past both. */
   async runShell(command: string): Promise<ShellOutput> {
-    return ShellOutput.parse(await this.transport.rpc("run_shell", { command }));
+    return ShellOutput.parse(await this.transport.rpc("run_shell", { command }, SHELL_RPC_TIMEOUT_MS));
   }
 
   /**

@@ -103,7 +103,7 @@ function HeadStatus({ panel }: { panel: WorkflowPanel }) {
       <span className="activity-tool-name workflow-run-name">{run.name}</span>
       {live && section && (
         <span className="activity-step-tail workflow-run-progress">
-          · {section.title} · {section.progress}
+          · {section.label}
         </span>
       )}
       <span className="activity-chips">

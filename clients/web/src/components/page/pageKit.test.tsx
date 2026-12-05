@@ -64,6 +64,20 @@ describe("EntityCard", () => {
     expect(container.querySelector(".entity-glyph")).toBeNull();
   });
 
+  it("draws no tile at all when icon is false", () => {
+    const { container } = render(<EntityCard name="/agents" icon={false} />);
+    expect(container.querySelector(".entity-card-icon")).toBeNull();
+    expect(container.querySelector(".entity-glyph")).toBeNull();
+    expect(container.querySelector(".entity-card-name")?.textContent).toBe("/agents");
+  });
+
+  it("marks a compact card, and only a compact one", () => {
+    const { container, rerender } = render(<EntityCard name="a" className="mine" />);
+    expect(container.querySelector(".entity-card")?.className).toBe("entity-card mine");
+    rerender(<EntityCard name="a" className="mine" compact />);
+    expect(container.querySelector(".entity-card")?.className).toBe("entity-card is-compact mine");
+  });
+
   it("opens on click, Enter and Space, but not on keys aimed at its action", () => {
     const onOpen = vi.fn();
     const { container } = render(

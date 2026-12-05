@@ -15,6 +15,7 @@ import type {
 } from "../protocol/orchestrateEvents";
 import type { OrchestrateItem } from "./chatItem";
 import type { ChatItemIds } from "./chatItemIds";
+import { OrchestrateAgentPaths, isActive, parentPath } from "./orchestrateAgentPaths";
 import { toolOutputForDisplay } from "./toolOutput";
 
 /** One sub-agent's slice of an orchestrate run. */
@@ -72,6 +73,16 @@ export class OrchestrateAgentTree {
     task_updated: (ev) => this.withAgent(ev.agent_path),
   };
 
+  /** What happens to a sub-team as a whole, said under its own path:
+   *  it lands on its members, never on a form of the team's own. */
+  private readonly teamHandlers: Partial<Handlers> = {
+    run_error: (ev) => this.onTeamRunError(ev),
+    agent_completed: (ev) => this.onTeamCompleted(ev),
+    agent_paused: () => this,
+    task_created: () => this,
+    task_updated: () => this,
+  };
+
   constructor(
     readonly agents: Record<string, OrchestrateAgent>,
     readonly order: string[],
@@ -92,13 +103,45 @@ export class OrchestrateAgentTree {
     if (this.order.length === 0) return true;
     return this.order.some((p) => {
       const a = this.agents[p];
-      return a && (a.status === "running" || a.status === "paused");
+      return a && isActive(a);
     });
   }
 
+  /** Fold one event into the agent it names, by whichever spelling of
+   *  the agent's path it uses; a sub-team's own events into its members. */
   apply(ev: OrchestrateEvent): OrchestrateAgentTree {
-    const handle = this.handlers[ev.type] as (ev: OrchestrateEvent) => OrchestrateAgentTree;
-    return handle(ev);
+    const tree = this.adopting(ev.agent_path);
+    const paths = new OrchestrateAgentPaths(tree.agents, tree.order);
+    const agentPath = paths.resolve(ev.agent_path);
+    const routed = { ...ev, agent_path: agentPath } as OrchestrateEvent;
+    const teamHandle = tree.teamHandlers[ev.type] as ((ev: OrchestrateEvent) => OrchestrateAgentTree) | undefined;
+    if (teamHandle && paths.isTeam(agentPath) && !tree.agents[agentPath]) {
+      const members = paths.activeMembers(agentPath);
+      if (members.length > 0 || ev.type !== "run_error") return teamHandle(routed);
+    }
+    const handle = tree.handlers[ev.type] as (ev: OrchestrateEvent) => OrchestrateAgentTree;
+    return handle(routed);
+  }
+
+  /** The tree with the agent ``path`` names waiting on a person: an
+   *  approval it asked for is open. ``this`` when no working agent of
+   *  this card has that path. */
+  pausedAt(path: string): OrchestrateAgentTree {
+    const at = new OrchestrateAgentPaths(this.agents, this.order).resolve(path);
+    const a = this.agents[at];
+    if (!a || a.status !== "running") return this;
+    return this.put({ ...a, status: "paused" });
+  }
+
+  /** The tree once ``path`` names an agent that announced itself by its
+   *  bare name: that agent renamed to ``path``, under its parent. */
+  private adopting(path: string): OrchestrateAgentTree {
+    const bare = new OrchestrateAgentPaths(this.agents, this.order).announcedAs(path);
+    if (!bare) return this;
+    const { [bare]: agent, ...rest } = this.agents;
+    const renamed: OrchestrateAgent = { ...agent, path, parent: parentPath(path) };
+    const order = this.order.map((p) => (p === bare ? path : p));
+    return new OrchestrateAgentTree({ ...rest, [path]: renamed }, order, this.ids);
   }
 
   /** The tree with an agent at ``path``: ``this`` when it is there. */
@@ -107,7 +150,7 @@ export class OrchestrateAgentTree {
     const created: OrchestrateAgent = {
       path,
       name: name || path.split(".").pop() || path,
-      parent: parent ?? null,
+      parent: parent ?? parentPath(path),
       status: "running",
       previewLines: [],
       tools: [],
@@ -155,6 +198,8 @@ export class OrchestrateAgentTree {
   private onToolStarted(ev: ToolStartedOrchestrateEvent): OrchestrateAgentTree {
     const tree = this.withAgent(ev.agent_path);
     const a = tree.agents[ev.agent_path];
+    // Replayed after a reload as well as pushed live: the call is there.
+    if (ev.tool_call_id && a.tools.some((t) => t.toolCallId === ev.tool_call_id)) return tree;
     const tool: OrchestrateToolCall = {
       id: this.ids.next(),
       toolCallId: ev.tool_call_id,
@@ -163,13 +208,13 @@ export class OrchestrateAgentTree {
       status: "running",
       result: "",
     };
-    return tree.put({ ...a, tools: [...a.tools, tool] });
+    return tree.put({ ...a, status: resumed(a), tools: [...a.tools, tool] });
   }
 
   private onToolCompleted(ev: ToolCompletedOrchestrateEvent): OrchestrateAgentTree {
     const tree = this.withAgent(ev.agent_path);
     const a = tree.agents[ev.agent_path];
-    return tree.put({ ...a, tools: this.completeTool(a.tools, ev) });
+    return tree.put({ ...a, status: resumed(a), tools: this.completeTool(a.tools, ev) });
   }
 
   private onContentPreview(ev: ContentPreviewOrchestrateEvent): OrchestrateAgentTree {
@@ -185,14 +230,39 @@ export class OrchestrateAgentTree {
     // Previews stream ~20/s; an unchanged window must not re-render.
     const unchanged =
       a.previewLines.length === lines.length && a.previewLines.every((line, i) => line === lines[i]);
-    return unchanged ? tree : tree.put({ ...a, previewLines: lines });
+    if (unchanged && a.status !== "paused") return tree;
+    return tree.put({ ...a, status: resumed(a), previewLines: lines });
   }
 
   private onRunError(ev: RunErrorOrchestrateEvent): OrchestrateAgentTree {
     const tree = this.withAgent(ev.agent_path);
-    const a = tree.agents[ev.agent_path];
-    // In the preview tail too, so a collapsed card still says why.
-    return tree.put({ ...a, status: "error", previewLines: this.withPreview(a, `ERROR: ${ev.error}`) });
+    return tree.failed(ev.agent_path, ev.error);
+  }
+
+  /** The agent at ``path`` failed for ``error``: said in its preview
+   *  tail too, so a collapsed card still says why — once. */
+  private failed(path: string, error: string): OrchestrateAgentTree {
+    const a = this.agents[path];
+    const line = `ERROR: ${error}`;
+    if (a.status === "error" && a.previewLines.at(-1) === line) return this;
+    return this.put({ ...a, status: "error", previewLines: this.withPreview(a, line) });
+  }
+
+  /** The team was cut off or cancelled: every member still working
+   *  ends with the reason. */
+  private onTeamRunError(ev: RunErrorOrchestrateEvent): OrchestrateAgentTree {
+    const members = new OrchestrateAgentPaths(this.agents, this.order).activeMembers(ev.agent_path);
+    return members.reduce<OrchestrateAgentTree>((tree, path) => tree.failed(path, ev.error), this);
+  }
+
+  /** The team's run ended: a member it never heard from ends with it. */
+  private onTeamCompleted(ev: AgentCompletedOrchestrateEvent): OrchestrateAgentTree {
+    const members = new OrchestrateAgentPaths(this.agents, this.order).activeMembers(ev.agent_path);
+    const status = ev.is_error ? "error" : "done";
+    return members.reduce<OrchestrateAgentTree>(
+      (tree, path) => tree.put({ ...tree.agents[path], status }),
+      this,
+    );
   }
 
   /** Close the call by tool id when there is one, else the last running
@@ -216,4 +286,9 @@ export class OrchestrateAgentTree {
   private withPreview(agent: OrchestrateAgent, line: string): string[] {
     return [...agent.previewLines, line].slice(-PREVIEW_WINDOW);
   }
+}
+
+/** A paused agent that works again was answered: it runs. */
+function resumed(agent: OrchestrateAgent): OrchestrateAgent["status"] {
+  return agent.status === "paused" ? "running" : agent.status;
 }

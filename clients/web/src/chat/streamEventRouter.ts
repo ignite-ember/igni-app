@@ -96,11 +96,14 @@ export class StreamEventRouter {
     view.append(m.kind === "error" ? view.chatItems.error(text) : view.chatItems.assistant(text));
   }
 
-  /** The run waits on the person: the dialog opens, and the phase says
-   *  so (the indicator, and Stop in place of Send). */
+  /** The run waits on the person: the dialog opens, the phase says so
+   *  (the indicator, and Stop in place of Send), and the form of each
+   *  sub-agent that asked shows it waiting. */
   private onPaused(m: RunPaused): void {
     this.deps.hitl.show(m.requirements);
     this.deps.run.setRunPhase("awaiting_approval");
+    const asking = m.requirements.flatMap((r) => (r.agent_path?.length ? [r.agent_path.join(".")] : []));
+    if (asking.length) this.deps.view.update((t) => t.pauseAgents(asking));
   }
 
   /** One approval was answered without this dialog (a mode change to
