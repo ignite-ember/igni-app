@@ -62,6 +62,18 @@ describe("a READY extension", () => {
     );
   });
 
+  it("hands the frame the host schema version list_extensions reported", () => {
+    const { container } = draw({ host_schema_version: "1.14.0" });
+    const frame = container.querySelector("iframe") as HTMLIFrameElement;
+    const post = vi.fn();
+    Object.defineProperty(frame.contentWindow!, "postMessage", { value: post });
+    frame.dispatchEvent(new Event("load"));
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "hello", schemaVersion: "1.14.0" }),
+      "http://127.0.0.1:41234",
+    );
+  });
+
   it("names the frame after the page, for the accessibility tree", () => {
     const { container } = draw();
     expect(container.querySelector("iframe")?.getAttribute("title")).toBe(

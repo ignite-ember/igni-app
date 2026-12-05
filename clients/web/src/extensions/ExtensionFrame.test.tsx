@@ -16,6 +16,7 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ExtensionFrame, INSET_TOKEN } from "./ExtensionFrame";
+import { connect, SCHEMA_VERSION, SchemaMismatchError } from "@ignite-ember/extension-bridge";
 import { BRIDGE_VERSION, methodAllowed } from "@ignite-ember/extension-bridge/protocol";
 
 const ORIGIN = "http://127.0.0.1:54321";
@@ -629,5 +630,84 @@ describe("the extension's own service, from a frame", () => {
     send(frame, { kind: "service-token", nonce: "forged", id: "s3" });
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(onServiceToken).not.toHaveBeenCalled();
+  });
+});
+
+describe("the host's object-model version", () => {
+  const [MAJOR, MINOR] = SCHEMA_VERSION.split(".").map(Number);
+
+  /** The `hello` the host posted on load. */
+  function helloOf(frame: HTMLIFrameElement): Record<string, unknown> {
+    frame.dispatchEvent(new Event("load"));
+    return repliesTo(frame).find(
+      (m) => (m as { kind?: string }).kind === "hello",
+    ) as Record<string, unknown>;
+  }
+
+  /*
+    The extension's side, for real: the published bridge's `connect()`,
+    handed the very `hello` this host posted. This window plays the
+    frame's too, so its `parent` becomes a stand-in host for the test.
+  */
+  const ownParent = Object.getOwnPropertyDescriptor(window, "parent");
+  afterEach(() => {
+    if (ownParent) Object.defineProperty(window, "parent", ownParent);
+    else delete (window as { parent?: unknown }).parent;
+  });
+
+  function connectThrough(frame: HTMLIFrameElement) {
+    const host = { postMessage: vi.fn() } as unknown as Window;
+    Object.defineProperty(window, "parent", { value: host, configurable: true });
+    const pending = connect({ timeoutMs: 1000 });
+    const event = new MessageEvent("message", { data: helloOf(frame) });
+    Object.defineProperty(event, "source", { value: host });
+    window.dispatchEvent(event);
+    return pending;
+  }
+
+  it("sends the backend's version in hello", () => {
+    const { frame } = mount({ schemaVersion: "1.14.0" });
+    expect(helloOf(frame).schemaVersion).toBe("1.14.0");
+  });
+
+  it.each([undefined, null, ""])(
+    "leaves it out when the backend reports none (%s), so the page is not checked",
+    (schemaVersion) => {
+      const { frame } = mount({ schemaVersion });
+      expect(helloOf(frame)).not.toHaveProperty("schemaVersion");
+    },
+  );
+
+  it("fails the extension's connect() loudly on another major", async () => {
+    const other = `${MAJOR + 1}.0.0`;
+    const { frame } = mount({ schemaVersion: other });
+
+    const error = (await connectThrough(frame).catch((e: unknown) => e)) as SchemaMismatchError;
+    expect(error).toBeInstanceOf(SchemaMismatchError);
+    expect([error.hostVersion, error.sdkVersion]).toEqual([other, SCHEMA_VERSION]);
+  });
+
+  it("connects the extension quietly on the bridge's own version", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { frame } = mount({ schemaVersion: SCHEMA_VERSION });
+
+    await expect(connectThrough(frame)).resolves.toMatchObject({ extensionId: "acme.scanner" });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("warns the extension on an older minor, and still connects", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { frame } = mount({ schemaVersion: `${MAJOR}.${MINOR - 1}.0` });
+
+    await expect(connectThrough(frame)).resolves.toMatchObject({ extensionId: "acme.scanner" });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`${MAJOR}.${MINOR - 1}.0`));
+  });
+
+  it("connects the extension unchecked when the backend reports none", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { frame } = mount();
+
+    await expect(connectThrough(frame)).resolves.toMatchObject({ extensionId: "acme.scanner" });
+    expect(warn).not.toHaveBeenCalled();
   });
 });

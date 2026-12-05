@@ -74,6 +74,21 @@ describe("RPC results", () => {
     expect(kb.pages).toEqual([{ kind: "kb", label: "KB", sidebar: true, entry: "/" }]);
     expect(ListExtensionsResult.parse(undefined).extensions).toEqual([]);
   });
+
+  it("reads list_extensions' host schema version, and only as a version", () => {
+    const [sent, absent, junk, empty] = ListExtensionsResult.parse({
+      extensions: [
+        { id: "a", host_schema_version: "1.14.0" },
+        { id: "b" },
+        { id: "c", host_schema_version: 1 },
+        { id: "d", host_schema_version: "" },
+      ],
+    }).extensions;
+    expect(sent.host_schema_version).toBe("1.14.0");
+    expect(absent.host_schema_version).toBeUndefined();
+    expect(junk.host_schema_version).toBeUndefined();
+    expect(empty.host_schema_version).toBeUndefined();
+  });
 });
 
 describe("RPC results the chat shell reads", () => {

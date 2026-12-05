@@ -145,6 +145,9 @@ export class ListExtensionsResult {
       indicators: p.list("indicators") as ExtensionSummary["indicators"],
       settings: p.list("settings") as ExtensionSummary["settings"],
       values: p.plainObject("values") ?? {},
+      // A version or nothing: passed on in the page's hello, where the
+      // bridge ignores a hello whose schemaVersion is not a string.
+      host_schema_version: p.optionalString("host_schema_version") || undefined,
     };
   }
 }
