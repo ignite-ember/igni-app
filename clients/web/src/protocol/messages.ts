@@ -8,6 +8,8 @@
  * this file must stay in lockstep with the Python side.
  */
 
+import type { TelemetrySettings } from "../telemetry/clientTelemetry";
+
 /** The fields every message carries, either direction. Each message
  *  declares its own literal ``type``; there is no ``type: string`` here
  *  to widen the discriminant. */
@@ -17,6 +19,10 @@ export interface BaseMessage {
   /** Session routing: which session a message targets (FE→BE) or
    *  was emitted by (BE→FE). Empty = default session / global. */
   session_id?: string;
+  /** FE→BE: the W3C trace context of the action this message is part
+   *  of, so the backend continues the window's trace. Sent only while
+   *  the organisation collects telemetry (``telemetry/``). */
+  traceparent?: string;
 }
 
 // ── BE → FE streaming events ────────────────────────────────────────
@@ -196,6 +202,11 @@ export interface StatusUpdate extends BaseMessage {
    *  igni's own palette. Values are untrusted here: `lib/theme.ts`
    *  validates each one against its allowlist before applying it. */
   theme: GroupTheme | null;
+  /** Whether the organisation collects telemetry (its managed
+   *  ``telemetry.otlp`` names a collector igni may reach): the window
+   *  then sends its spans to the backend, which exports them. Absent
+   *  from an igni that does not say, and then the window sends none. */
+  telemetry?: TelemetrySettings | null;
 }
 
 /** Brand overrides a group can set. Every field optional; anything

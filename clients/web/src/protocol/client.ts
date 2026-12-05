@@ -21,6 +21,8 @@ import { ReplyCorrelator, type StreamHandler } from "./replyCorrelator";
 import { RPC_TIMEOUT_MS, type RpcCaller } from "./rpcCaller";
 import { TypingThrottle } from "./typingThrottle";
 import { resolveWsToken, resolveWsUrl, wsProtocols } from "./wsEndpoint";
+import { SpanKind, type ClientSpan } from "../telemetry/clientSpan";
+import { ClientTelemetry } from "../telemetry/clientTelemetry";
 
 /**
  * An RPC the cloud gateway answered while it moved this window's session
@@ -96,6 +98,11 @@ export class IgniClient implements RpcCaller {
 
   /** Whether the current socket has had its `welcome`. */
   private welcomed = false;
+
+  /** The window's telemetry (``telemetry/``): while it is on, a run, an
+   *  RPC, a command and an approval are each a span, and the message
+   *  that starts it carries the span's ``traceparent``. Off by default. */
+  telemetry: ClientTelemetry | null = null;
 
   constructor(
     private readonly url: string = resolveWsUrl(),
@@ -184,8 +191,10 @@ export class IgniClient implements RpcCaller {
     options: { force?: boolean; signal?: AbortSignal } = {},
   ): Promise<void> {
     const id = this.nextId("run");
-    return this.stream(
-      fe.userMessage(text, id, this.clientId, fileContents, options),
+    const span = this.telemetry?.start("run", SpanKind.CLIENT) ?? null;
+    return this.timedStream(
+      span,
+      this.traced(fe.userMessage(text, id, this.clientId, fileContents, options), span),
       id,
       onMessage,
       options.signal,
@@ -205,7 +214,10 @@ export class IgniClient implements RpcCaller {
   /** Execute a slash command; request/reply, resolves with the CommandResult. */
   handleCommand(text: string): Promise<ServerMessage> {
     const id = this.nextId("cmd");
-    return this.request(fe.command(text, id), id);
+    const span =
+      this.telemetry?.start("command", SpanKind.CLIENT, { "igni.command": IgniClient.commandName(text) }) ??
+      null;
+    return this.timedRequest(span, this.traced(fe.command(text, id), span), id);
   }
 
   /** Resolve a batch of HITL requirements; streams the resumed run. */
@@ -214,7 +226,10 @@ export class IgniClient implements RpcCaller {
     onMessage: StreamHandler,
   ): Promise<void> {
     const id = this.nextId("hitl");
-    return this.stream(fe.hitlResponseBatch(decisions, id), id, onMessage);
+    const span =
+      this.telemetry?.start("approval", SpanKind.CLIENT, { "igni.approval.decisions": decisions.length }) ??
+      null;
+    return this.timedStream(span, this.traced(fe.hitlResponseBatch(decisions, id), span), id, onMessage);
   }
 
   cancel(): void {
@@ -262,17 +277,32 @@ export class IgniClient implements RpcCaller {
 
   private async rpcTo<T>(id: string, request: ReturnType<typeof fe.rpcRequest>, timeoutMs: number): Promise<T> {
     const { method } = request;
-    const reply = await this.replies.request(
-      id,
-      () => this.send(request),
-      timeoutMs,
-      `RPC ${method} timed out`,
-    );
-    if (reply.type !== "rpc_response") return reply as T;
+    // The telemetry's own batches are never timed: each would make another.
+    const span =
+      method === ClientTelemetry.EXPORT_METHOD
+        ? null
+        : (this.telemetry?.start(`rpc ${method}`, SpanKind.CLIENT, {
+            "rpc.system": "igni",
+            "rpc.method": method,
+          }) ?? null);
+    const sent = this.traced(request, span);
+    let reply: ServerMessage;
+    try {
+      reply = await this.replies.request(id, () => this.send(sent), timeoutMs, `RPC ${method} timed out`);
+    } catch (e) {
+      span?.fail(IgniClient.failureKind(e)).end();
+      throw e;
+    }
+    if (reply.type !== "rpc_response") {
+      span?.end();
+      return reply as T;
+    }
     if (reply.error) {
+      span?.fail(reply.code || "error").end();
       if (ConnectionMovedError.matches(reply.error)) throw new ConnectionMovedError(reply.error);
       throw new RpcError(reply.error, reply.code ?? null);
     }
+    span?.end();
     return reply.result as T;
   }
 
@@ -282,6 +312,72 @@ export class IgniClient implements RpcCaller {
   }
 
   // ── Internals ─────────────────────────────────────────────────────
+
+  /** ``payload`` carrying ``span``'s ``traceparent``; as it is with no span. */
+  private traced<P extends ClientMessage>(payload: P, span: ClientSpan | null): P {
+    return span ? { ...payload, traceparent: span.traceparent() } : payload;
+  }
+
+  /** A request/reply, timed by ``span`` when there is one. */
+  private async timedRequest(span: ClientSpan | null, payload: ClientMessage, id: string): Promise<ServerMessage> {
+    try {
+      const reply = await this.request(payload, id);
+      if (reply.type === "error") span?.fail("error");
+      return reply;
+    } catch (e) {
+      span?.fail(IgniClient.failureKind(e));
+      throw e;
+    } finally {
+      span?.end();
+    }
+  }
+
+  /** A stream, timed by ``span`` from the request to its first frame and its end. */
+  private async timedStream(
+    span: ClientSpan | null,
+    payload: ClientMessage,
+    id: string,
+    onMessage: StreamHandler,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (!span) return this.stream(payload, id, onMessage, signal);
+    let frames = 0;
+    const timed: StreamHandler = (msg) => {
+      frames += 1;
+      if (frames === 1) {
+        span.event("first_event");
+        span.set("igni.time_to_first_event_ms", Math.round(span.elapsedMs()));
+      }
+      if (msg.type === "error") span.fail("error");
+      onMessage(msg);
+    };
+    try {
+      await this.stream(payload, id, timed, signal);
+      span.set("igni.frames", frames);
+      if (signal?.aborted) span.set("igni.ended_by", "abort");
+    } catch (e) {
+      span.fail(IgniClient.failureKind(e));
+      throw e;
+    } finally {
+      span.end();
+    }
+  }
+
+  /** A failure as a word for ``error.type``: never its own text. */
+  static failureKind(e: unknown): string {
+    if (e instanceof ConnectionMovedError) return "connection_moved";
+    if (e instanceof RpcError) return e.code || "error";
+    const message = e instanceof Error ? e.message : "";
+    if (/timed out/.test(message)) return "timeout";
+    if (/not connected|connection closed/.test(message)) return "disconnected";
+    return "error";
+  }
+
+  /** ``/model`` from ``/model small``: the command's name and nothing typed after it. */
+  static commandName(text: string): string {
+    const match = /^\/[A-Za-z][\w-]{0,40}/.exec(text.trim());
+    return match ? match[0] : "other";
+  }
 
   private nextId(prefix: string): string {
     this.idSeq += 1;

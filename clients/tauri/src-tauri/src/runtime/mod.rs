@@ -42,6 +42,18 @@ const UV_VERSION: &str = "0.5.7";
 /// there, and this is the version we pin it to. See `discovery.rs`.
 pub(crate) const IGNI_CORE_VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// The igni-core extras every desktop backend is installed with.
+/// ``decisions``: igni's decisions service (Laya), which the backend
+/// starts beside itself on first use. ``otel``: the exporter for an
+/// organisation's own OpenTelemetry collector, which a managed
+/// ``telemetry.otlp`` names; without a collector named, nothing of it runs.
+pub(crate) const IGNI_CORE_EXTRAS: &str = "decisions,otel";
+
+/// What is installed: `igni-core[decisions,otel]==<version>`.
+pub(crate) fn igni_core_requirement(version: &str) -> String {
+    format!("igni-core[{IGNI_CORE_EXTRAS}]=={version}")
+}
+
 /// The variable naming a provisioned interpreter; wins over the setting.
 pub(crate) const RUNTIME_PYTHON_ENV: &str = "IGNI_RUNTIME_PYTHON";
 

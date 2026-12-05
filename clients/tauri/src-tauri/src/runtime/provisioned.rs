@@ -2,7 +2,7 @@
 //!
 //! The supported way to run the desktop app where it cannot download its
 //! runtime — an air-gapped network, or a locked-down estate. Whoever
-//! installs the app installs `igni-core[decisions]` from their own mirror
+//! installs the app installs `igni-core[decisions,otel]` from their own mirror
 //! into an interpreter and names it in `IGNI_RUNTIME_PYTHON` or the
 //! `runtime_python` setting. Unlike `IGNI_PYTHON` it needs no
 //! `IGNITE_EMBER_DEV=1`: it is an administrator's decision, written in the
@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use crate::desktop_settings::DesktopSettings;
 
 use super::interpreter::is_executable;
-use super::{BackendInstall, BackendSource, RUNTIME_PYTHON_ENV};
+use super::{igni_core_requirement, BackendInstall, BackendSource, RUNTIME_PYTHON_ENV};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ProvisionedRuntime {
@@ -56,8 +56,9 @@ impl ProvisionedRuntime {
         let Some(actual) = probe(&python) else {
             return Err(format!(
                 "runtime_python ({}) runs, but cannot import igni_core. Install \
-                 igni-core[decisions]=={expected} into it from your package mirror.",
-                python.display()
+                 {} into it from your package mirror.",
+                python.display(),
+                igni_core_requirement(&expected)
             ));
         };
         if actual != expected {

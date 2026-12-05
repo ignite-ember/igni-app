@@ -56,6 +56,32 @@ pub(crate) enum ShellError {
     Window(tauri::Error),
 }
 
+impl ShellError {
+    /// The failure's kind, as a word: what the telemetry records of it
+    /// (`shell_spans.rs`), never the message, which can quote paths and
+    /// the backend's stderr.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            ShellError::Runtime(_) => "Runtime",
+            ShellError::Spawn { .. } => "Spawn",
+            ShellError::PipeUnavailable(_) => "PipeUnavailable",
+            ShellError::BackendExited { .. } => "BackendExited",
+            ShellError::StdoutRead(_) => "StdoutRead",
+            ShellError::NoSecureRandom => "NoSecureRandom",
+            ShellError::VersionRefused { .. } => "VersionRefused",
+            ShellError::AttachedNotOwned => "AttachedNotOwned",
+            ShellError::RestartNotOwned => "RestartNotOwned",
+            ShellError::OnCloud => "OnCloud",
+            ShellError::UpdatesOff(_) => "UpdatesOff",
+            ShellError::NoUpdatePending => "NoUpdatePending",
+            ShellError::UpdateEndpointInvalid { .. } => "UpdateEndpointInvalid",
+            ShellError::UpdateEndpointRefused { .. } => "UpdateEndpointRefused",
+            ShellError::Updater(_) => "Updater",
+            ShellError::Window(_) => "Window",
+        }
+    }
+}
+
 impl fmt::Display for ShellError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
