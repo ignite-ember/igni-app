@@ -388,6 +388,19 @@ export class Host {
     }
   }
 
+  /** The desktop shell's backend starts since it was last asked (``igni_take_shell_spans``),
+   *  for the telemetry; an empty list outside the desktop app. Untyped;
+   *  ``ShellWatcher.parse`` reads it. */
+  async takeShellSpans(): Promise<unknown> {
+    const invoke = this.invoke();
+    if (!invoke) return [];
+    try {
+      return await invoke("igni_take_shell_spans");
+    } catch {
+      return [];
+    }
+  }
+
   /** Be told whenever the shell's switch state changes. */
   onBackendState(handler: (raw: unknown) => void): () => void {
     const listener = (e: Event) => {

@@ -30,6 +30,7 @@ import { useNotificationCounts } from "./notifications/model";
 import { useUpdateCheck } from "./update/useUpdateCheck";
 import { useWorkspaceTrust } from "./workspaceTrust/model";
 import { useGroupBranding } from "./lib/useGroupBranding";
+import { useClientTelemetry } from "./telemetry/useClientTelemetry";
 import { useHostBindings } from "./lib/useHostBindings";
 import { AppComposer } from "./components/AppComposer";
 import { AppHeader } from "./components/AppHeader";
@@ -59,7 +60,7 @@ import { WakingOverlay } from "./components/WakingOverlay";
  */
 export default function App() {
   const services = useWindowServices();
-  const { client, windowModel, notifier } = services.core;
+  const { client, windowModel, notifier, telemetry } = services.core;
   const { chatItems, historyLoader, workflows, opening } = services.chat;
   const { statusSource, navigator, layout, composerRef } = services.shell;
 
@@ -117,6 +118,9 @@ export default function App() {
   useRunApprovalNotices(notifier, sessions, sessionStates, sessionId);
 
   const { groupName, groupMark } = useGroupBranding(status?.theme);
+  // The organisation's own collector, when its managed settings name one:
+  // the backend says so in its status, and exports what the window sends.
+  useClientTelemetry(telemetry, status?.telemetry);
 
   // The Files viewer's open tabs, active file and per-file scroll — the
   // shown chat's workspace, held here, above the dock, so closing it

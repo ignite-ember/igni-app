@@ -18,6 +18,7 @@ mod launch_args;
 mod macos;
 mod menu;
 mod runtime;
+mod shell_spans;
 #[cfg(test)]
 mod tls_testing;
 mod update_policy;
@@ -79,6 +80,7 @@ pub fn run() {
             updater::igni_install_update,
             deep_link::igni_take_open_link,
             bootstrap::igni_bootstrap_state,
+            shell_spans::igni_take_shell_spans,
             cloud::commands::backend_state,
             cloud::commands::switch_backend,
             cloud::commands::cloud_sign_in,
@@ -99,6 +101,7 @@ pub fn run() {
             app.manage(launch.clone());
             app.manage(DeepLinks::default());
             app.manage(bootstrap::BootstrapState::default());
+            app.manage(shell_spans::ShellSpans::default());
             // The cloud switch (`cloud/`): one app-wide side, owned here.
             {
                 let home = dirs::home_dir().unwrap_or_default();
@@ -147,7 +150,7 @@ pub fn run() {
                     title: WindowTitle::FALLBACK.to_string(),
                 },
             )?;
-            Bootstrap::spawn_in_background(handle, launch);
+            Bootstrap::spawn_in_background(handle, launch, shell_spans::StartTrigger::Launch);
             Ok(())
         })
         .on_window_event(|window, event| match event {

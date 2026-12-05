@@ -16,7 +16,14 @@ describe("WindowServices", () => {
   });
 
   it("builds a window whose sidebar follows its width until the model answers", () => {
-    const host = { viewKey: "test-window", kind: "web" as const, notify: vi.fn(), onCloud: false, accountRpc: vi.fn() };
+    const host = {
+      viewKey: "test-window",
+      kind: "web" as const,
+      notify: vi.fn(),
+      onCloud: false,
+      accountRpc: vi.fn(),
+      takeShellSpans: vi.fn(),
+    };
     const wide = WindowServices.create({ host, search: "?dir=/a", innerWidth: 1200 });
     expect(wide.core.windowModel.get("sidebar").open).toBe(true);
     expect(wide.chat.opening.wantedDir).toBe("/a");
@@ -28,10 +35,30 @@ describe("WindowServices", () => {
 
   it("on the cloud side asks this computer's backend who is signed in", async () => {
     const accountRpc = vi.fn(async () => ({ cloud_email: "rita@acme.test" }));
-    const host = { viewKey: "test-window", kind: "tauri" as const, notify: vi.fn(), onCloud: true, accountRpc };
+    const host = {
+      viewKey: "test-window",
+      kind: "tauri" as const,
+      notify: vi.fn(),
+      onCloud: true,
+      accountRpc,
+      takeShellSpans: vi.fn(),
+    };
     const services = WindowServices.create({ host, search: "", innerWidth: 1200 });
     expect(services.shell.statusSource.accountElsewhere).toBe(true);
     expect(await services.shell.statusSource.account()).toEqual({ ok: true, account: { cloud_email: "rita@acme.test" } });
     expect(accountRpc).toHaveBeenCalledWith("get_status");
+  });
+
+  it("gives the client a telemetry that is off until the backend says otherwise", () => {
+    const takeShellSpans = vi.fn(async () => []);
+    const host = { viewKey: "w", kind: "tauri" as const, notify: vi.fn(), onCloud: false, accountRpc: vi.fn(), takeShellSpans };
+    const services = WindowServices.create({ host, search: "", innerWidth: 1200 });
+
+    expect(services.core.client.telemetry).toBe(services.core.telemetry);
+    expect(services.core.telemetry.enabled).toBe(false);
+    expect(takeShellSpans).not.toHaveBeenCalled();
+    services.core.telemetry.configure({ enabled: true });
+    expect(takeShellSpans).toHaveBeenCalledTimes(1);
+    services.core.telemetry.dispose();
   });
 });

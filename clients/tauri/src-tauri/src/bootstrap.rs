@@ -12,6 +12,7 @@ use crate::error::{LogOnError, ShellError};
 use crate::events::ShellEvent;
 use crate::launch_args::LaunchArgs;
 use crate::runtime::ManagedRuntime;
+use crate::shell_spans::{BackendStart, ShellSpans, StartTrigger};
 use crate::windows::{WindowLabel, WindowManager, WindowTitle};
 
 /// The loading view the reinstall path walks the main window back to.
@@ -160,16 +161,18 @@ impl<'a> Bootstrap<'a> {
     /// A failure is sent to `loading.html`'s error handler and then written
     /// over the page, so it shows even when the page had not subscribed
     /// yet (an event emitted before its listener is lost).
-    pub fn spawn_in_background(app: &AppHandle, launch: LaunchArgs) {
-        Self::spawn_in_background_after(app, launch, |_| Ok(()));
+    pub fn spawn_in_background(app: &AppHandle, launch: LaunchArgs, trigger: StartTrigger) {
+        Self::spawn_in_background_after(app, launch, trigger, |_| Ok(()));
     }
 
     /// As `spawn_in_background`, running `before` on the same thread first
     /// (stopping the old backend for a restart, which can take the
-    /// shutdown grace).
+    /// shutdown grace). Each start is kept, with how long it took and how
+    /// it ended, for the window's telemetry (`shell_spans.rs`).
     fn spawn_in_background_after(
         app: &AppHandle,
         launch: LaunchArgs,
+        trigger: StartTrigger,
         before: impl FnOnce(&AppHandle) -> Result<(), ShellError> + Send + 'static,
     ) {
         let app = app.clone();
@@ -177,7 +180,17 @@ impl<'a> Bootstrap<'a> {
             state.started();
         }
         std::thread::spawn(move || {
-            if let Err(e) = before(&app).and_then(|()| Bootstrap::new(&app, &launch).run()) {
+            let started = ShellSpans::now_ms();
+            let outcome = before(&app).and_then(|()| Bootstrap::new(&app, &launch).run());
+            if let Some(spans) = app.try_state::<ShellSpans>() {
+                spans.record(BackendStart {
+                    trigger,
+                    start_unix_ms: started,
+                    end_unix_ms: ShellSpans::now_ms(),
+                    error_kind: outcome.as_ref().err().map(ShellError::kind),
+                });
+            }
+            if let Err(e) = outcome {
                 let message = e.to_string();
                 if let Some(state) = app.try_state::<BootstrapState>() {
                     state.failed(&message);
@@ -215,7 +228,7 @@ pub(crate) fn reinstall_backend(app: AppHandle) -> Result<(), ShellError> {
         WindowManager::navigate(&main, REINSTALL_ROUTE);
     }
     let launch = app.state::<LaunchArgs>().inner().clone();
-    Bootstrap::spawn_in_background(&app, launch);
+    Bootstrap::spawn_in_background(&app, launch, StartTrigger::Reinstall);
     Ok(())
 }
 
@@ -231,7 +244,7 @@ pub(crate) fn restart_backend(app: AppHandle) -> Result<(), ShellError> {
         WindowManager::navigate(&main, RESTART_ROUTE);
     }
     let launch = app.state::<LaunchArgs>().inner().clone();
-    Bootstrap::spawn_in_background_after(&app, launch, |app| {
+    Bootstrap::spawn_in_background_after(&app, launch, StartTrigger::Restart, |app| {
         app.state::<BackendSupervisor>().release_for_restart()
     });
     Ok(())
@@ -285,7 +298,7 @@ fn watch_for_crash(app: &AppHandle, launch: &LaunchArgs, generation: u64) {
                 if let Some(main) = main {
                     WindowManager::navigate(&main, CRASH_ROUTE);
                 }
-                Bootstrap::spawn_in_background(&app, launch);
+                Bootstrap::spawn_in_background(&app, launch, StartTrigger::Crash);
                 return;
             }
         }

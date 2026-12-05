@@ -15,6 +15,9 @@ import { windowBackendKey } from "../cloud/backendState";
 import { host, type Host } from "../lib/host";
 import { Notifier } from "../notifications/notifier";
 import { IgniClient } from "../protocol/client";
+import { ClientTelemetry } from "../telemetry/clientTelemetry";
+import type { OtlpTraceRequest } from "../telemetry/otlpJson";
+import { ErrorWatcher, PageLoadWatcher, ShellWatcher } from "../telemetry/windowWatchers";
 import { Arrivals } from "./arrival";
 import { ChatItemFactory } from "./chatItemFactory";
 import { ChatItemIds } from "./chatItemIds";
@@ -30,7 +33,7 @@ import { WorkflowLauncher } from "./workflowLauncher";
 
 /** What a window is opened into. */
 export interface WindowEnvironment {
-  host: Pick<Host, "viewKey" | "kind" | "notify" | "onCloud" | "accountRpc">;
+  host: Pick<Host, "viewKey" | "kind" | "notify" | "onCloud" | "accountRpc" | "takeShellSpans">;
   /** The query string the window was opened with. */
   search: string;
   innerWidth: number;
@@ -43,6 +46,8 @@ export interface CoreServices {
    *  copy. */
   readonly windowModel: WindowModel;
   readonly notifier: Notifier;
+  /** The window's telemetry: off until the backend says the organisation collects it. */
+  readonly telemetry: ClientTelemetry;
 }
 
 export interface ChatServices {
@@ -88,8 +93,10 @@ export class WindowServices {
       env.host.kind,
       { sidebar: SidebarLayout.initialFor(env.innerWidth) },
     );
+    const telemetry = WindowServices.telemetryFor(client, env.host);
+    client.telemetry = telemetry;
     return new WindowServices(
-      { client, windowModel, notifier: new Notifier(windowModel, env.host) },
+      { client, windowModel, notifier: new Notifier(windowModel, env.host), telemetry },
       {
         chatItems,
         historyLoader: new HistoryLoader(client, new HistoryTurnMapper(chatItems), chatItems),
@@ -104,6 +111,24 @@ export class WindowServices {
         layout: new SidebarLayout(windowModel),
         composerRef,
         seeder: new ComposerSeeder(windowModel, composerRef),
+      },
+    );
+  }
+
+  /** The window's telemetry: its spans go to the backend, which exports them
+   *  to the organisation's collector (``telemetry/clientTelemetry.ts``). */
+  static telemetryFor(client: IgniClient, host: Pick<Host, "kind" | "takeShellSpans">): ClientTelemetry {
+    const desktop = host.kind === "tauri";
+    return new ClientTelemetry(
+      { "service.name": "igni-app", "igni.app.host": desktop ? "desktop" : "web" },
+      (request: OtlpTraceRequest) =>
+        client.rpc(ClientTelemetry.EXPORT_METHOD, request as unknown as Record<string, unknown>),
+      {
+        watchers: [
+          new PageLoadWatcher(),
+          new ErrorWatcher(),
+          ...(desktop ? [new ShellWatcher(() => host.takeShellSpans())] : []),
+        ],
       },
     );
   }
