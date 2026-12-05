@@ -15,8 +15,8 @@ use super::interpreter::{is_executable, probe_cli_version};
 use super::marker::InstallMarker;
 use super::uv::Uv;
 use super::{
-    BackendInstall, BackendSource, ProgressFn, IGNI_CORE_VERSION, PYTHON_VERSION,
-    RUNTIME_PYTHON_ENV,
+    igni_core_requirement, BackendInstall, BackendSource, ProgressFn, IGNI_CORE_VERSION,
+    PYTHON_VERSION, RUNTIME_PYTHON_ENV,
 };
 
 /// What `prefetch_models` prints once the model is on disk.
@@ -206,10 +206,11 @@ impl ManagedRuntime {
     fn air_gapped_refusal(&self) -> String {
         format!(
             "igni is air-gapped (air_gapped: true), so the desktop app will not download its Python \
-             runtime. Install igni-core[decisions]=={IGNI_CORE_VERSION} from your package mirror \
+             runtime. Install {} from your package mirror \
              into a Python {PYTHON_VERSION} interpreter and set runtime_python in \
              ~/.igni/config.yaml or managed settings (or {RUNTIME_PYTHON_ENV}) to its path, then \
              start the app again. (Cache directory for a managed install: {}.)",
+            igni_core_requirement(IGNI_CORE_VERSION),
             self.root.display()
         )
     }
@@ -278,9 +279,9 @@ impl ManagedRuntime {
             "install",
             "--python",
             self.venv_python().to_string_lossy().as_ref(),
-            // ``decisions``: igni's decisions service (Laya), which the
-            // backend starts beside itself on first use.
-            &format!("igni-core[decisions]=={IGNI_CORE_VERSION}"),
+            // The extras: igni's decisions service, and the exporter an
+            // organisation's own telemetry collector needs (`IGNI_CORE_EXTRAS`).
+            &igni_core_requirement(IGNI_CORE_VERSION),
         ])
     }
 
@@ -349,6 +350,31 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn the_backend_is_installed_with_the_decisions_service_and_the_telemetry_exporter() {
+        assert_eq!(
+            igni_core_requirement("1.0.18"),
+            "igni-core[decisions,otel]==1.0.18"
+        );
+        let refusal = at(PathBuf::from("/cache")).air_gapped_refusal();
+        assert!(
+            refusal.contains(&igni_core_requirement(IGNI_CORE_VERSION)),
+            "{refusal}"
+        );
+        let src = include_str!("managed.rs").replace("\r\n", "\n");
+        let install = src
+            .split("    fn install_ignite(")
+            .nth(1)
+            .unwrap()
+            .split("\n    }\n")
+            .next()
+            .unwrap();
+        assert!(
+            install.contains("igni_core_requirement(IGNI_CORE_VERSION)"),
+            "{install}"
+        );
     }
 
     #[test]

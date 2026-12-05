@@ -11,7 +11,7 @@ Thin native shell around the shared web UI (`clients/web`). On launch it:
    - otherwise the managed runtime in the per-user cache
      (`~/Library/Caches/igni`, `$XDG_CACHE_HOME/igni`, `%LOCALAPPDATA%\igni`):
      on first launch it downloads `uv`, installs Python 3.12 and
-     `igni-core[decisions]==<version>` into a private venv
+     `igni-core[decisions,otel]==<version>` into a private venv
      (`runtime/managed.rs`);
 2. spawns `python -m igni_core.backend --ws-port 0 --project-dir <dir>`
    (the cloud's account-only backend gets `--account-only` instead), with
