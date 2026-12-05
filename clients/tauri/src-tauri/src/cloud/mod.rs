@@ -24,6 +24,7 @@ pub(crate) mod shell;
 pub(crate) mod sign_in;
 pub(crate) mod state;
 pub(crate) mod switchboard;
+pub(crate) mod trace;
 
 #[cfg(test)]
 pub(crate) mod testing;

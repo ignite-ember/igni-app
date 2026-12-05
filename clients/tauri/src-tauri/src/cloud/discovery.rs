@@ -7,6 +7,9 @@
 //! (`cloud-discovery.schema.json`) says a client must: unknown fields are
 //! ignored, an unknown `cloud` counts as `unavailable` and an unknown
 //! `mode` as `local`, and `reason` is an open set.
+//!
+//! A call made for the person's connect action carries the window's
+//! `traceparent` ([`super::trace`]); any other call carries none.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -16,6 +19,7 @@ use crate::error::CauseChain;
 use super::mode::{CloudAvailability, GroupMode};
 use super::net;
 use super::session::Session;
+use super::trace::TraceContext;
 
 /// Who pulls this person's service events (§7).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -224,13 +228,21 @@ pub(crate) struct TaggedDiscovery {
 /// The calls, against one igni server.
 pub(crate) struct DiscoveryClient {
     api_url: String,
+    trace: Option<TraceContext>,
 }
 
 impl DiscoveryClient {
     pub fn new(api_url: &str) -> Self {
         DiscoveryClient {
             api_url: api_url.trim().trim_end_matches('/').to_string(),
+            trace: None,
         }
+    }
+
+    /// The calls, each in `trace` when there is one.
+    pub fn traced(mut self, trace: Option<TraceContext>) -> Self {
+        self.trace = trace;
+        self
     }
 
     fn agent_for(url: &str) -> Result<ureq::Agent, DiscoveryError> {
@@ -255,10 +267,11 @@ impl DiscoveryClient {
     /// `GET /v1/me/cloud` with `held`'s tag as `If-None-Match`: a 304 is `held` again.
     pub fn cloud_since(&self, session: &Session, held: Option<&TaggedDiscovery>) -> Result<TaggedDiscovery, DiscoveryError> {
         let url = format!("{}/v1/me/cloud", self.api_url);
-        let mut request = Self::agent_for(&url)?
+        let request = Self::agent_for(&url)?
             .get(&url)
             .set("Authorization", &session.token.bearer())
             .set("Accept", "application/json");
+        let mut request = TraceContext::on(self.trace.as_ref(), request);
         if let Some(tag) = held.and_then(|h| h.etag.as_deref()) {
             request = request.set("If-None-Match", tag);
         }
@@ -274,21 +287,23 @@ impl DiscoveryClient {
     /// `PUT /v1/me/cloud/events-owner {owner}`; answers like `GET`.
     pub fn set_events_owner(&self, session: &Session, owner: EventsOwner) -> Result<CloudDiscovery, DiscoveryError> {
         let url = format!("{}/v1/me/cloud/events-owner", self.api_url);
-        let response = Self::agent_for(&url)?
+        let request = Self::agent_for(&url)?
             .put(&url)
             .set("Authorization", &session.token.bearer())
-            .set("Content-Type", "application/json")
+            .set("Content-Type", "application/json");
+        let response = TraceContext::on(self.trace.as_ref(), request)
             .send_string(&serde_json::json!({ "owner": owner.as_str() }).to_string())
             .map_err(from_ureq)?;
         CloudDiscovery::parse(&response.into_string().map_err(|_| DiscoveryError::BadAnswer)?)
     }
 
     /// The gateway's `GET /v1/me`. Never wakes the VM.
-    pub fn vm_status(gateway: &GatewayUrl, session: &Session) -> Result<VmStatus, DiscoveryError> {
+    pub fn vm_status(gateway: &GatewayUrl, session: &Session, trace: Option<&TraceContext>) -> Result<VmStatus, DiscoveryError> {
         let url = gateway.http("/v1/me");
-        let response = Self::agent(gateway.host(), gateway.tls())?
+        let request = Self::agent(gateway.host(), gateway.tls())?
             .get(&url)
-            .set("Authorization", &session.token.bearer())
+            .set("Authorization", &session.token.bearer());
+        let response = TraceContext::on(trace, request)
             .call()
             .map_err(from_ureq)?;
         Ok(VmStatus::parse(&response.into_string().unwrap_or_default()))
@@ -296,11 +311,12 @@ impl DiscoveryClient {
 
     /// The gateway's `POST /v1/sign-in`: igni in the VM is handed the
     /// session to exchange for its credential again.
-    pub fn vm_sign_in(gateway: &GatewayUrl, session: &Session) -> Result<SignInAnswer, DiscoveryError> {
+    pub fn vm_sign_in(gateway: &GatewayUrl, session: &Session, trace: Option<&TraceContext>) -> Result<SignInAnswer, DiscoveryError> {
         let url = gateway.http("/v1/sign-in");
-        let response = Self::agent(gateway.host(), gateway.tls())?
+        let request = Self::agent(gateway.host(), gateway.tls())?
             .post(&url)
-            .set("Authorization", &session.token.bearer())
+            .set("Authorization", &session.token.bearer());
+        let response = TraceContext::on(trace, request)
             .call()
             .map_err(from_ureq)?;
         Ok(SignInAnswer::parse(&response.into_string().unwrap_or_default()))
@@ -464,16 +480,37 @@ mod tests {
             (403, r#"{"reason":"group_local_only"}"#.to_string()),
         ]);
         let gw = GatewayUrl::parse(&server.url(), true).unwrap();
-        assert_eq!(DiscoveryClient::vm_status(&gw, &session()).unwrap().state, "running");
-        assert_eq!(DiscoveryClient::vm_sign_in(&gw, &session()).unwrap(), SignInAnswer::Taken);
+        assert_eq!(DiscoveryClient::vm_status(&gw, &session(), None).unwrap().state, "running");
+        assert_eq!(DiscoveryClient::vm_sign_in(&gw, &session(), None).unwrap(), SignInAnswer::Taken);
         assert_eq!(
-            DiscoveryClient::vm_sign_in(&gw, &session()).unwrap_err(),
+            DiscoveryClient::vm_sign_in(&gw, &session(), None).unwrap_err(),
             DiscoveryError::Forbidden("group_local_only".into())
         );
         let requests = server.requests();
         assert!(requests[0].starts_with("GET /v1/me "));
         assert!(requests[1].starts_with("POST /v1/sign-in "));
         assert!(requests.iter().all(|r| r.to_ascii_lowercase().contains("authorization: bearer ")));
+    }
+
+    #[test]
+    fn a_call_of_the_connect_action_carries_its_trace_and_no_other_does() {
+        let parent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
+        let trace = TraceContext::from_window(Some(parent), Some("igni=1"));
+        let body = r#"{"cloud":"unavailable","reason":"no_vm"}"#.to_string();
+        let server = FakeHttp::start(vec![(200, body.clone()), (200, body.clone()), (200, "{}".into()), (200, "{}".into()), (200, body)]);
+        let client = DiscoveryClient::new(&server.url()).traced(trace.clone());
+        client.cloud(&session()).unwrap();
+        client.set_events_owner(&session(), EventsOwner::Cloud).unwrap();
+        let gw = GatewayUrl::parse(&server.url(), true).unwrap();
+        DiscoveryClient::vm_status(&gw, &session(), trace.as_ref()).unwrap();
+        DiscoveryClient::vm_sign_in(&gw, &session(), trace.as_ref()).unwrap();
+        DiscoveryClient::new(&server.url()).cloud(&session()).unwrap();
+        let requests: Vec<String> = server.requests().iter().map(|r| r.to_ascii_lowercase()).collect();
+        for traced in &requests[..4] {
+            assert!(traced.contains(&format!("traceparent: {parent}\r\n")), "{traced}");
+            assert!(traced.contains("tracestate: igni=1\r\n"), "{traced}");
+        }
+        assert!(!requests[4].contains("traceparent"), "{}", requests[4]);
     }
 
     #[test]

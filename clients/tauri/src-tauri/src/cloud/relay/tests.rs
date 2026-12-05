@@ -40,6 +40,8 @@ struct Seen {
     authorization: Option<String>,
     protocol: Option<String>,
     origin: Option<String>,
+    traceparent: Option<String>,
+    tracestate: Option<String>,
 }
 
 struct FakeGateway {
@@ -66,6 +68,8 @@ impl FakeGateway {
                             authorization: header("authorization"),
                             protocol: header("sec-websocket-protocol"),
                             origin: header("origin"),
+                            traceparent: header("traceparent"),
+                            tracestate: header("tracestate"),
                         });
                         if let Script::Refuse(status, body) = &script {
                             let mut refusal = ErrorResponse::new(Some(body.to_string()));
@@ -110,11 +114,13 @@ impl FakeGateway {
 }
 
 /// Hooks that read a credentials file on every dial, like the shell's,
-/// and keep every event.
+/// and keep every event. `trace` is what a window passed with its action,
+/// unchecked, as the commands take it.
 struct TestHooks {
     gateway: String,
     home: PathBuf,
     events: Mutex<Vec<RelayEvent>>,
+    trace: (Option<&'static str>, Option<&'static str>),
 }
 
 impl RelayHooks for TestHooks {
@@ -127,6 +133,10 @@ impl RelayHooks for TestHooks {
 
     fn event(&self, event: RelayEvent) {
         self.events.lock().unwrap().push(event);
+    }
+
+    fn trace(&self) -> Option<TraceContext> {
+        TraceContext::from_window(self.trace.0, self.trace.1)
     }
 }
 
@@ -144,7 +154,15 @@ fn home_with(secret: &str) -> PathBuf {
 }
 
 async fn relay_for(gateway: &FakeGateway, home: PathBuf) -> (Relay, Arc<TestHooks>) {
-    let hooks = Arc::new(TestHooks { gateway: gateway.url.clone(), home, events: Mutex::new(Vec::new()) });
+    relay_traced(gateway, home, (None, None)).await
+}
+
+async fn relay_traced(
+    gateway: &FakeGateway,
+    home: PathBuf,
+    trace: (Option<&'static str>, Option<&'static str>),
+) -> (Relay, Arc<TestHooks>) {
+    let hooks = Arc::new(TestHooks { gateway: gateway.url.clone(), home, events: Mutex::new(Vec::new()), trace });
     let relay = Relay::start_with_token(hooks.clone(), CloudHttp::direct(), WsToken::from("relay-token".to_string()))
         .await
         .unwrap();
@@ -218,6 +236,27 @@ async fn a_window_reaches_the_cloud_with_the_bearer_in_the_header_and_frames_pas
     assert_eq!(seen.protocol.as_deref(), Some("igni.v1"), "only igni.v1 is offered upstream");
     assert_eq!(seen.origin, None, "the relay is a program: no Origin");
     eventually(&hooks, |e| e.contains(&RelayEvent::Upgraded) && e.contains(&RelayEvent::Welcome)).await;
+}
+
+#[tokio::test]
+async fn the_upgrade_carries_the_windows_traceparent_only_when_it_is_valid() {
+    let parent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
+    let cases: [((Option<&'static str>, Option<&'static str>), Option<&str>, Option<&str>); 5] = [
+        ((Some(parent), None), Some(parent), None),
+        ((Some(parent), Some("igni=1")), Some(parent), Some("igni=1")),
+        ((None, None), None, None),
+        ((Some("00-not-a-trace-01"), Some("igni=1")), None, None),
+        ((Some(parent), Some("bad\tstate")), Some(parent), None),
+    ];
+    for (i, (given, traceparent, tracestate)) in cases.into_iter().enumerate() {
+        let gateway = FakeGateway::start(Script::WelcomeThenEcho).await;
+        let (relay, _hooks) = relay_traced(&gateway, home_with(&format!("TOKEN-T{i}")), given).await;
+        let mut ws = window(&relay, None, Some("relay-token")).await.unwrap();
+        next_text(&mut ws).await;
+        let seen = gateway.seen().remove(0);
+        assert_eq!(seen.traceparent.as_deref(), traceparent, "case {i}: {given:?}");
+        assert_eq!(seen.tracestate.as_deref(), tracestate, "case {i}: {given:?}");
+    }
 }
 
 #[tokio::test]
@@ -329,7 +368,7 @@ async fn after_a_failed_dial_the_next_window_waits_for_the_backoff_or_a_retry() 
     let dead = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://127.0.0.1:{}", dead.local_addr().unwrap().port());
     drop(dead);
-    let hooks = Arc::new(TestHooks { gateway: url, home: home_with("TOKEN-W"), events: Mutex::new(Vec::new()) });
+    let hooks = Arc::new(TestHooks { gateway: url, home: home_with("TOKEN-W"), events: Mutex::new(Vec::new()), trace: (None, None) });
     let relay = Relay::start_with_token(hooks.clone(), CloudHttp::direct(), WsToken::from("relay-token".to_string())).await.unwrap();
 
     let mut first = window(&relay, None, Some("relay-token")).await.unwrap();

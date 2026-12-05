@@ -72,12 +72,20 @@ impl FakeShell {
 
 /// A gateway that upgrades with `igni.v1` and says `welcome`.
 async fn gateway() -> String {
+    gateway_seeing(Arc::default()).await
+}
+
+/// [`gateway`], keeping each upgrade's `traceparent` in `seen`.
+async fn gateway_seeing(seen: Arc<StdMutex<Vec<Option<String>>>>) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
     tokio::spawn(async move {
         while let Ok((stream, _)) = listener.accept().await {
+            let seen = Arc::clone(&seen);
             tokio::spawn(async move {
-                let cb = |_: &Request, mut res: Response| -> Result<Response, ErrorResponse> {
+                let cb = |req: &Request, mut res: Response| -> Result<Response, ErrorResponse> {
+                    let traceparent = req.headers().get("traceparent").and_then(|v| v.to_str().ok()).map(str::to_string);
+                    seen.lock().unwrap().push(traceparent);
                     res.headers_mut().insert("sec-websocket-protocol", HeaderValue::from_static("igni.v1"));
                     Ok(res)
                 };
@@ -104,7 +112,10 @@ struct World {
 }
 
 async fn world(name: &str, mode: GroupMode, remembered: Option<Side>) -> World {
-    let gw = gateway().await;
+    world_at(name, mode, remembered, gateway().await).await
+}
+
+async fn world_at(name: &str, mode: GroupMode, remembered: Option<Side>, gw: String) -> World {
     let server = FakeHttp::routes(vec![
         ("GET /v1/me/cloud ", 200, discovery_body(&gw, mode.as_str(), "local")),
         ("PUT /v1/me/cloud/events-owner ", 200, discovery_body(&gw, mode.as_str(), "cloud")),
@@ -197,6 +208,38 @@ async fn switching_to_the_cloud_and_back_through_the_relay() {
     .await
     .unwrap();
     assert_eq!(closed, Some(1001));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_traced_switch_carries_the_windows_trace_to_igni_server_and_the_gateway() {
+    let parent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
+    let upgrades: Arc<StdMutex<Vec<Option<String>>>> = Arc::default();
+    let w = world_at("traced", GroupMode::LocalAndCloud, None, gateway_seeing(Arc::clone(&upgrades)).await).await;
+    let c = w.controller.clone();
+    blocking(move || c.launch()).await;
+    let untraced = w.server.requests().len();
+
+    w.controller.begin_connect(TraceContext::from_window(Some(parent), None));
+    let c = w.controller.clone();
+    blocking(move || c.switch(Side::Cloud)).await.unwrap();
+    let requests = w.server.requests();
+    assert!(requests[..untraced].iter().all(|r| !r.to_ascii_lowercase().contains("traceparent")), "the launch is no action");
+    let switched = &requests[untraced..];
+    assert!(switched.iter().any(|r| r.starts_with("GET /v1/me/cloud ")) && switched.iter().any(|r| r.starts_with("PUT ")));
+    for request in switched {
+        assert!(request.to_ascii_lowercase().contains(&format!("traceparent: {parent}\r\n")), "{request}");
+    }
+
+    until("the windows were pointed at the relay", || w.shell.pointed.lock().unwrap().iter().any(|(t, _)| *t == WindowTarget::Relay)).await;
+    let mut window = connect_window(&w.controller.window_url(None).unwrap()).await;
+    window.next().await.unwrap().unwrap();
+    assert_eq!(upgrades.lock().unwrap().clone(), vec![Some(parent.to_string())]);
+
+    // An action the window did not trace forgets the last one's trace.
+    w.controller.begin_connect(None);
+    let mut again = connect_window(&w.controller.window_url(None).unwrap()).await;
+    again.next().await.unwrap().unwrap();
+    assert_eq!(upgrades.lock().unwrap().last().cloned(), Some(None));
 }
 
 #[tokio::test(flavor = "multi_thread")]

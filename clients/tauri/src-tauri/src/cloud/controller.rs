@@ -28,6 +28,7 @@ use super::session::{credentials_fingerprint, Session};
 use super::sign_in::{sign_in_with_retry, SignInFailure, SignedIn};
 use super::state::{BackendState, CredentialPush, Side, Unreachable};
 use super::switchboard::{Account, BackendSnapshot, Effect, Switchboard, WindowActivity, WindowTarget};
+use super::trace::{ConnectTrace, TraceContext};
 use crate::backend::{cloud_app_url, BackendConn};
 use crate::desktop_settings::CloudSettings;
 
@@ -91,6 +92,8 @@ struct Inner {
     /// The last `/v1/me/cloud` answer, for the server and account it came
     /// from, so the next ask is a 304 when nothing changed.
     held: Mutex<Option<(String, TaggedDiscovery)>>,
+    /// The trace of the person's last connect action, from the window.
+    connect_trace: Mutex<ConnectTrace>,
 }
 
 /// Managed in `setup`; cheap to clone.
@@ -141,6 +144,10 @@ impl RelayHooks for Hooks {
         if let Some(inner) = self.0.upgrade() {
             CloudController { inner }.apply(|board| board.relay(event));
         }
+    }
+
+    fn trace(&self) -> Option<TraceContext> {
+        self.0.upgrade().and_then(|inner| CloudController { inner }.connect_trace())
     }
 }
 
@@ -193,6 +200,7 @@ impl CloudController {
                 load_settings,
                 discovery_failed: std::sync::atomic::AtomicBool::new(false),
                 held: Mutex::new(None),
+                connect_trace: Mutex::new(ConnectTrace::default()),
             }),
         }
     }
@@ -251,7 +259,7 @@ impl CloudController {
             let me = self.clone();
             let (tx, rx) = mpsc::channel();
             std::thread::spawn(move || {
-                let _ = tx.send(me.discover());
+                let _ = tx.send(me.discover(None));
             });
             if let Ok((answer, vm)) = rx.recv_timeout(LAUNCH_DISCOVERY_WAIT) {
                 let mut board = lock(&self.inner.board);
@@ -330,12 +338,25 @@ impl CloudController {
 
     // ── Commands ──────────────────────────────────────────────────
 
+    /// The person acted on the cloud connection (the switch, **Retry**,
+    /// **Sign in**): the calls and dials it causes go in the window's
+    /// `trace`, or in none.
+    pub fn begin_connect(&self, trace: Option<TraceContext>) {
+        lock(&self.inner.connect_trace).begin(trace, Instant::now());
+    }
+
+    /// The trace of the person's connect action, while it is recent.
+    fn connect_trace(&self) -> Option<TraceContext> {
+        lock(&self.inner.connect_trace).current(Instant::now())
+    }
+
     /// The person flipped the switch. A cloud switch asks igni server
     /// first and sets the events owner before any window moves (§4.1).
     pub fn switch(&self, side: Side) -> Result<(), String> {
         lock(&self.inner.board).may_switch(side)?;
         if side == Side::Cloud {
-            let (answer, vm) = self.discover();
+            let trace = self.connect_trace();
+            let (answer, vm) = self.discover(trace.as_ref());
             let failed = answer.as_ref().err().cloned();
             self.apply(|board| {
                 board.vm_status(vm);
@@ -346,7 +367,7 @@ impl CloudController {
             }
             lock(&self.inner.board).may_switch(Side::Cloud)?;
             let (client, session) = self.server()?;
-            let owner = client.set_events_owner(&session, EventsOwner::Cloud).map_err(|e| e.to_string())?;
+            let owner = client.traced(trace).set_events_owner(&session, EventsOwner::Cloud).map_err(|e| e.to_string())?;
             self.apply(|board| {
                 let mut effects = board.discovered(Ok(owner), Instant::now());
                 if board.may_switch(Side::Cloud).is_ok() {
@@ -373,8 +394,9 @@ impl CloudController {
     pub(crate) fn cloud_sign_in_with(&self, sleep: impl Fn(Duration)) -> Result<(), String> {
         let session = Session::read(&self.inner.home).ok_or_else(|| DiscoveryError::NoSession.to_string())?;
         let gateway = lock(&self.inner.board).gateway.clone().ok_or("igni server has not named your cloud's gateway yet.")?;
+        let trace = self.connect_trace();
         let outcome = sign_in_with_retry(
-            || DiscoveryClient::vm_sign_in(&gateway, &session),
+            || DiscoveryClient::vm_sign_in(&gateway, &session, trace.as_ref()),
             |retry| {
                 self.apply(|board| {
                     board.sign_in_retry = retry;
@@ -534,7 +556,7 @@ impl CloudController {
     }
 
     fn recheck_discovery(&self) {
-        let (answer, vm) = self.discover();
+        let (answer, vm) = self.discover(None);
         self.apply(|board| {
             if board.side == Side::Cloud {
                 board.vm_status(vm);
@@ -584,16 +606,23 @@ impl CloudController {
         self.inner.discovery_failed.load(std::sync::atomic::Ordering::SeqCst)
     }
 
-    /// `/v1/me/cloud`, and the gateway's `/v1/me` when there is a cloud;
-    /// notes whether it failed in a way a retry may fix.
-    fn discover(&self) -> (Result<super::discovery::CloudDiscovery, DiscoveryError>, Option<super::discovery::VmStatus>) {
-        let (answer, vm) = self.ask_server();
+    /// `/v1/me/cloud`, and the gateway's `/v1/me` when there is a cloud,
+    /// in `trace` when there is one; notes whether it failed in a way a
+    /// retry may fix.
+    fn discover(
+        &self,
+        trace: Option<&TraceContext>,
+    ) -> (Result<super::discovery::CloudDiscovery, DiscoveryError>, Option<super::discovery::VmStatus>) {
+        let (answer, vm) = self.ask_server(trace);
         let failed = answer.as_ref().err().is_some_and(transient);
         self.inner.discovery_failed.store(failed, std::sync::atomic::Ordering::SeqCst);
         (answer, vm)
     }
 
-    fn ask_server(&self) -> (Result<super::discovery::CloudDiscovery, DiscoveryError>, Option<super::discovery::VmStatus>) {
+    fn ask_server(
+        &self,
+        trace: Option<&TraceContext>,
+    ) -> (Result<super::discovery::CloudDiscovery, DiscoveryError>, Option<super::discovery::VmStatus>) {
         let session = match Session::read(&self.inner.home) {
             Some(s) => s,
             None => return (Err(DiscoveryError::NoSession), None),
@@ -603,7 +632,7 @@ impl CloudController {
         };
         let scope = format!("{api_url}|{}", session.account_key());
         let held = lock(&self.inner.held).clone().filter(|(of, _)| *of == scope).map(|(_, tagged)| tagged);
-        let answer = DiscoveryClient::new(&api_url).cloud_since(&session, held.as_ref()).map(|tagged| {
+        let answer = DiscoveryClient::new(&api_url).traced(trace.cloned()).cloud_since(&session, held.as_ref()).map(|tagged| {
             *lock(&self.inner.held) = Some((scope, tagged.clone()));
             tagged.discovery
         });
@@ -612,7 +641,7 @@ impl CloudController {
             .ok()
             .and_then(|d| d.gateway_url.as_deref())
             .and_then(|u| GatewayUrl::parse(u, self.inner.allow_insecure).ok())
-            .and_then(|gw| DiscoveryClient::vm_status(&gw, &session).ok());
+            .and_then(|gw| DiscoveryClient::vm_status(&gw, &session, trace).ok());
         (answer, vm)
     }
 

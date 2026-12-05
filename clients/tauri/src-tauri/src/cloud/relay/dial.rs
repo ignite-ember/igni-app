@@ -5,7 +5,8 @@
 //! The bearer goes in the header, not the `igni.bearer.<t>` subprotocol a
 //! browser would have to use, because Rust can set headers. No `Origin`
 //! is sent: the relay is a program, and the gateway's allow-list applies
-//! to browsers.
+//! to browsers. The window's `traceparent` for the action that caused the
+//! dial goes along when there is one ([`crate::cloud::trace`]).
 
 use std::time::Duration;
 
@@ -21,6 +22,7 @@ use crate::cloud::gateway::GatewayUrl;
 use crate::cloud::net::CloudHttp;
 use crate::cloud::session::Session;
 use crate::cloud::state::Unreachable;
+use crate::cloud::trace::TraceContext;
 
 use super::door::SUBPROTOCOL;
 
@@ -51,8 +53,13 @@ fn network(why: impl std::fmt::Display) -> DialError {
     DialError::Unreachable(Unreachable::Network(why.to_string()))
 }
 
-/// Open the gateway's WebSocket for `session`.
-pub(crate) async fn dial(gateway: &GatewayUrl, session: &Session, http: &CloudHttp) -> Result<UpstreamSocket, DialError> {
+/// Open the gateway's WebSocket for `session`, in `trace` when there is one.
+pub(crate) async fn dial(
+    gateway: &GatewayUrl,
+    session: &Session,
+    http: &CloudHttp,
+    trace: Option<&TraceContext>,
+) -> Result<UpstreamSocket, DialError> {
     let tcp = tokio::time::timeout(CONNECT_TIMEOUT, connect_tcp(gateway, http))
         .await
         .map_err(|_| network("connect timed out"))??;
@@ -65,6 +72,11 @@ pub(crate) async fn dial(gateway: &GatewayUrl, session: &Session, http: &CloudHt
     let headers = request.headers_mut();
     headers.insert("authorization", HeaderValue::from_str(&session.token.bearer()).map_err(|_| DialError::Unauthorized)?);
     headers.insert("sec-websocket-protocol", HeaderValue::from_static(SUBPROTOCOL));
+    for (name, value) in trace.map(TraceContext::headers).unwrap_or_default() {
+        if let Ok(value) = HeaderValue::from_str(value) {
+            headers.insert(name, value);
+        }
+    }
     match tokio::time::timeout(HANDSHAKE_TIMEOUT, tokio_tungstenite::client_async(request, io)).await {
         Err(_) => Err(network("upgrade timed out")),
         Ok(Ok((socket, _))) => Ok(socket),

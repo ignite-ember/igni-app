@@ -112,6 +112,22 @@ and `hitl_response_batch`. The backend continues the trace from it, so
 its spans for the run or the RPC — and, through it, igni server's and an
 extension's — are children of the window's.
 
+On the desktop, connecting to the Cloud is one trace too. The switch to
+Cloud, the banner's **Retry** and its **Sign in** are each a
+`cloud connect` span (a client span; `igni.cloud.trigger` = `switch`,
+`retry` or `sign_in`; `error.type` = `refused` when the shell refused it).
+The window hands its `traceparent` to the shell's command, and the shell
+sends it, as a header, on the calls that action makes of igni server
+(`/v1/me/cloud`, the events owner) and of the Fleet gateway (`/v1/me`,
+`/v1/sign-in`, and the `/v1/connect` upgrade of every window that
+reconnects in the next minute). The gateway continues it, so its connect,
+the VM's wake and the node calls are children of the window's span. The
+shell checks the value is W3C's format and drops it otherwise; it has no
+OpenTelemetry of its own and sends nothing while the organisation does
+not collect telemetry. A switch reloads the window onto the other side,
+so the window hands the span over at once rather than with the next
+batch.
+
 ## On the desktop
 
 The desktop app installs its backend as `igni-core[decisions,otel]`, so the
@@ -129,3 +145,6 @@ package mirror carries the `otel` extra's wheels too
   approval spans, and the `traceparent` on their messages.
 - `clients/tauri/src-tauri/src/shell_spans.rs` — the desktop's backend
   starts.
+- `clients/web/src/lib/host.ts` and
+  `clients/tauri/src-tauri/src/cloud/trace.rs` — the `cloud connect` span
+  and the `traceparent` the shell carries to igni server and the gateway.
