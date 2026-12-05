@@ -51,42 +51,60 @@ describe("WelcomeScreen", () => {
     expect(document.querySelector(".welcome-caps")?.className).toContain("card-grid");
   });
 
-  it("puts the command in the card's chip row", () => {
+  it("titles each card with its command, in place of a name", () => {
     renderWelcome();
-    const codes = [...document.querySelectorAll(".welcome-cap code")];
-    expect(codes.map((c) => c.textContent)).toEqual(COMMANDS);
-    for (const code of codes) expect(code.closest(".hero-chip")).toBeTruthy();
+    const titles = [...document.querySelectorAll(".welcome-cap .entity-card-name")];
+    expect(titles.map((t) => t.textContent)).toEqual(COMMANDS);
+    // The command itself, in its mono <code>, is the title.
+    for (const title of titles) expect(title.querySelector("code")?.textContent).toBe(title.textContent);
   });
 
-  it("puts the description in the card", () => {
+  it("says each command once: no chip repeating it, no tile of its first letters", () => {
+    renderWelcome();
+    expect(document.querySelector(".welcome-cap .hero-chip")).toBeNull();
+    expect(document.querySelector(".welcome-cap .entity-card-chips")).toBeNull();
+    expect(document.querySelector(".welcome-cap .entity-card-icon")).toBeNull();
+    expect(document.querySelector(".welcome-cap .entity-glyph")).toBeNull();
+    for (const card of document.querySelectorAll(".welcome-cap")) {
+      const command = card.querySelector("code")!.textContent!;
+      expect(card.textContent!.split(command).length - 1).toBe(1);
+    }
+  });
+
+  it("puts the description in the card, its full words on hover", () => {
     renderWelcome();
     const desc = document.querySelector(".welcome-cap .entity-card-desc");
     expect(desc?.textContent).toBe("Dispatch to a specialist — architect, debugger, …");
+    expect(desc?.querySelector("[title]")?.getAttribute("title")).toBe(
+      "Dispatch to a specialist — architect, debugger, …",
+    );
   });
 
-  it("names each card after the command it runs, in its own words", () => {
+  it("names each card by its visible words, command first", () => {
     renderWelcome();
+    expect(
+      screen.getByRole("button", { name: "/agents Dispatch to a specialist — architect, debugger, …" }),
+    ).toBeTruthy();
     for (const command of COMMANDS) {
+      // axe's label-content-name-mismatch: the name starts with what
+      // the card shows first, and no aria-label replaces its words.
       const card = screen.getByRole("button", {
-        name: new RegExp(command.replace("/", "\\/")),
+        name: new RegExp(`^${command.replace("/", "\\/")} `),
       });
-      // No aria-label: an `aria-label` that left the card's visible
-      // words out failed axe's label-content-name-mismatch.
       expect(card.getAttribute("aria-label")).toBeNull();
-      expect(card.textContent).toContain(command);
     }
   });
 
   it("runs a card's command when it is clicked", () => {
     const onCommand = renderWelcome();
-    fireEvent.click(screen.getByRole("button", { name: /\/agents/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^\/agents / }));
     expect(onCommand).toHaveBeenCalledTimes(1);
     expect(onCommand).toHaveBeenCalledWith("/agents");
   });
 
   it("runs a card's command from the keyboard", () => {
     const onCommand = renderWelcome();
-    const card = screen.getByRole("button", { name: /\/loop/ });
+    const card = screen.getByRole("button", { name: /^\/loop / });
     fireEvent.keyDown(card, { key: "Enter" });
     expect(onCommand).toHaveBeenCalledWith("/loop");
   });
@@ -100,6 +118,17 @@ describe("WelcomeScreen", () => {
     expect(buttons.length).toBe(8);
     fireEvent.click(buttons[0]);
     expect(onCommand).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws the compact card, so the eight fit on one screen", () => {
+    renderWelcome();
+    for (const card of document.querySelectorAll(".welcome-cap")) expect(card.className).toContain("is-compact");
+    const rule = CSS.match(/\.entity-card\.is-compact \{([^}]*)\}/)?.[1] ?? "";
+    expect(rule).toContain("padding: var(--space-5) var(--space-7)");
+    // The hero's `.welcome p` would otherwise size the description.
+    const desc = CSS.match(/\.entity-card\.is-compact \.entity-card-desc \{([^}]*)\}/)?.[1] ?? "";
+    expect(desc).toContain("margin: 0");
+    expect(desc).toContain("font-size:");
   });
 
   it("keeps the command in plain type: the stylesheet gives it no accent", () => {
