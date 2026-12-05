@@ -7,7 +7,8 @@ Thin native shell around the shared web UI (`clients/web`). On launch it:
    - a developer override, `IGNI_DEV_BACKEND` or `IGNI_PYTHON`, honoured only
      with `IGNITE_EMBER_DEV=1` (or `true`) (`src-tauri/src/runtime/dev_override.rs`);
    - a provisioned interpreter, `IGNI_RUNTIME_PYTHON` or the `runtime_python`
-     setting, used as it is (`runtime/provisioned.rs`);
+     setting, used as it is (`runtime/provisioned.rs`); the installer puts
+     `igni-core[decisions,otel]` into it from its own mirror;
    - otherwise the managed runtime in the per-user cache
      (`~/Library/Caches/igni`, `$XDG_CACHE_HOME/igni`, `%LOCALAPPDATA%\igni`):
      on first launch it downloads `uv`, installs Python 3.12 and

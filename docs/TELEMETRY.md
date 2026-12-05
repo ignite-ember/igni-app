@@ -14,17 +14,20 @@ it, and there is no default address.
 ## Off unless the organisation turns it on
 
 The app has no telemetry setting of its own. An administrator names the
-collector once, in igni's managed settings (`telemetry.otlp`, or the
-standard `OTEL_EXPORTER_OTLP_ENDPOINT` the backend is started with), and
-the backend says in its status whether the organisation collects telemetry
-(`status_update.telemetry.enabled`). Until it says so:
+collector once, for igni: `telemetry.otlp` in the managed settings or the
+group's policy pack, or the standard `OTEL_EXPORTER_OTLP_ENDPOINT` the
+backend is started with (igni-core's `docs/CONFIGURATION.md`,
+"OpenTelemetry"). The backend then says in its status whether the
+organisation collects telemetry (`status_update.telemetry.enabled`: a
+collector is named and igni may reach it). Until it says so:
 
 - nothing is recorded, held or sent, no timer runs and no listener is
   attached;
 - no message carries a `traceparent`: the wire is what it always was.
 
 An igni that does not report `telemetry` in its status is the same as one
-that reports it off.
+that reports it off. igni-core reports it, and takes `telemetry_export`,
+from the release after 1.0.18; the app and igni-core are released together.
 
 ## Where the spans go
 
@@ -41,20 +44,50 @@ the collector's credentials, under the managed setting's rules — under
 - on the Cloud side the spans go to the VM's igni, which exports them to
   the group's collector, as everything else on the Cloud side does.
 
-An igni that refuses `telemetry_export` three times in a row is not asked
-again until its status turns telemetry off and on.
+The window hands over what it holds every 5 seconds, or at once when 64
+spans are waiting. It holds at most 512; past that the oldest are dropped.
+The `telemetry_export` RPC is never timed itself. An igni that refuses
+`telemetry_export` three times in a row is not asked again until its status
+turns telemetry off and on. Turning telemetry off drops what is held.
+
+`telemetry_export` is window-only: an extension's page or a program on an
+approver token is refused it.
+
+## What igni does with them
+
+igni treats the window's spans like its own before it exports them:
+
+- every string value is redacted (credentials become `[redacted]`, a URL
+  keeps its scheme, host and port) and cut to 256 characters;
+- the resource keeps `service.name`, `service.version` and
+  `igni.app.host` from the window, on top of igni's own resource (its
+  deployment environment);
+- without `capture_content` (the default) a span keeps only the
+  attributes igni's own spans may keep — every attribute in the table
+  below is one — and only its `exception` events: the run's `first_event`
+  event reaches the collector only with `capture_content`, while
+  `igni.time_to_first_event_ms` always does;
+- a batch of more than 512 spans, or one past 3,000 spans a minute from
+  every window together, is dropped whole;
+- while igni has no collector it answers `exporting: false` and drops the
+  batch.
 
 ## What the window records
 
 | Span | When | Attributes |
 |---|---|---|
-| `run` | a message, from sending it to its first event and its end | `igni.time_to_first_event_ms`, `igni.frames`, a `first_event` event; `error.type` when the run errored |
-| `rpc <method>` | each RPC, to its answer | `rpc.system` = `igni`, `rpc.method`; `error.type` = the backend's code (`refused`, …), `timeout` or `disconnected` |
-| `command` | a slash command | `igni.command` = its name (`/model`), nothing typed after it |
+| `run` | a message, from sending it to its first event and its end | `igni.time_to_first_event_ms`, `igni.frames`, a `first_event` event; `igni.ended_by` = `abort` when the window aborted it; `error.type` when the run errored |
+| `rpc <method>` | each RPC, to its answer | `rpc.system` = `igni`, `rpc.method`; `error.type` = the backend's code (`refused`, …), `timeout`, `disconnected` or `connection_moved` |
+| `command` | a slash command, to its result | `igni.command` = its name (`/model`), nothing typed after it, or `other` |
 | `approval` | answering approval requests, to the resumed run's end | `igni.approval.decisions` |
 | `page load` | the window's page, once | `igni.page.load_ms`, `igni.page.dom_content_loaded_ms`, `igni.page.navigation` |
 | `uncaught error` | an uncaught error or unhandled rejection | `exception.type`, `igni.error.source`, `code.filepath` (the script's file name), `code.lineno`, `code.column` |
 | `desktop backend start` | the desktop app starting its backend: at launch, on Restart Backend, after a crash, on Reinstall Backend | `igni.desktop.trigger` (`launch`, `restart`, `crash`, `reinstall`); `error.type` = the shell's kind of failure (`BackendExited`) |
+
+`run`, `rpc <method>`, `command` and `approval` are client spans; the
+rest are internal. A failed span has status error and a word in
+`error.type`: the backend's code, `timeout`, `disconnected`,
+`connection_moved` or `error`.
 
 The resource is `service.name` = `igni-app` and `igni.app.host` =
 `desktop` or `web`.
@@ -68,7 +101,8 @@ The desktop shell exports nothing itself: before the backend is up there
 is no collector it may reach. It keeps each backend start
 (`src-tauri/src/shell_spans.rs`), and the window takes them
 (`igni_take_shell_spans`) once it is up and the backend has said the
-organisation collects telemetry.
+organisation collects telemetry. A window that never takes them leaves at
+most 32 in memory, the oldest dropped first.
 
 ## The trace through igni
 
