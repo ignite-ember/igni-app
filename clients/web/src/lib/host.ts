@@ -17,6 +17,9 @@
  * needs to change.
  */
 
+import { SpanKind, type ClientSpan } from "../telemetry/clientSpan";
+import type { ClientTelemetry } from "../telemetry/clientTelemetry";
+
 export type HostKind = "tauri" | "web";
 
 interface NativeBridge {
@@ -97,6 +100,8 @@ const HOST_MENU_TYPE = "igni:menu";
 const HOST_OPEN_LINK_TYPE = "igni:open-link";
 /** The desktop shell's cloud switch changed (`igni-backend-state`). */
 const HOST_BACKEND_STATE_TYPE = "igni:backend-state";
+/** What started a connect to the cloud: the switch, **Retry** or **Sign in**. */
+type CloudConnectTrigger = "switch" | "retry" | "sign_in";
 
 /** Header descendants that keep their own click rather than dragging. */
 const DRAG_EXEMPT =
@@ -158,6 +163,8 @@ export class Host {
   private fallback: ((path: string) => void) | null = null;
   /** Told of every file opened, whichever way it opened. */
   private openListeners = new Set<(path: string) => void>();
+  /** The window's telemetry, which times the person's connect to the cloud. */
+  private telemetry: ClientTelemetry | null = null;
 
   constructor() {
     this._kind = detectHost();
@@ -372,6 +379,42 @@ export class Host {
 
   // ── The cloud switch (desktop only) ───────────────────────────
 
+  /** Time the person's connects to the cloud with ``telemetry``. While it
+   *  is on, each is a span whose ``traceparent`` goes to the shell, which
+   *  sends it on to igni server and the Fleet gateway: the click, the
+   *  gateway's connect and the VM's wake are one trace. */
+  traceConnectsWith(telemetry: ClientTelemetry | null): void {
+    this.telemetry = telemetry;
+  }
+
+  /** ``command`` for a connect to the cloud, inside a ``cloud connect`` span
+   *  whose ``traceparent`` the shell is given, while the telemetry is on. */
+  private async connect(
+    invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>,
+    trigger: CloudConnectTrigger,
+    command: string,
+    args: Record<string, unknown> = {},
+  ): Promise<unknown> {
+    const telemetry = this.telemetry;
+    const span = telemetry?.start("cloud connect", SpanKind.CLIENT, { "igni.cloud.trigger": trigger }) ?? null;
+    try {
+      return await invoke(command, { ...args, ...Host.traced(span) });
+    } catch (e) {
+      span?.fail("refused");
+      throw e;
+    } finally {
+      span?.end();
+      // A switch reloads this window onto the other side: hand the span
+      // over now rather than with the next batch.
+      if (span) void telemetry?.flush();
+    }
+  }
+
+  /** The shell's trace arguments for ``span``: none without one. */
+  private static traced(span: ClientSpan | null): { traceparent?: string } {
+    return span ? { traceparent: span.traceparent() } : {};
+  }
+
   private invoke(): ((cmd: string, args?: Record<string, unknown>) => Promise<unknown>) | null {
     return window.__TAURI__?.core?.invoke ?? null;
   }
@@ -415,19 +458,21 @@ export class Host {
   async switchBackend(side: "local" | "cloud"): Promise<void> {
     const invoke = this.invoke();
     if (!invoke) throw new Error("only the desktop app switches sides");
-    await invoke("switch_backend", { side });
+    if (side === "cloud") await this.connect(invoke, "switch", "switch_backend", { side });
+    else await invoke("switch_backend", { side });
   }
 
   /** The needs-sign-in banner's **Sign in**. */
   async cloudSignIn(): Promise<void> {
     const invoke = this.invoke();
     if (!invoke) throw new Error("only the desktop app signs the cloud in");
-    await invoke("cloud_sign_in");
+    await this.connect(invoke, "sign_in", "cloud_sign_in");
   }
 
   /** The unreachable banner's **Retry**. */
   cloudRetry(): void {
-    void this.invoke()?.("cloud_retry").catch(() => undefined);
+    const invoke = this.invoke();
+    if (invoke) void this.connect(invoke, "retry", "cloud_retry").catch(() => undefined);
   }
 
   /** Dismiss the shell's notice, or a refusal already handled. */

@@ -45,6 +45,7 @@ use crate::cloud::log;
 use crate::cloud::net::CloudHttp;
 use crate::cloud::session::Session;
 use crate::cloud::state::CredentialPush;
+use crate::cloud::trace::TraceContext;
 
 use close::{Upstream, CLOSE_GOING_AWAY, CLOSE_RESTART};
 use dial::DialError;
@@ -73,6 +74,10 @@ pub(crate) trait RelayHooks: Send + Sync + 'static {
     /// The gateway and session for the next dial, read now.
     fn target(&self) -> Result<(GatewayUrl, Session), DialError>;
     fn event(&self, event: RelayEvent);
+    /// The trace of the person's action the next dial is part of, if any.
+    fn trace(&self) -> Option<TraceContext> {
+        None
+    }
 }
 
 /// The failed-dial count and when the next dial may go.
@@ -230,8 +235,9 @@ async fn serve(stream: TcpStream, shared: Arc<Shared>) {
     let target = shared.hooks.target();
     let upstream = match target {
         Ok((gateway, session)) => {
+            let trace = shared.hooks.trace();
             let dialled = tokio::select! {
-                r = dial::dial(&gateway, &session, &shared.http) => Some((r, gateway)),
+                r = dial::dial(&gateway, &session, &shared.http, trace.as_ref()) => Some((r, gateway)),
                 _ = closer.changed() => None,
             };
             match dialled {

@@ -1,6 +1,9 @@
 //! The Tauri commands of the switch (§10): `backend_state`,
 //! `switch_backend`, `cloud_sign_in`, `account_rpc`, and the few the
 //! banners and the badge need. None of them takes or returns a token.
+//! The ones that connect to the cloud take the window's `traceparent` and
+//! `tracestate` for the person's action, sent only while the organisation
+//! collects telemetry ([`super::trace`]).
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -9,6 +12,7 @@ use tauri::{State, WebviewWindow};
 use super::controller::CloudController;
 use super::state::Side;
 use super::switchboard::{BackendSnapshot, WindowActivity};
+use super::trace::TraceContext;
 
 /// The side and state every window renders.
 #[tauri::command]
@@ -19,8 +23,14 @@ pub(crate) fn backend_state(controller: State<'_, CloudController>) -> BackendSn
 /// Flip the app to `side` (`"local"` or `"cloud"`). Refused, with the
 /// reason as text, when the mode or igni server does not allow it.
 #[tauri::command]
-pub(crate) async fn switch_backend(controller: State<'_, CloudController>, side: Side) -> Result<(), String> {
+pub(crate) async fn switch_backend(
+    controller: State<'_, CloudController>,
+    side: Side,
+    traceparent: Option<String>,
+    tracestate: Option<String>,
+) -> Result<(), String> {
     let controller = controller.inner().clone();
+    controller.begin_connect(TraceContext::from_window(traceparent.as_deref(), tracestate.as_deref()));
     tauri::async_runtime::spawn_blocking(move || controller.switch(side))
         .await
         .map_err(|e| e.to_string())?
@@ -28,8 +38,13 @@ pub(crate) async fn switch_backend(controller: State<'_, CloudController>, side:
 
 /// **Sign in** on the "needs you to sign in again" banner.
 #[tauri::command]
-pub(crate) async fn cloud_sign_in(controller: State<'_, CloudController>) -> Result<(), String> {
+pub(crate) async fn cloud_sign_in(
+    controller: State<'_, CloudController>,
+    traceparent: Option<String>,
+    tracestate: Option<String>,
+) -> Result<(), String> {
     let controller = controller.inner().clone();
+    controller.begin_connect(TraceContext::from_window(traceparent.as_deref(), tracestate.as_deref()));
     tauri::async_runtime::spawn_blocking(move || controller.cloud_sign_in())
         .await
         .map_err(|e| e.to_string())?
@@ -37,7 +52,8 @@ pub(crate) async fn cloud_sign_in(controller: State<'_, CloudController>) -> Res
 
 /// **Retry** on the unreachable banner: dial now.
 #[tauri::command]
-pub(crate) fn cloud_retry(controller: State<'_, CloudController>) {
+pub(crate) fn cloud_retry(controller: State<'_, CloudController>, traceparent: Option<String>, tracestate: Option<String>) {
+    controller.begin_connect(TraceContext::from_window(traceparent.as_deref(), tracestate.as_deref()));
     controller.retry();
 }
 

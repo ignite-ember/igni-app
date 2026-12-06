@@ -23,6 +23,7 @@ describe("WindowServices", () => {
       onCloud: false,
       accountRpc: vi.fn(),
       takeShellSpans: vi.fn(),
+      traceConnectsWith: vi.fn(),
     };
     const wide = WindowServices.create({ host, search: "?dir=/a", innerWidth: 1200 });
     expect(wide.core.windowModel.get("sidebar").open).toBe(true);
@@ -42,6 +43,7 @@ describe("WindowServices", () => {
       onCloud: true,
       accountRpc,
       takeShellSpans: vi.fn(),
+      traceConnectsWith: vi.fn(),
     };
     const services = WindowServices.create({ host, search: "", innerWidth: 1200 });
     expect(services.shell.statusSource.accountElsewhere).toBe(true);
@@ -51,10 +53,12 @@ describe("WindowServices", () => {
 
   it("gives the client a telemetry that is off until the backend says otherwise", () => {
     const takeShellSpans = vi.fn(async () => []);
-    const host = { viewKey: "w", kind: "tauri" as const, notify: vi.fn(), onCloud: false, accountRpc: vi.fn(), takeShellSpans };
+    const traceConnectsWith = vi.fn();
+    const host = { viewKey: "w", kind: "tauri" as const, notify: vi.fn(), onCloud: false, accountRpc: vi.fn(), takeShellSpans, traceConnectsWith };
     const services = WindowServices.create({ host, search: "", innerWidth: 1200 });
 
     expect(services.core.client.telemetry).toBe(services.core.telemetry);
+    expect(traceConnectsWith).toHaveBeenCalledWith(services.core.telemetry);
     expect(services.core.telemetry.enabled).toBe(false);
     expect(takeShellSpans).not.toHaveBeenCalled();
     services.core.telemetry.configure({ enabled: true });

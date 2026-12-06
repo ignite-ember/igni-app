@@ -33,7 +33,7 @@ import { WorkflowLauncher } from "./workflowLauncher";
 
 /** What a window is opened into. */
 export interface WindowEnvironment {
-  host: Pick<Host, "viewKey" | "kind" | "notify" | "onCloud" | "accountRpc" | "takeShellSpans">;
+  host: Pick<Host, "viewKey" | "kind" | "notify" | "onCloud" | "accountRpc" | "takeShellSpans" | "traceConnectsWith">;
   /** The query string the window was opened with. */
   search: string;
   innerWidth: number;
@@ -95,6 +95,7 @@ export class WindowServices {
     );
     const telemetry = WindowServices.telemetryFor(client, env.host);
     client.telemetry = telemetry;
+    env.host.traceConnectsWith(telemetry);
     return new WindowServices(
       { client, windowModel, notifier: new Notifier(windowModel, env.host), telemetry },
       {
