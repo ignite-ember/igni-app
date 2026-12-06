@@ -175,6 +175,37 @@ describe("telemetry on", () => {
     expect(JSON.stringify(sent)).not.toMatch(/secret|The plan/);
   });
 
+  it("fails a run that ends with run_error, without its text", async () => {
+    const { client, ws, telemetry, sent } = await traced();
+
+    const run = client.runMessage("hi", () => undefined);
+    const message = ws.last;
+    ws.receive({ type: "content_delta", id: message.id, text: "Part", is_thinking: false });
+    ws.receive({ type: "run_error", id: message.id, error: "429 Too Many Requests from https://llm.acme.internal" });
+    ws.receive({ type: "stream_end", id: message.id });
+    await run;
+    await telemetry.flush();
+
+    const [span] = spans(sent);
+    expect([span.name, span.status.code, attrs(span)["error.type"]]).toEqual(["run", 2, "run_error"]);
+    expect(JSON.stringify(sent)).not.toMatch(/429|Too Many|acme/);
+  });
+
+  it("fails a run that ends with an error frame", async () => {
+    const { client, ws, telemetry, sent } = await traced();
+
+    const run = client.runMessage("hi", () => undefined);
+    const message = ws.last;
+    ws.receive({ type: "error", id: message.id, text: "no model at /srv/models" });
+    ws.receive({ type: "stream_end", id: message.id });
+    await run;
+    await telemetry.flush();
+
+    const [span] = spans(sent);
+    expect([span.status.code, attrs(span)["error.type"]]).toEqual([2, "error"]);
+    expect(JSON.stringify(sent)).not.toContain("/srv/models");
+  });
+
   it("names a command by its name and nothing typed after it", async () => {
     const { client, ws, telemetry, sent } = await traced();
 
