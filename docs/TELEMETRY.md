@@ -27,7 +27,7 @@ collector is named and igni may reach it). Until it says so:
 
 An igni that does not report `telemetry` in its status is the same as one
 that reports it off. igni-core reports it, and takes `telemetry_export`,
-from the release after 1.0.18; the app and igni-core are released together.
+from 1.0.19 on; the app and igni-core are released together.
 
 ## Where the spans go
 
