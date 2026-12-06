@@ -403,9 +403,11 @@ function ThoughtFeed({
   );
 }
 
-/** The files the group edited, each opening in the file viewer. */
+/** The files the group edited, each opening in the file viewer at this
+ *  chat's changes to it. */
 function EditedFiles({ paths }: { paths: readonly string[] }) {
   const viewer = useFileViewer();
+  const openAt = (path: string) => (viewer?.openChanges ? viewer.openChanges(path) : viewer?.open(path));
   return (
     <div className="activity-files">
       <span className="activity-files-label">Edited</span>
@@ -417,7 +419,7 @@ function EditedFiles({ paths }: { paths: readonly string[] }) {
             className="activity-file-chip"
             title={`Open ${path}`}
             aria-label={`Open ${path}`}
-            onClick={() => viewer.open(path)}
+            onClick={() => openAt(path)}
           >
             <PencilIcon size={10} />
             {baseName(path)}

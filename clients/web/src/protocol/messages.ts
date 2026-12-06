@@ -27,11 +27,31 @@ export interface ContentDelta extends BaseMessage {
   is_thinking: boolean;
 }
 
+/** What an edit, write or notebook call changes, with full values
+ *  (igni-core's ``ToolEdit``); each value is cut at 256 KiB, and
+ *  ``truncated`` says so. */
+export interface ToolEdit {
+  kind: "edit" | "write" | "notebook";
+  file_path: string;
+  old_string?: string | null;
+  new_string?: string | null;
+  replace_all?: boolean;
+  content?: string | null;
+  notebook_op?: "edit_cell" | "add_cell" | "remove_cell" | null;
+  cell_index?: number | null;
+  cell_type?: string | null;
+  truncated?: boolean;
+}
+
 export interface ToolStarted extends BaseMessage {
   type: "tool_started";
   tool_name: string;
+  /** The call's id, the same on its completion; absent from older backends. */
+  tool_call_id?: string;
   friendly_name: string;
   args_summary: string;
+  /** Set for an edit, write or notebook call. */
+  edit?: ToolEdit | null;
   run_id: string;
 }
 
@@ -41,6 +61,9 @@ export type DiffRow = [text: string, style: string];
 
 export interface ToolCompleted extends BaseMessage {
   type: "tool_completed";
+  /** The call this result is for; absent from older backends. */
+  tool_call_id?: string;
+  tool_name?: string;
   summary: string;
   full_result: string;
   run_id: string;
@@ -53,6 +76,9 @@ export interface ToolCompleted extends BaseMessage {
 
 export interface ToolError extends BaseMessage {
   type: "tool_error";
+  /** The call that failed; absent from older backends. */
+  tool_call_id?: string;
+  tool_name?: string;
   error: string;
   run_id: string;
 }

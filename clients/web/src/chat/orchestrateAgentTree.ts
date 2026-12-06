@@ -279,7 +279,9 @@ export class OrchestrateAgentTree {
     if (i < 0) i = lastIndex((t) => t.tool === ev.tool && t.status === "running");
     if (i < 0) return tools.slice();
     const next = tools.slice();
-    next[i] = { ...tools[i], status: ev.is_error ? "error" : "done", result: toolOutputForDisplay(ev.result) };
+    // The whole output when the backend sends it; the preview otherwise.
+    const output = ev.output || ev.result;
+    next[i] = { ...tools[i], status: ev.is_error ? "error" : "done", result: toolOutputForDisplay(output) };
     return next;
   }
 

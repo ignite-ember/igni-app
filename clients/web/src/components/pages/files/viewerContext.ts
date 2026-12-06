@@ -15,6 +15,10 @@ import { createContext, useContext } from "react";
 export interface FileViewer {
   /** Open ``path`` (project-relative or absolute) in the Files page. */
   open: (path: string) => void;
+  /** Open ``path`` showing this chat's changes to it; ``focusItemId`` is
+   *  the tool card whose change to mark. Absent where the window keeps
+   *  no chat. */
+  openChanges?: (path: string, focusItemId?: number) => void;
 }
 
 export const FileViewerContext = createContext<FileViewer | null>(null);

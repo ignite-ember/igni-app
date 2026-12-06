@@ -98,6 +98,9 @@ export const BECAUSE: Record<string, Record<string, string>> = {
 
 /** Every view state, by file and category. */
 export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
+  "App.tsx": {
+    disclosure: ["changesTarget"],
+  },
   "chat/useCommands.ts": {
     data: ["skills", "backendCommands"],
     menu: ["modelMenuSignal"],
@@ -245,6 +248,7 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   },
   "components/FilesDock.tsx": {
     menu: ["menuOpen"],
+    disclosure: ["changesShown"],
   },
   "components/GroupIndicator.tsx": {
     data: ["policy"],

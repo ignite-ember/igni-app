@@ -3,6 +3,7 @@
  */
 
 import type { ToolStarted } from "../protocol/messages";
+import { parseToolEdit } from "../protocol/toolEdit";
 import type {
   AgentItem,
   AssistantItem,
@@ -150,6 +151,27 @@ export class ChatItemFactory {
       result: "",
       isError: false,
       diffRows: null,
+      toolCallId: msg.tool_call_id || undefined,
+      toolName: msg.tool_name || undefined,
+      edit: parseToolEdit(msg.edit),
+    };
+  }
+
+  /** The card of a call whose start this window never drew — it began
+   *  before a reload — made from its result. */
+  unseenTool(runId: string, toolName: string, toolCallId: string): ToolItem {
+    return {
+      kind: "tool",
+      id: this.ids.next(),
+      runId,
+      name: toolName || "tool",
+      args: "",
+      status: "running",
+      result: "",
+      isError: false,
+      diffRows: null,
+      toolCallId,
+      toolName: toolName || undefined,
     };
   }
 
