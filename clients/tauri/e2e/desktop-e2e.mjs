@@ -600,6 +600,11 @@ async function firstLaunch() {
     // The runtime install goes to the organisation's own index, never PyPI.
     UV_INDEX_URL: index,
     UV_DEFAULT_INDEX: index,
+    // A first launch has no uv cache. The job's own (UV_CACHE_DIR, which
+    // setup-uv restores from earlier runs) holds this index's pages and
+    // wheels, and uv then installed from it without a single request: the
+    // "only the local index served the install" check found an empty log.
+    UV_CACHE_DIR: path.join(home, ".cache", "uv"),
     // No model download in CI: the background prefetch fails fast and is
     // not fatal (igni_core.prefetch_models), which is the documented contract.
     HF_HUB_OFFLINE: "1",

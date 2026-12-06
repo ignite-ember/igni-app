@@ -76,7 +76,7 @@ igni treats the window's spans like its own before it exports them:
 
 | Span | When | Attributes |
 |---|---|---|
-| `run` | a message, from sending it to its first event and its end | `igni.time_to_first_event_ms`, `igni.frames`, a `first_event` event; `igni.ended_by` = `abort` when the window aborted it; `error.type` when the run errored |
+| `run` | a message, from sending it to its first event and its end | `igni.time_to_first_event_ms`, `igni.frames`, a `first_event` event; `igni.ended_by` = `abort` when the window aborted it; `error.type` = `error` (an `error` frame) or `run_error` (the run failed: a 429, a dropped model connection), or the connection's failure |
 | `rpc <method>` | each RPC, to its answer | `rpc.system` = `igni`, `rpc.method`; `error.type` = the backend's code (`refused`, …), `timeout`, `disconnected` or `connection_moved` |
 | `command` | a slash command, to its result | `igni.command` = its name (`/model`), nothing typed after it, or `other` |
 | `approval` | answering approval requests, to the resumed run's end | `igni.approval.decisions` |
@@ -87,7 +87,9 @@ igni treats the window's spans like its own before it exports them:
 `run`, `rpc <method>`, `command` and `approval` are client spans; the
 rest are internal. A failed span has status error and a word in
 `error.type`: the backend's code, `timeout`, `disconnected`,
-`connection_moved` or `error`.
+`connection_moved`, `error` or `run_error`. A run or approval that ends
+with a `run_error` frame is failed like one that ends with an `error`
+frame; the frame's text is never recorded.
 
 The resource is `service.name` = `igni-app` and `igni.app.host` =
 `desktop` or `web`.

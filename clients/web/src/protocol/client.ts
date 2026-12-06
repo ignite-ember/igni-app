@@ -348,7 +348,8 @@ export class IgniClient implements RpcCaller {
         span.event("first_event");
         span.set("igni.time_to_first_event_ms", Math.round(span.elapsedMs()));
       }
-      if (msg.type === "error") span.fail("error");
+      const failure = IgniClient.streamFailureKind(msg);
+      if (failure) span.fail(failure);
       onMessage(msg);
     };
     try {
@@ -361,6 +362,15 @@ export class IgniClient implements RpcCaller {
     } finally {
       span.end();
     }
+  }
+
+  /** A frame that fails its stream, as a word for ``error.type``; null for any other.
+   *  A run that dies (a 429, a dropped model connection) ends with ``run_error``,
+   *  whose ``error`` is text and so never recorded. */
+  static streamFailureKind(msg: ServerMessage): string | null {
+    if (msg.type === "error") return "error";
+    if (msg.type === "run_error") return "run_error";
+    return null;
   }
 
   /** A failure as a word for ``error.type``: never its own text. */
