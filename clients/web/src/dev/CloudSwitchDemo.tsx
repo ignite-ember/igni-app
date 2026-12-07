@@ -109,6 +109,39 @@ export const BANNERS: Array<[string, BackendSnapshot]> = [
   ["Moved to this computer", snap({ notice: { kind: "moved_to_local" } })],
 ];
 
+/** A wake the gateway holds in line for room (Fleet's queue, plan §C5A):
+ *  one per reason, with and without the gateway's estimate. Kept out of
+ *  CHIPS and BANNERS, whose pictures are pixel baselines. */
+export const QUEUED: Array<[string, BackendSnapshot]> = [
+  ["Organisation's limit", snap({ side: "cloud", state: "waking", queue: { reason: "org_limit", position: 4, eta_s: null } })],
+  ["Organisation's limit, with an estimate", snap({ side: "cloud", state: "waking", queue: { reason: "org_limit", position: 4, eta_s: 120 } })],
+  ["App's limit", snap({ side: "cloud", state: "waking", queue: { reason: "app_limit", position: 2, eta_s: null } })],
+  ["App's limit, with an estimate", snap({ side: "cloud", state: "waking", queue: { reason: "app_limit", position: 2, eta_s: 300 } })],
+  ["Profile's limit", snap({ side: "cloud", state: "waking", queue: { reason: "profile_limit", position: 2, eta_s: null } })],
+  ["Profile's limit, with an estimate", snap({ side: "cloud", state: "waking", queue: { reason: "profile_limit", position: 2, eta_s: 40 } })],
+  ["Servers full", snap({ side: "cloud", state: "waking", queue: { reason: "memory", position: 1, eta_s: null } })],
+  ["Servers full, with an estimate", snap({ side: "cloud", state: "waking", queue: { reason: "memory", position: 1, eta_s: 30 } })],
+  ["A reason this app does not know", snap({ side: "cloud", state: "waking", queue: { reason: "tenant_limit", position: 3, eta_s: null } })],
+];
+
+/** The wake waited the longest wait for room, and the shell retries. */
+export const QUEUE_TIMEOUT = snap({ side: "cloud", state: "cloud_unreachable", reason: "queue_timeout", detail: "15", retry_in_ms: 4000 });
+
+/** The chip and the overlay for one queued wake, over a dimmed chat. */
+export function QueuedStage({ backend, height = 170 }: { backend: BackendSnapshot; height?: number }) {
+  return (
+    <div style={{ display: "grid", gap: 8 }}>
+      <div className="statusline">
+        <BackendChip backend={backend} />
+      </div>
+      <div style={{ position: "relative", height, border: "1px solid var(--border)", borderRadius: 12, overflow: "hidden" }}>
+        <p style={{ margin: 16, color: "var(--fg-muted)" }}>The chat stays here, dimmed, and the composer still takes typing.</p>
+        <WakingOverlay backend={backend} />
+      </div>
+    </div>
+  );
+}
+
 /**
  * The switch as the composer dock draws it, on the cloud side with a run
  * still going on this computer: both choices, Cloud chosen, and the badge
@@ -210,6 +243,25 @@ const PARTS: Record<string, { title: string; caption: string; body: () => ReactN
         ]}
       />
     ),
+  },
+  queue: {
+    title: "Waiting for room",
+    caption: "The gateway holds the wake in line: the chip, and the overlay with the position, the estimate when there is one, and why.",
+    body: () => (
+      <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fill, minmax(380px, 1fr))" }}>
+        {QUEUED.map(([label, s]) => (
+          <section key={label} aria-label={label} data-testid="queued-stage">
+            <h2 style={{ margin: "0 0 6px", fontSize: "var(--text-sm)", color: "var(--fg-muted)", fontWeight: 500 }}>{label}</h2>
+            <QueuedStage backend={s} />
+          </section>
+        ))}
+      </div>
+    ),
+  },
+  "banner-queue-timeout": {
+    title: "Banner: no room in time",
+    caption: "The wake waited the longest wait for room; the shell retries, or the person uses this computer.",
+    body: () => <OneBanner snapshots={[QUEUE_TIMEOUT]} />,
   },
   extension: {
     title: "An extension page in the cloud",

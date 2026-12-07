@@ -1,0 +1,16 @@
+{
+  "type": "queued",
+  "v": 1,
+  "reason": "app_limit",
+  "blocked_by": [
+    "app_limit"
+  ],
+  "position": 2,
+  "limit": 2,
+  "running": 2,
+  "priority": 5,
+  "since": "2026-12-07T10:00:00Z",
+  "eta_s": 120,
+  "max_wait_s": 300,
+  "detail": null
+}

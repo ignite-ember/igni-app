@@ -2,7 +2,7 @@
 //! effects it asks for, in order.
 
 use super::*;
-use crate::cloud::state::Unreachable;
+use crate::cloud::state::{QueueInfo, Unreachable};
 use Effect as F;
 
 fn account(sub: &str) -> Account {
@@ -182,7 +182,7 @@ fn unreachable_busy_and_could_not_start_are_banners_with_retry() {
     assert_eq!(board.retry(), vec![F::RetryNow]);
     assert_eq!(board.state, BackendState::Dialing);
     board.relay(RelayEvent::Upgraded);
-    assert_eq!(board.state, BackendState::Waking);
+    assert_eq!(board.state, BackendState::Waking { queue: None });
 }
 
 #[test]
@@ -584,4 +584,58 @@ fn no_gateway_reads_as_unreachable_only_when_igni_server_did_not_answer() {
     assert_eq!(board.dial_gateway().unwrap().host(), "fleet.acme.example");
     board.discovered(Err(DiscoveryError::Network("dns".into())), Instant::now());
     assert!(board.dial_gateway().is_ok(), "a known gateway is still dialled while igni server is off");
+}
+
+fn in_line(reason: &'static str, position: u32, eta_s: Option<u32>) -> QueueInfo {
+    QueueInfo { reason, position: Some(position), eta_s, limit: Some(10), max_wait_s: Some(900) }
+}
+
+#[test]
+fn a_queued_wake_is_waking_with_where_it_is_in_line_until_welcome() {
+    let mut board = both();
+    board.switch(Side::Cloud);
+    assert!(board.relay(RelayEvent::Upgraded).is_empty());
+    assert_eq!(board.snapshot().queue, None, "a plain wake has no line");
+    assert!(board.relay(RelayEvent::Queued(in_line("org_limit", 4, None))).is_empty(), "queueing asks for no effect");
+    let snap = board.snapshot();
+    assert_eq!((snap.state, snap.reason.clone(), snap.detail.clone()), ("waking", None, None));
+    assert_eq!(snap.queue, Some(QueueSnapshot { reason: "org_limit", position: Some(4), eta_s: None }));
+    board.relay(RelayEvent::Queued(in_line("org_limit", 1, Some(40))));
+    assert_eq!(board.snapshot().queue, Some(QueueSnapshot { reason: "org_limit", position: Some(1), eta_s: Some(40) }));
+    board.relay(RelayEvent::Welcome);
+    assert_eq!((board.snapshot().state, board.snapshot().queue), ("cloud_ready", None));
+
+    // The local side ignores the gateway's line.
+    let mut local = both();
+    assert!(local.relay(RelayEvent::Queued(in_line("org_limit", 1, None))).is_empty());
+    assert_eq!((local.state.clone(), local.snapshot().queue), (BackendState::Local, None));
+}
+
+#[test]
+fn the_snapshot_sends_the_queue_with_the_shells_wire_names() {
+    let mut board = both();
+    board.switch(Side::Cloud);
+    board.relay(RelayEvent::Upgraded);
+    board.relay(RelayEvent::Queued(in_line("memory", 2, Some(120))));
+    let wire = serde_json::to_value(board.snapshot()).unwrap();
+    assert_eq!(wire["state"], "waking");
+    assert_eq!(wire["queue"], serde_json::json!({"reason": "memory", "position": 2, "eta_s": 120}));
+    board.relay(RelayEvent::Welcome);
+    assert_eq!(serde_json::to_value(board.snapshot()).unwrap()["queue"], serde_json::Value::Null);
+}
+
+#[test]
+fn a_queue_timeout_and_a_503_that_queued_are_banners_with_retry() {
+    let mut board = on_cloud();
+    board.relay(RelayEvent::Queued(in_line("org_limit", 1, None)));
+    board.relay(RelayEvent::Closed(Upstream::Unreachable(Unreachable::QueueTimedOut { minutes: Some(15) })));
+    let snap = board.snapshot();
+    assert_eq!(
+        (snap.state, snap.reason.as_deref(), snap.detail.as_deref(), snap.queue),
+        ("cloud_unreachable", Some("queue_timeout"), Some("15"), None)
+    );
+    assert!(snap.can_use_local, "Use this computer is offered");
+    assert_eq!(board.retry(), vec![F::RetryNow]);
+    board.relay(RelayEvent::DialFailed { error: DialError::Busy { retry_after: Duration::from_secs(20) }, retry_in: Duration::from_secs(20) });
+    assert_eq!(board.snapshot().reason.as_deref(), Some("busy"));
 }

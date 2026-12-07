@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://igni.sh/contracts/fleet-queue/busy-503.schema.json",
+  "title": "BusyResponse",
+  "description": "HTTP 503 body of a gateway wake that found no room (POST /v1/sign-in and every HTTP wake). Retry-After: clamp(eta_s, 5, 60) when eta_s is known, else 5. Contract section C4.4.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "error",
+    "error_description"
+  ],
+  "properties": {
+    "error": {
+      "const": "busy"
+    },
+    "error_description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "queue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "position",
+        "eta_s"
+      ],
+      "description": "Present when the wake had queued.",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "org_limit",
+            "profile_limit",
+            "app_limit",
+            "memory"
+          ],
+          "description": "Version 1 values. Receivers keep an unknown reason and show it as 'other'."
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "eta_s": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 86400,
+          "description": "Seconds, a multiple of 10; null without enough history (>= 5 admissions in 15 min spanning >= 120 s)."
+        }
+      }
+    }
+  }
+}

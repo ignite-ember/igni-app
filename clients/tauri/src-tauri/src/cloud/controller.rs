@@ -122,7 +122,7 @@ fn focus_regained(was_focused: bool, focused: bool, since_last: Duration) -> boo
 
 /// Whether a discovery error is one a later retry may clear.
 fn transient(error: &DiscoveryError) -> bool {
-    matches!(error, DiscoveryError::Network(_) | DiscoveryError::Status(_) | DiscoveryError::BadAnswer)
+    matches!(error, DiscoveryError::Network(_) | DiscoveryError::Status(_) | DiscoveryError::BadAnswer | DiscoveryError::Busy { .. })
 }
 
 fn account_of(session: &Session) -> Account {
@@ -455,7 +455,7 @@ impl CloudController {
                 && matches!(
                     board.state,
                     BackendState::Dialing
-                        | BackendState::Waking
+                        | BackendState::Waking { .. }
                         | BackendState::CloudReady { .. }
                         | BackendState::CloudNeedsSignIn
                         | BackendState::CloudUnreachable(_)

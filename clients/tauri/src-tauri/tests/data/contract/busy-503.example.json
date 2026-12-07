@@ -1,0 +1,9 @@
+{
+  "error": "busy",
+  "error_description": "no room for your igni right now, retry",
+  "queue": {
+    "reason": "org_limit",
+    "position": 4,
+    "eta_s": 120
+  }
+}

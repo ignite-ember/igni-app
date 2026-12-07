@@ -116,6 +116,46 @@ test('each error state has its banner and its buttons reach the shell', async ({
   )
 })
 
+test('a wake the gateway queues says where it is in line, then the chat opens on welcome', async ({ page }) => {
+  // The shell plays a gateway that queues the wake (Fleet's queue, plan
+  // §C5A): queued frames keep the state `waking` with the line in it,
+  // and igni's welcome makes it `cloud_ready`.
+  await openAsDesktop(page)
+  const live = page.getByTestId('cloud-live')
+  await push(page, { side: 'cloud', state: 'dialing' })
+  await push(page, { side: 'cloud', state: 'waking', queue: { reason: 'org_limit', position: 4, eta_s: null } })
+  // At once: no 800 ms wait for a wake that is known to be in line.
+  await expect(live.getByText('Waiting for room — position 4')).toBeVisible({ timeout: 500 })
+  await expect(live.getByText("Your organisation's limit on workspaces running at once is reached.")).toBeVisible()
+  await expect(live.getByText('Waking your cloud igni…')).toHaveCount(0)
+  await expect(live.locator('.backend-chip')).toHaveText('Cloud · waiting…')
+  await expect(live.locator('.backend-chip')).toHaveAttribute(
+    'title',
+    "Your organisation's limit on workspaces running at once is reached.",
+  )
+  await expect(live.locator('.backend-banner')).toHaveCount(0)
+
+  await push(page, { side: 'cloud', state: 'waking', queue: { reason: 'memory', position: 1, eta_s: 30 } })
+  await expect(live.getByText('Waiting for room — position 1, less than a minute')).toBeVisible()
+  await expect(live.getByText('The servers are full right now.')).toBeVisible()
+
+  await push(page, { side: 'cloud', state: 'cloud_ready' })
+  await expect(live.getByText(/Waiting for room/)).toHaveCount(0)
+  await expect(live.locator('.backend-chip')).toHaveText('Cloud')
+})
+
+test('a wake that waited the longest wait for room has its banner, and Retry reaches the shell', async ({ page }) => {
+  await openAsDesktop(page)
+  const live = page.getByTestId('cloud-live')
+  await push(page, { side: 'cloud', state: 'waking', queue: { reason: 'app_limit', position: 2, eta_s: 120 } })
+  await expect(live.getByText('Waiting for room — position 2, about 2 min')).toBeVisible()
+  await push(page, { side: 'cloud', state: 'cloud_unreachable', reason: 'queue_timeout', detail: '15', retry_in_ms: 4000 })
+  await expect(live.getByText('Your cloud had no room for 15 minutes. Retrying in 4 s…')).toBeVisible()
+  await expect(live.getByText(/Waiting for room/)).toHaveCount(0)
+  await live.getByRole('button', { name: 'Retry' }).click()
+  await expect.poll(async () => (await calls(page)).map(([c]) => c)).toContain('cloud_retry')
+})
+
 test('cloud mode shows Cloud with no control, and local mode nothing', async ({ page }) => {
   await openAsDesktop(page)
   const live = page.getByTestId('cloud-live')

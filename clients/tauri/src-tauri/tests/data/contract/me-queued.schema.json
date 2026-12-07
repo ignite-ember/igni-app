@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://igni.sh/contracts/fleet-queue/me-queued.schema.json",
+  "title": "MeWithQueue",
+  "description": "GET /v1/me as Fleet 0.1.17 answers it; only the vm.queue field and the queued state are new. Contract section C4.5.",
+  "type": "object",
+  "required": [
+    "producer",
+    "org",
+    "vm"
+  ],
+  "properties": {
+    "producer": {
+      "type": "string",
+      "pattern": "^(person|app|space):.+$"
+    },
+    "org": {
+      "type": "string"
+    },
+    "group": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "expires_at": {
+      "type": "integer"
+    },
+    "vm": {
+      "type": "object",
+      "required": [
+        "state",
+        "signed_in"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "none",
+            "asleep",
+            "waking",
+            "queued",
+            "running"
+          ],
+          "description": "Receivers keep an unknown state."
+        },
+        "signed_in": {
+          "type": "boolean"
+        },
+        "last_killed": {},
+        "queue": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason",
+            "position",
+            "eta_s",
+            "since"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string",
+              "enum": [
+                "org_limit",
+                "profile_limit",
+                "app_limit",
+                "memory"
+              ],
+              "description": "Version 1 values. Receivers keep an unknown reason and show it as 'other'."
+            },
+            "position": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "eta_s": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 86400,
+              "description": "Seconds, a multiple of 10; null without enough history (>= 5 admissions in 15 min spanning >= 120 s)."
+            },
+            "since": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+            }
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "state": {
+            "const": "queued"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "queue"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "queue"
+          ]
+        }
+      }
+    }
+  }
+}
