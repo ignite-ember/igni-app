@@ -5,7 +5,9 @@
 //! a growing wait. igni in the VM answering `unreachable` took the session
 //! and tries igni server again on its own clock: the app stops posting and
 //! follows the VM's credential pushes. A refusal (401, 403, 404, 409, or
-//! igni server refusing the session) is never tried again.
+//! igni server refusing the session) is never tried again. A gateway that
+//! queued the wake and still had no room (503 `busy` with `queue`) is
+//! tried again too, waiting at least its `Retry-After`.
 
 use std::time::Duration;
 
@@ -58,7 +60,15 @@ impl std::fmt::Display for SignInFailure {
 
 /// Whether asking again may get another answer.
 pub(crate) fn transient(error: &DiscoveryError) -> bool {
-    matches!(error, DiscoveryError::Network(_) | DiscoveryError::Status(408 | 429 | 500..=599))
+    matches!(error, DiscoveryError::Network(_) | DiscoveryError::Status(408 | 429 | 500..=599) | DiscoveryError::Busy { .. })
+}
+
+/// The least wait a failed try asks for: a queueing gateway's `Retry-After`.
+fn least_wait(error: &DiscoveryError) -> Duration {
+    match error {
+        DiscoveryError::Busy { retry_after } => *retry_after,
+        _ => Duration::ZERO,
+    }
 }
 
 /// Sign in with `attempt`, trying again as the module says. `waiting` is
@@ -76,14 +86,15 @@ pub(crate) fn sign_in_with_retry(
             Ok(SignInAnswer::Unreachable(message)) => break Ok(SignedIn::VmRetrying(message)),
             Ok(SignInAnswer::Refused(message)) => break Err(SignInFailure::Refused(DiscoveryError::SignInRefused(message))),
             Ok(SignInAnswer::Taken) => break Ok(SignedIn::Taken),
-            Err(e) if transient(&e) => e.to_string(),
+            Err(e) if transient(&e) => e,
             Err(e) => break Err(SignInFailure::Refused(e)),
         };
         let Some(wait) = SIGN_IN_WAITS.get(tries as usize - 1).filter(|_| tries < SIGN_IN_TRIES) else {
-            break Err(SignInFailure::GaveUp { tries, last });
+            break Err(SignInFailure::GaveUp { tries, last: last.to_string() });
         };
+        let wait = (*wait).max(least_wait(&last));
         waiting(Some(SignInRetry { attempt: tries + 1, attempts: SIGN_IN_TRIES, retry_in_ms: wait.as_millis() as u64 }));
-        sleep(*wait);
+        sleep(wait);
     };
     if tries > 1 {
         waiting(None);
@@ -197,6 +208,21 @@ mod tests {
         assert_eq!(calls, 2);
         assert_eq!(outcome, Err(SignInFailure::Refused(DiscoveryError::Forbidden("inactive".into()))));
         assert_eq!(told.last(), Some(&None));
+    }
+
+    #[test]
+    fn a_gateway_with_no_room_is_tried_again_after_its_retry_after() {
+        let busy = |s| Err(DiscoveryError::Busy { retry_after: Duration::from_secs(s) });
+        let (outcome, calls, told, slept) = run(vec![busy(20), busy(2), Ok(SignInAnswer::Taken)]);
+        assert_eq!((outcome, calls), (Ok(SignedIn::Taken), 3));
+        assert_eq!(slept, vec![Duration::from_secs(20), Duration::from_secs(3)], "the longer of its own wait and Retry-After");
+        assert_eq!(told[0], Some(SignInRetry { attempt: 2, attempts: 4, retry_in_ms: 20_000 }));
+
+        let (outcome, _, _, _) = run(vec![busy(5), busy(5), busy(5), busy(5)]);
+        assert_eq!(
+            outcome.unwrap_err().to_string(),
+            "Couldn't sign your cloud igni in after 4 tries. Your cloud is waiting for room. Press Sign in to try again."
+        );
     }
 
     #[test]

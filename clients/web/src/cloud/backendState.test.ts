@@ -7,6 +7,8 @@ import {
   chipTitle,
   chipTone,
   noticeText,
+  queueLineText,
+  queueReasonText,
   refusalText,
   switchHiddenText,
   unreachableText,
@@ -61,6 +63,34 @@ describe("BackendSnapshot.parse", () => {
     expect(BackendSnapshot.parse("x")).toBeNull();
   });
 
+  it("reads where a queued wake is in line, and null from an older shell or an odd one", () => {
+    expect(parse({ side: "cloud", state: "waking", queue: { reason: "org_limit", position: 4, eta_s: null } }).queue).toEqual({
+      reason: "org_limit",
+      position: 4,
+      etaS: null,
+    });
+    expect(parse({ side: "cloud", state: "waking", queue: { reason: "memory", position: 1, eta_s: 30, shiny: true } }).queue).toEqual({
+      reason: "memory",
+      position: 1,
+      etaS: 30,
+    });
+    // A reason this app does not know is `other`; odd numbers are absent.
+    expect(parse({ side: "cloud", state: "waking", queue: { reason: "tenant_limit", position: 0, eta_s: -5 } }).queue).toEqual({
+      reason: "other",
+      position: null,
+      etaS: null,
+    });
+    expect(parse({ side: "cloud", state: "waking", queue: { position: "2", eta_s: 1.5 } }).queue).toEqual({
+      reason: "other",
+      position: null,
+      etaS: null,
+    });
+    expect(parse({ side: "cloud", state: "waking" }).queue).toBeNull();
+    expect(parse({ side: "cloud", state: "waking", queue: null }).queue).toBeNull();
+    expect(parse({ side: "cloud", state: "waking", queue: "soon" }).queue).toBeNull();
+    expect(parse({ side: "cloud", state: "waking", queue: [1] }).queue).toBeNull();
+  });
+
   it("knows which states are the waking overlay's", () => {
     expect(parse({ side: "cloud", state: "dialing" }).connecting).toBe(true);
     expect(parse({ side: "cloud", state: "waking" }).connecting).toBe(true);
@@ -88,6 +118,8 @@ describe("what the chip and banners say", () => {
     expect(chipLabel(parse({ side: "cloud", state: "cloud_ready" }))).toBe("Cloud");
     expect(chipLabel(parse({ side: "cloud", state: "waking" }))).toBe("Cloud · waking…");
     expect(chipLabel(parse({ side: "cloud", state: "dialing" }))).toBe("Cloud · waking…");
+    expect(chipLabel(parse({ side: "cloud", state: "waking", queue: { reason: "org_limit", position: 4 } }))).toBe("Cloud · waiting…");
+    expect(chipTone(parse({ side: "cloud", state: "waking", queue: { reason: "org_limit", position: 4 } }))).toBe("warn");
     expect(chipLabel(parse({ side: "cloud", state: "cloud_needs_sign_in" }))).toBe("Cloud · sign in");
     expect(chipLabel(parse({ side: "cloud", state: "needs_desktop_sign_in" }))).toBe("Cloud · sign in");
     expect(chipLabel(parse({ side: "cloud", state: "cloud_unreachable" }))).toBe("Cloud · offline");
@@ -103,6 +135,10 @@ describe("what the chip and banners say", () => {
     expect(u({ reason: "network", retry_in_ms: 3500 })).toBe("Can't reach your cloud igni. Retrying in 4 s…");
     expect(u({ reason: "network" })).toBe("Can't reach your cloud igni. Retrying…");
     expect(u({ reason: "busy" })).toBe("Your cloud is busy. Retrying…");
+    expect(u({ reason: "queue_timeout", detail: "15", retry_in_ms: 1000 })).toBe("Your cloud had no room for 15 minutes. Retrying in 1 s…");
+    expect(u({ reason: "queue_timeout", detail: "1" })).toBe("Your cloud had no room for 1 minute. Retrying…");
+    expect(u({ reason: "queue_timeout" })).toBe("Your cloud had no room for the longest wait allowed. Retrying…");
+    expect(u({ reason: "queue_timeout", detail: "15 min" })).toBe("Your cloud had no room for the longest wait allowed. Retrying…");
     expect(u({ reason: "could_not_start", detail: "the VM did not start" })).toBe("Your cloud igni could not start: the VM did not start");
     expect(u({ reason: "could_not_start" })).toBe("Your cloud igni could not start.");
     expect(u({ reason: "certificate" })).toMatch(/certificate could not be verified/);
@@ -192,6 +228,28 @@ describe("why the switch is hidden", () => {
     expect(switchHiddenText(parse())).toBe("");
     expect(switchHiddenText(hidden({ side: "cloud", state: "cloud_ready", cloud: "unknown" }))).toBe("");
     expect(switchHiddenText(hidden({ mode: "cloud", cloud: "unavailable", cloud_reason: "inactive" }))).toBe("");
+  });
+
+  it("puts why a queued wake waits in the chip's tooltip", () => {
+    const title = (reason: string) => chipTitle(parse({ side: "cloud", state: "waking", queue: { reason, position: 1 } }));
+    expect(title("org_limit")).toBe("Your organisation's limit on workspaces running at once is reached.");
+    expect(title("app_limit")).toBe("A limit your organisation set is reached.");
+    expect(title("profile_limit")).toBe("A limit your organisation set is reached.");
+    expect(title("memory")).toBe("The servers are full right now.");
+    expect(title("tenant_limit")).toBe("Your cloud is waiting for room.");
+    expect(chipTitle(parse({ side: "cloud", state: "waking" }))).toBe("igni is running in your cloud");
+  });
+
+  it("words the overlay's line: the position, and the estimate only when there is one", () => {
+    expect(queueLineText({ reason: "org_limit", position: 4, etaS: null })).toBe("Waiting for room — position 4");
+    expect(queueLineText({ reason: "org_limit", position: 4, etaS: 0 })).toBe("Waiting for room — position 4, less than a minute");
+    expect(queueLineText({ reason: "org_limit", position: 4, etaS: 59 })).toBe("Waiting for room — position 4, less than a minute");
+    expect(queueLineText({ reason: "org_limit", position: 4, etaS: 60 })).toBe("Waiting for room — position 4, about 1 min");
+    expect(queueLineText({ reason: "org_limit", position: 4, etaS: 610 })).toBe("Waiting for room — position 4, about 11 min");
+    expect(queueLineText({ reason: "memory", position: null, etaS: null })).toBe("Waiting for room");
+    for (const reason of ["org_limit", "profile_limit", "app_limit", "memory", "other"] as const) {
+      expect(queueReasonText(reason)).toMatch(/\.$/);
+    }
   });
 
   it("puts the reason in the chip's tooltip", () => {

@@ -50,6 +50,20 @@ export interface SignInRetry {
   retryInMs: number;
 }
 
+/** Why a gateway holds a wake in line (Fleet's queue, contract §C4.2);
+ *  a reason this app does not know reads as `other`. */
+export const QUEUE_REASONS = ["org_limit", "profile_limit", "app_limit", "memory", "other"] as const;
+export type QueueReason = (typeof QUEUE_REASONS)[number];
+
+/** Where the wake is in line while the gateway queues it. */
+export interface QueueState {
+  reason: QueueReason;
+  /** 1-based; null when the gateway did not say. */
+  position: number | null;
+  /** The gateway's estimate in seconds; null without enough history. */
+  etaS: number | null;
+}
+
 export interface LocalActivity {
   runs: number;
   approvals: number;
@@ -83,6 +97,8 @@ export class BackendSnapshot {
     readonly signInRetry: SignInRetry | null = null,
     /** igni in the VM took the session and keeps trying igni server itself. */
     readonly signInWaiting: boolean = false,
+    /** Set while `waking` in the gateway's line; an older shell sends none. */
+    readonly queue: QueueState | null = null,
   ) {}
 
   static parse(raw: unknown): BackendSnapshot | null {
@@ -110,7 +126,22 @@ export class BackendSnapshot {
       p.string("cloud_reason"),
       BackendSnapshot.signInRetryFrom(p.plainObject("sign_in_retry")),
       p.flag("sign_in_waiting"),
+      BackendSnapshot.queueFrom(p.plainObject("queue")),
     );
+  }
+
+  private static queueFrom(raw: Record<string, unknown> | undefined): QueueState | null {
+    if (!raw) return null;
+    const p = new WirePayload(raw);
+    const whole = (key: string, least: number) => {
+      const n = p.optionalNumber(key);
+      return n !== undefined && Number.isInteger(n) && n >= least ? n : null;
+    };
+    return {
+      reason: p.oneOf<QueueReason>("reason", QUEUE_REASONS, "other"),
+      position: whole("position", 1),
+      etaS: whole("eta_s", 0),
+    };
   }
 
   private static signInRetryFrom(raw: Record<string, unknown> | undefined): SignInRetry | null {

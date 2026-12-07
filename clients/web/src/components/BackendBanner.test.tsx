@@ -185,4 +185,49 @@ describe("WakingOverlay", () => {
     act(() => vi.advanceTimersByTime(5000));
     expect(screen.queryByText("Waking your cloud igni…")).toBeNull();
   });
+
+  it("shows at once while the gateway holds the wake in line, with where and why", () => {
+    vi.useFakeTimers();
+    const queued = (queue: Record<string, unknown>) => snap({ side: "cloud", state: "waking", queue });
+    const { rerender } = render(<WakingOverlay backend={queued({ reason: "org_limit", position: 4, eta_s: null })} />);
+    // No 800 ms wait: the person is told at once.
+    expect(screen.getByText("Waiting for room — position 4")).toBeTruthy();
+    expect(screen.getByText("Your organisation's limit on workspaces running at once is reached.")).toBeTruthy();
+    expect(screen.queryByText("Waking your cloud igni…")).toBeNull();
+    expect(screen.getByRole("status").getAttribute("data-queued")).toBe("true");
+
+    rerender(<WakingOverlay backend={queued({ reason: "app_limit", position: 2, eta_s: 120 })} />);
+    expect(screen.getByText("Waiting for room — position 2, about 2 min")).toBeTruthy();
+    expect(screen.getByText("A limit your organisation set is reached.")).toBeTruthy();
+
+    rerender(<WakingOverlay backend={queued({ reason: "profile_limit", position: 2, eta_s: 61 })} />);
+    expect(screen.getByText("Waiting for room — position 2, about 2 min")).toBeTruthy();
+    expect(screen.getByText("A limit your organisation set is reached.")).toBeTruthy();
+
+    rerender(<WakingOverlay backend={queued({ reason: "memory", position: 1, eta_s: 30 })} />);
+    expect(screen.getByText("Waiting for room — position 1, less than a minute")).toBeTruthy();
+    expect(screen.getByText("The servers are full right now.")).toBeTruthy();
+
+    rerender(<WakingOverlay backend={queued({ reason: "tenant_limit", position: 3, eta_s: null })} />);
+    expect(screen.getByText("Waiting for room — position 3")).toBeTruthy();
+    expect(screen.getByText("Your cloud is waiting for room.")).toBeTruthy();
+
+    // Welcomed: gone.
+    rerender(<WakingOverlay backend={snap({ side: "cloud", state: "cloud_ready" })} />);
+    expect(screen.queryByRole("status")).toBeNull();
+    // Never on this computer.
+    rerender(<WakingOverlay backend={snap({ side: "local", state: "waking", queue: { reason: "org_limit", position: 1 } })} />);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("goes back to the plain wake when the line ends without a welcome yet", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<WakingOverlay backend={snap({ side: "cloud", state: "waking", queue: { reason: "memory", position: 1 } })} />);
+    expect(screen.getByText("Waiting for room — position 1")).toBeTruthy();
+    act(() => vi.advanceTimersByTime(WAKING_DELAY_MS));
+    rerender(<WakingOverlay backend={snap({ side: "cloud", state: "waking" })} />);
+    expect(screen.getByText("Waking your cloud igni…")).toBeTruthy();
+    expect(screen.queryByText(/Waiting for room/)).toBeNull();
+  });
 });
+

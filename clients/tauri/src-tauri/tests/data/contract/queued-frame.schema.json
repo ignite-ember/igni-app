@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://igni.sh/contracts/fleet-queue/queued-frame.schema.json",
+  "title": "QueuedFrame",
+  "description": "Text frame the gateway sends a client that offered the igni.queue.v1 subprotocol, before welcome or during a reconnect. Contract section C4.2.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "v",
+    "reason",
+    "blocked_by",
+    "position",
+    "limit",
+    "running",
+    "priority",
+    "since",
+    "eta_s",
+    "max_wait_s",
+    "detail"
+  ],
+  "properties": {
+    "type": {
+      "const": "queued"
+    },
+    "v": {
+      "const": 1
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "org_limit",
+        "profile_limit",
+        "app_limit",
+        "memory"
+      ],
+      "description": "Version 1 values. Receivers keep an unknown reason and show it as 'other'."
+    },
+    "blocked_by": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "org_limit",
+          "profile_limit",
+          "app_limit"
+        ]
+      },
+      "uniqueItems": true,
+      "maxItems": 3,
+      "description": "Every blocking scope, broadest first (org, profile, app). Empty for memory."
+    },
+    "position": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "limit": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 100000,
+      "description": "The blocking scope's effective limit; null for memory."
+    },
+    "running": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "The blocking scope's count now; null for memory."
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9
+    },
+    "since": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "eta_s": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 86400,
+      "description": "Seconds, a multiple of 10; null without enough history (>= 5 admissions in 15 min spanning >= 120 s)."
+    },
+    "max_wait_s": {
+      "type": "integer",
+      "minimum": 60,
+      "maximum": 3600
+    },
+    "detail": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 300,
+      "description": "memory only: a plain sentence. Never node ids or host figures."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "reason": {
+            "const": "memory"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "blocked_by": {
+            "maxItems": 0
+          },
+          "limit": {
+            "type": "null"
+          },
+          "running": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "limit": {
+            "type": "integer"
+          },
+          "running": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "null"
+          },
+          "blocked_by": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
+}

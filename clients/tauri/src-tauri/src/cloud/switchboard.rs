@@ -19,7 +19,7 @@ use super::relay::close::{Upstream, CLOSE_GOING_AWAY, CLOSE_RESTART, GROUP_LOCAL
 use super::relay::dial::DialError;
 use super::relay::RelayEvent;
 use super::sign_in::SignInRetry;
-use super::state::{BackendState, CredentialPush, Event, LocalActivity, Side, Unreachable};
+use super::state::{BackendState, CredentialPush, Event, LocalActivity, QueueInfo, Side, Unreachable};
 
 /// How long a move to the cloud the organisation asked for waits for a
 /// local run to end before it goes anyway (§6.6).
@@ -99,13 +99,32 @@ pub(crate) struct WindowActivity {
     pub approvals: u32,
 }
 
+/// Where a queued wake is in line, as every window is told it (§C5A).
+/// The state stays `waking`, so an older webview reads a plain wake.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub(crate) struct QueueSnapshot {
+    /// `org_limit`, `profile_limit`, `app_limit`, `memory` or `other`.
+    pub reason: &'static str,
+    pub position: Option<u32>,
+    pub eta_s: Option<u32>,
+}
+
+impl From<&QueueInfo> for QueueSnapshot {
+    fn from(queue: &QueueInfo) -> Self {
+        QueueSnapshot { reason: queue.reason, position: queue.position, eta_s: queue.eta_s }
+    }
+}
+
 /// What every window is sent (`igni-backend-state`, `backend_state()`).
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub(crate) struct BackendSnapshot {
     pub side: Side,
     pub state: &'static str,
     pub reason: Option<String>,
+    /// The cause's own text; for `queue_timeout`, the minutes waited.
     pub detail: Option<String>,
+    /// Set while `waking` in the gateway's line; `null` otherwise.
+    pub queue: Option<QueueSnapshot>,
     pub credential_warning: bool,
     pub mode: GroupMode,
     pub cloud: &'static str,
@@ -239,7 +258,7 @@ impl Switchboard {
             CloudAvailability::Unavailable(reason) => ("unavailable", Some(reason.clone())),
         };
         let detail = match &self.state {
-            BackendState::CloudUnreachable(why) => why.detail().map(str::to_string),
+            BackendState::CloudUnreachable(why) => why.detail(),
             _ => None,
         };
         BackendSnapshot {
@@ -247,6 +266,7 @@ impl Switchboard {
             state: self.state.token(),
             reason: self.state.reason(),
             detail,
+            queue: self.state.queue().map(QueueSnapshot::from),
             credential_warning: matches!(self.state, BackendState::CloudReady { credential_unreachable: true }),
             mode: self.policy.mode,
             cloud,
@@ -340,6 +360,7 @@ impl Switchboard {
         match event {
             RelayEvent::Upgraded => self.step(Event::Upgraded),
             RelayEvent::Welcome => self.step(Event::Welcome),
+            RelayEvent::Queued(queue) => self.step(Event::Queued(queue)),
             RelayEvent::Credential(CredentialPush::NeedsReissue) => {
                 super::log::line("cloud", "the VM reports needs_reissue, which a person's desktop cannot act on");
                 Vec::new()
@@ -348,6 +369,7 @@ impl Switchboard {
             RelayEvent::DialFailed { error: DialError::Unauthorized, .. } => self.desktop_signed_out(),
             RelayEvent::DialFailed { error: DialError::Refused(reason), .. } => self.refused(&reason),
             RelayEvent::DialFailed { error: DialError::Unreachable(why), .. } => self.unreachable(why, now),
+            RelayEvent::DialFailed { error: DialError::Busy { .. }, .. } => self.unreachable(Unreachable::Busy, now),
             RelayEvent::Closed(Upstream::Unreachable(why)) => self.unreachable(why, now),
             RelayEvent::Closed(Upstream::Refused(reason)) => self.refused(&reason),
             RelayEvent::Closed(Upstream::Ended) => Vec::new(),
@@ -553,7 +575,7 @@ impl Switchboard {
             }
             if let Some(since) = self.restarting_since.filter(|_| was_ready || self.state.connecting()) {
                 if now.duration_since(since) < RESTART_GRACE {
-                    self.state = BackendState::Waking;
+                    self.state = BackendState::Waking { queue: None };
                     return Vec::new();
                 }
             }

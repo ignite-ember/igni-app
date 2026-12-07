@@ -1,0 +1,17 @@
+{
+  "producer": "app:app_7",
+  "org": "org_a",
+  "group": null,
+  "expires_at": 1765100000,
+  "vm": {
+    "state": "queued",
+    "signed_in": false,
+    "last_killed": null,
+    "queue": {
+      "reason": "org_limit",
+      "position": 4,
+      "eta_s": null,
+      "since": "2026-12-07T09:58:00Z"
+    }
+  }
+}

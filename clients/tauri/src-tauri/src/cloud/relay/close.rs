@@ -21,6 +21,10 @@ pub(crate) const GROUP_LOCAL_ONLY: &str = "group_local_only";
 /// The 1008 the gateway sends when the token the socket was opened with
 /// expires: the relay re-dials with the current one.
 pub(crate) const TOKEN_EXPIRED: &str = "token_expired";
+/// The 1013 a queue-capable client gets when its wake waited the
+/// organisation's longest wait for room (contract §C4.3):
+/// `queue_timeout: waited {m} minutes for room; try again later`.
+pub(crate) const QUEUE_TIMEOUT: &str = "queue_timeout";
 
 /// What the shell learns from an upstream close.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,16 +48,37 @@ pub(crate) fn reason_token(reason: &str) -> String {
     }
 }
 
+/// The minutes in a `queue_timeout` reason (`… waited 15 minutes …`).
+fn minutes_waited(reason: &str) -> Option<u32> {
+    let after = reason.split("waited ").nth(1)?;
+    let digits: String = after.chars().take_while(char::is_ascii_digit).collect();
+    digits.parse().ok()
+}
+
 /// Read an upstream close `code` with `reason`, and the code the window's
 /// socket is closed with.
 pub(crate) fn upstream_closed(code: u16, reason: &str) -> (Upstream, u16) {
     match code {
+        1013 if reason_token(reason) == QUEUE_TIMEOUT => {
+            (Upstream::Unreachable(Unreachable::QueueTimedOut { minutes: minutes_waited(reason) }), CLOSE_RESTART)
+        }
         1013 => (Upstream::Unreachable(Unreachable::Busy), CLOSE_RESTART),
         1011 => (Upstream::Unreachable(Unreachable::CouldNotStart(reason.trim().to_string())), CLOSE_RESTART),
         1008 if reason_token(reason) == TOKEN_EXPIRED => (Upstream::Ended, CLOSE_RESTART),
         1008 => (Upstream::Refused(reason_token(reason)), CLOSE_GOING_AWAY),
         1000 | 1001 => (Upstream::Ended, CLOSE_RESTART),
         _ => (Upstream::Unreachable(Unreachable::Network(format!("closed {code}"))), CLOSE_RESTART),
+    }
+}
+
+/// A `queue_timeout` whose reason named no minutes takes them from the
+/// organisation's longest wait, as the last `queued` frame gave it.
+pub(crate) fn with_max_wait(meaning: Upstream, max_wait_s: Option<u32>) -> Upstream {
+    match meaning {
+        Upstream::Unreachable(Unreachable::QueueTimedOut { minutes: None }) => {
+            Upstream::Unreachable(Unreachable::QueueTimedOut { minutes: max_wait_s.map(|s| s.div_ceil(60)) })
+        }
+        other => other,
     }
 }
 
@@ -86,6 +111,33 @@ mod tests {
         for code in [1000, 1001, 1006, 1008, 1011, 1013, 4000] {
             assert_ne!(upstream_closed(code, "x").1, 1008, "{code}");
         }
+    }
+
+    #[test]
+    fn a_queue_timeout_is_told_apart_from_a_plain_busy() {
+        assert_eq!(
+            upstream_closed(1013, "queue_timeout: waited 15 minutes for room; try again later"),
+            (Upstream::Unreachable(Unreachable::QueueTimedOut { minutes: Some(15) }), 1012)
+        );
+        assert_eq!(
+            upstream_closed(1013, "queue_timeout: waited 1 minutes for room; try again later"),
+            (Upstream::Unreachable(Unreachable::QueueTimedOut { minutes: Some(1) }), 1012)
+        );
+        assert_eq!(upstream_closed(1013, "queue_timeout"), (Upstream::Unreachable(Unreachable::QueueTimedOut { minutes: None }), 1012));
+        // An old gateway's, and a new one's over its socket cap: unchanged.
+        assert_eq!(upstream_closed(1013, "busy, retry"), (Upstream::Unreachable(Unreachable::Busy), 1012));
+        assert_eq!(upstream_closed(1013, "waited 15 minutes"), (Upstream::Unreachable(Unreachable::Busy), 1012));
+    }
+
+    #[test]
+    fn a_queue_timeout_without_minutes_takes_the_longest_wait() {
+        let bare = || Upstream::Unreachable(Unreachable::QueueTimedOut { minutes: None });
+        assert_eq!(with_max_wait(bare(), Some(900)), Upstream::Unreachable(Unreachable::QueueTimedOut { minutes: Some(15) }));
+        assert_eq!(with_max_wait(bare(), Some(90)), Upstream::Unreachable(Unreachable::QueueTimedOut { minutes: Some(2) }));
+        assert_eq!(with_max_wait(bare(), None), bare());
+        let said = Upstream::Unreachable(Unreachable::QueueTimedOut { minutes: Some(5) });
+        assert_eq!(with_max_wait(said.clone(), Some(900)), said, "the gateway's own minutes win");
+        assert_eq!(with_max_wait(Upstream::Ended, Some(900)), Upstream::Ended);
     }
 
     #[test]

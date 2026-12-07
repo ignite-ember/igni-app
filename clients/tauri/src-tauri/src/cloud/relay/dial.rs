@@ -1,6 +1,18 @@
 //! Dialling the gateway: TCP (through the environment's proxy when one
 //! applies), TLS with the platform's roots, then the WebSocket upgrade to
-//! `/v1/connect` with `Authorization: Bearer <session>` and `igni.v1`.
+//! `/v1/connect` with `Authorization: Bearer <session>`, offering
+//! `igni.v1, igni.queue.v1`.
+//!
+//! - **The queue (contract §C4).** Offering `igni.queue.v1` asks a gateway
+//!   that queues wakes (Fleet 0.1.17) to hold the socket while the wake
+//!   waits for room, up to the organisation's longest wait (15 minutes by
+//!   default), and to say where it is in line with `queued` frames
+//!   ([`super::frames`]) instead of closing 1013 after 20 s. The gateway
+//!   still selects `igni.v1`; an older one ignores the extra protocol.
+//! - **A 503 `busy` that queued.** A 503 whose body carries the `queue`
+//!   object only a queueing gateway sends is [`DialError::Busy`], and its
+//!   `Retry-After` is the least the relay waits before the next dial. Any
+//!   other 503 reads as unreachable, as it always has.
 //!
 //! The bearer goes in the header, not the `igni.bearer.<t>` subprotocol a
 //! browser would have to use, because Rust can set headers. No `Origin`
@@ -26,6 +38,14 @@ use crate::cloud::trace::TraceContext;
 
 use super::door::SUBPROTOCOL;
 
+/// The subprotocol that makes this connection queue-capable (§C4.1).
+pub(crate) const QUEUE_SUBPROTOCOL: &str = "igni.queue.v1";
+/// The longest `Retry-After` the relay honours: the contract's gateway
+/// sends at most 60 s, and a broken header must not stall the app.
+pub(crate) const RETRY_AFTER_MAX: Duration = Duration::from_secs(60);
+/// The wait a queueing gateway means when it sends no `Retry-After`.
+pub(crate) const RETRY_AFTER_DEFAULT: Duration = Duration::from_secs(5);
+
 /// How long the TCP connect (and a proxy's CONNECT) may take.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long TLS and the upgrade may take. The gateway answers the upgrade
@@ -47,10 +67,37 @@ pub(crate) enum DialError {
     Unreachable(Unreachable),
     /// Refused at the upgrade with a reason (403).
     Refused(String),
+    /// 503 `busy` from a gateway that had queued the wake (§C4.4): no room
+    /// yet; the next dial waits at least `retry_after`.
+    Busy { retry_after: Duration },
+}
+
+/// The `Retry-After` of an answer in seconds, at most [`RETRY_AFTER_MAX`];
+/// [`RETRY_AFTER_DEFAULT`] when absent or not a number of seconds.
+pub(crate) fn retry_after(header: Option<&str>) -> Duration {
+    header
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .map(|s| Duration::from_secs(s).min(RETRY_AFTER_MAX))
+        .unwrap_or(RETRY_AFTER_DEFAULT)
+}
+
+/// Whether a 503 body is the gateway's `busy` for a wake that queued: the
+/// `queue` object is what only a queueing gateway sends (§C4.4), so an
+/// older gateway's 503 keeps today's meaning.
+pub(crate) fn busy_that_queued(body: &str) -> bool {
+    let Ok(parsed) = serde_json::from_str::<serde_json::Value>(body) else {
+        return false;
+    };
+    parsed.get("error").and_then(serde_json::Value::as_str) == Some("busy") && parsed.get("queue").is_some_and(serde_json::Value::is_object)
 }
 
 fn network(why: impl std::fmt::Display) -> DialError {
     DialError::Unreachable(Unreachable::Network(why.to_string()))
+}
+
+/// What the relay offers upstream: igni's protocol, then the queue's.
+fn offered_protocols() -> String {
+    format!("{SUBPROTOCOL}, {QUEUE_SUBPROTOCOL}")
 }
 
 /// Open the gateway's WebSocket for `session`, in `trace` when there is one.
@@ -71,7 +118,7 @@ pub(crate) async fn dial(
     let mut request = gateway.connect_url(false).into_client_request().map_err(network)?;
     let headers = request.headers_mut();
     headers.insert("authorization", HeaderValue::from_str(&session.token.bearer()).map_err(|_| DialError::Unauthorized)?);
-    headers.insert("sec-websocket-protocol", HeaderValue::from_static(SUBPROTOCOL));
+    headers.insert("sec-websocket-protocol", HeaderValue::from_str(&offered_protocols()).map_err(network)?);
     for (name, value) in trace.map(TraceContext::headers).unwrap_or_default() {
         if let Ok(value) = HeaderValue::from_str(value) {
             headers.insert(name, value);
@@ -99,6 +146,9 @@ pub(crate) fn classify(error: WsError) -> DialError {
                 // `not_a_person` (§15.2) cannot happen for a desktop session;
                 // if it does, it is a refusal like any other.
                 403 => DialError::Refused(refusal_reason(&body)),
+                503 if busy_that_queued(&body) => DialError::Busy {
+                    retry_after: retry_after(response.headers().get("retry-after").and_then(|v| v.to_str().ok())),
+                },
                 503 => network("the gateway is unavailable (503)"),
                 other => network(format!("the gateway answered {other}")),
             }
@@ -182,12 +232,47 @@ pub(crate) fn tls_error(error: std::io::Error) -> DialError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tokio_tungstenite::tungstenite::http::Response;
+    use tokio_tungstenite::tungstenite::http::{HeaderValue, Response};
 
     fn http_error(status: u16, body: &str) -> WsError {
+        http_error_with(status, body, None)
+    }
+
+    fn http_error_with(status: u16, body: &str, retry_after: Option<&str>) -> WsError {
         let mut response = Response::new(Some(body.as_bytes().to_vec()));
         *response.status_mut() = tokio_tungstenite::tungstenite::http::StatusCode::from_u16(status).unwrap();
+        if let Some(value) = retry_after {
+            response.headers_mut().insert("retry-after", HeaderValue::from_str(value).unwrap());
+        }
         WsError::Http(Box::new(response))
+    }
+
+    fn fixture(name: &str) -> String {
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/contract").join(name);
+        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+    }
+
+    #[test]
+    fn a_503_busy_that_queued_is_busy_with_its_retry_after() {
+        let queued = fixture("busy-503.example.json");
+        assert_eq!(classify(http_error_with(503, &queued, Some("20"))), DialError::Busy { retry_after: Duration::from_secs(20) });
+        assert_eq!(classify(http_error_with(503, &queued, None)), DialError::Busy { retry_after: Duration::from_secs(5) });
+        assert_eq!(classify(http_error_with(503, &queued, Some("Wed, 21 Oct 2026 07:28:00 GMT"))), DialError::Busy { retry_after: Duration::from_secs(5) });
+        assert_eq!(classify(http_error_with(503, &queued, Some("3600"))), DialError::Busy { retry_after: Duration::from_secs(60) });
+        // A receiver keeps what it does not know: an extra field and an
+        // unknown reason are still the queue's 503.
+        let extra = queued.replacen("\"org_limit\"", "\"tenant_limit\"", 1).replacen('{', "{\"shiny\": 1, ", 1);
+        assert_eq!(classify(http_error_with(503, &extra, Some("7"))), DialError::Busy { retry_after: Duration::from_secs(7) });
+
+        // A 503 that did not queue keeps today's meaning.
+        let unqueued = fixture("busy-503.unqueued.example.json");
+        for body in [unqueued.as_str(), "", "<html>503</html>", r#"{"error":"busy","queue":null}"#, r#"{"error":"overloaded","queue":{}}"#] {
+            assert_eq!(
+                classify(http_error_with(503, body, Some("20"))),
+                DialError::Unreachable(Unreachable::Network("the gateway is unavailable (503)".into())),
+                "{body}"
+            );
+        }
     }
 
     #[test]

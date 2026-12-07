@@ -11956,6 +11956,23 @@ button.activity-file-chip:focus-visible {
   }
 }
 
+/* Waiting in the gateway's line: where, then why, under it. The two
+   lines can be long, so the card never spills past a narrow chat. */
+.waking-overlay-card:has(.waking-overlay-text) {
+  max-width: calc(100% - 2 * var(--space-6));
+}
+
+.waking-overlay-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.waking-overlay-why {
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
 /* ── Files: a read-only view of the project tree ──────────────────────
    A full-bleed two-pane view (code + navigator) in the side dock, not
    a page; it manages its own scroll inside each pane. */

@@ -4,7 +4,7 @@
  */
 
 import { countOf } from "../lib/plural";
-import type { BackendNotice, BackendSnapshot, SignInRetry } from "./backendState";
+import type { BackendNotice, BackendSnapshot, QueueReason, QueueState, SignInRetry } from "./backendState";
 
 /** The chip in the status line: the active side, and the cloud's state. */
 export function chipLabel(s: BackendSnapshot): string {
@@ -12,7 +12,7 @@ export function chipLabel(s: BackendSnapshot): string {
   switch (s.state) {
     case "dialing":
     case "waking":
-      return "Cloud · waking…";
+      return s.queue ? "Cloud · waiting…" : "Cloud · waking…";
     case "cloud_needs_sign_in":
     case "needs_desktop_sign_in":
       return "Cloud · sign in";
@@ -42,6 +42,7 @@ export function chipTitle(s: BackendSnapshot): string {
   if (s.credentialWarning) {
     return "Your cloud igni can't reach igni server right now. Runs that need it will fail until it can.";
   }
+  if (s.connecting && s.queue) return queueReasonText(s.queue.reason);
   if (s.mode === "cloud") return "Your organisation runs igni for you in the cloud";
   return "igni is running in your cloud";
 }
@@ -107,6 +108,29 @@ export function refusalText(reason: string): string {
   }
 }
 
+/** Why the wake waits for room, in one sentence (plan §C5A). */
+export function queueReasonText(reason: QueueReason): string {
+  switch (reason) {
+    case "org_limit":
+      return "Your organisation's limit on workspaces running at once is reached.";
+    case "app_limit":
+    case "profile_limit":
+      return "A limit your organisation set is reached.";
+    case "memory":
+      return "The servers are full right now.";
+    default:
+      return "Your cloud is waiting for room.";
+  }
+}
+
+/** The overlay's first line: where the wake is in line, and the
+ *  gateway's estimate only when it has one. */
+export function queueLineText(q: QueueState): string {
+  const where = q.position !== null ? `Waiting for room — position ${q.position}` : "Waiting for room";
+  if (q.etaS === null) return where;
+  return q.etaS < 60 ? `${where}, less than a minute` : `${where}, about ${Math.ceil(q.etaS / 60)} min`;
+}
+
 /** The unreachable banner's sentence, by cause. */
 export function unreachableText(s: BackendSnapshot): string {
   const retry = s.retryInMs !== null && s.retryInMs > 0 ? ` Retrying in ${Math.ceil(s.retryInMs / 1000)} s…` : " Retrying…";
@@ -117,6 +141,12 @@ export function unreachableText(s: BackendSnapshot): string {
   switch (s.reason) {
     case "busy":
       return `Your cloud is busy.${retry}`;
+    case "queue_timeout": {
+      const minutes = /^\d+$/.test(s.detail) ? Number(s.detail) : null;
+      return minutes !== null
+        ? `Your cloud had no room for ${countOf(minutes, "minute")}.${retry}`
+        : `Your cloud had no room for the longest wait allowed.${retry}`;
+    }
     case "could_not_start":
       return s.detail ? `Your cloud igni could not start: ${s.detail}` : "Your cloud igni could not start.";
     case "certificate":

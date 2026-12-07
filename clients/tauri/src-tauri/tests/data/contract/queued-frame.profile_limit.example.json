@@ -1,0 +1,17 @@
+{
+  "type": "queued",
+  "v": 1,
+  "reason": "profile_limit",
+  "blocked_by": [
+    "profile_limit",
+    "app_limit"
+  ],
+  "position": 2,
+  "limit": 1,
+  "running": 1,
+  "priority": 5,
+  "since": "2026-12-07T09:59:10Z",
+  "eta_s": null,
+  "max_wait_s": 300,
+  "detail": null
+}

@@ -3,11 +3,15 @@
 //!
 //! ```text
 //! Local ──switch(cloud)──▶ Dialing ──upgraded──▶ Waking ──welcome──▶ CloudReady
-//!   ▲                        │ 401 ─▶ NeedsDesktopSignIn                 │ ▲ vm_credential
-//!   │                        │ net / 503 / 1013 / TLS                    ▼ │ needs_sign_in / ready
+//!   ▲                        │ 401 ─▶ NeedsDesktopSignIn   │ ▲ queued  │ ▲ vm_credential
+//!   │                        │ net / 503 / 1013 / TLS      └─┘         ▼ │ needs_sign_in / ready
 //!   │                        └──▶ CloudUnreachable(backoff) ◀──── CloudNeedsSignIn
 //!   └── switch(local) / mode → local / 1008 refusal (when local is allowed)
 //! ```
+//!
+//! A gateway that queues the wake (`igni.queue.v1`, Fleet 0.1.17) sends
+//! `queued` frames before igni's `welcome`: the state stays `Waking`,
+//! carrying where the wake is in line ([`QueueInfo`]), until `welcome`.
 //!
 //! [`BackendState::next`] is the whole table; the switchboard decides the
 //! side effects around it.
@@ -30,6 +34,9 @@ pub(crate) enum Unreachable {
     Network(String),
     /// 1013: the gateway is busy.
     Busy,
+    /// 1013 `queue_timeout:`: the wake waited the organisation's longest
+    /// wait for room; the minutes it waited, when the gateway said.
+    QueueTimedOut { minutes: Option<u32> },
     /// 1011: the VM could not start (or did not answer in time).
     CouldNotStart(String),
     /// The gateway's certificate did not verify. Never bypassed in a
@@ -45,19 +52,52 @@ impl Unreachable {
         match self {
             Unreachable::Network(_) => "network",
             Unreachable::Busy => "busy",
+            Unreachable::QueueTimedOut { .. } => "queue_timeout",
             Unreachable::CouldNotStart(_) => "could_not_start",
             Unreachable::Certificate(_) => "certificate",
             Unreachable::Gateway(_) => "gateway",
         }
     }
 
-    pub fn detail(&self) -> Option<&str> {
+    /// The banner's detail: the cause's own text, or for a queue timeout
+    /// the minutes waited (`"15"`).
+    pub fn detail(&self) -> Option<String> {
         match self {
             Unreachable::Network(d) | Unreachable::CouldNotStart(d) | Unreachable::Certificate(d) | Unreachable::Gateway(d) => {
-                Some(d.as_str()).filter(|d| !d.is_empty())
+                Some(d.clone()).filter(|d| !d.is_empty())
             }
+            Unreachable::QueueTimedOut { minutes } => minutes.map(|m| m.to_string()),
             Unreachable::Busy => None,
         }
+    }
+}
+
+/// The reasons a gateway queues a wake for (contract §C4.2); any other
+/// reads as [`QueueInfo::OTHER`].
+pub(crate) const QUEUE_REASONS: [&str; 4] = ["org_limit", "profile_limit", "app_limit", "memory"];
+
+/// Where a queued wake is in line, as the gateway's `queued` frame says.
+/// Only what the person is shown: never a node or a host figure.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct QueueInfo {
+    /// One of [`QUEUE_REASONS`], or [`QueueInfo::OTHER`].
+    pub reason: &'static str,
+    /// 1-based; absent when the frame did not say.
+    pub position: Option<u32>,
+    /// The gateway's estimate in seconds; absent without enough history.
+    pub eta_s: Option<u32>,
+    /// The blocking scope's limit; absent for `memory`.
+    pub limit: Option<u32>,
+    /// The organisation's longest wait, in seconds.
+    pub max_wait_s: Option<u32>,
+}
+
+impl QueueInfo {
+    pub const OTHER: &'static str = "other";
+
+    /// A reason as the person is told it: a known one, or `other`.
+    pub fn reason_of(reason: &str) -> &'static str {
+        QUEUE_REASONS.iter().find(|r| **r == reason).copied().unwrap_or(Self::OTHER)
     }
 }
 
@@ -89,7 +129,9 @@ impl CredentialPush {
 pub(crate) enum BackendState {
     Local,
     Dialing,
-    Waking,
+    /// Upgraded, no `welcome` yet; `queue` while the gateway holds the
+    /// wake in line.
+    Waking { queue: Option<QueueInfo> },
     CloudReady { credential_unreachable: bool },
     CloudNeedsSignIn,
     NeedsDesktopSignIn,
@@ -106,6 +148,8 @@ pub(crate) enum Event {
     Upgraded,
     /// igni's `welcome` reached a window (the first, or a resync's).
     Welcome,
+    /// The gateway's `queued` frame: the wake waits for room.
+    Queued(QueueInfo),
     Credential(CredentialPush),
     /// The dial was answered 401.
     Unauthorized,
@@ -132,19 +176,26 @@ impl BackendState {
             // Nothing from a cloud socket moves the local side.
             (S::Local, _) => S::Local,
 
-            (S::Dialing | S::CloudUnreachable(_), E::Upgraded) => S::Waking,
+            (S::Dialing | S::CloudUnreachable(_), E::Upgraded) => S::Waking { queue: None },
             (_, E::Upgraded) => self.clone(),
 
-            (S::Dialing | S::Waking | S::CloudUnreachable(_), E::Welcome) => S::CloudReady { credential_unreachable: false },
+            (S::Dialing | S::Waking { .. } | S::CloudUnreachable(_), E::Welcome) => S::CloudReady { credential_unreachable: false },
             (_, E::Welcome) => self.clone(),
 
-            (S::Dialing | S::Waking | S::CloudReady { .. }, E::Credential(CredentialPush::NeedsSignIn)) => S::CloudNeedsSignIn,
-            (S::Dialing | S::Waking | S::CloudReady { .. } | S::CloudNeedsSignIn, E::Credential(CredentialPush::Ready)) => {
+            // Queued before the first welcome, or again while igni's side
+            // restarts behind the same socket.
+            (S::Dialing | S::Waking { .. } | S::CloudUnreachable(_) | S::CloudReady { .. } | S::CloudNeedsSignIn, E::Queued(queue)) => {
+                S::Waking { queue: Some(*queue) }
+            }
+            (_, E::Queued(_)) => self.clone(),
+
+            (S::Dialing | S::Waking { .. } | S::CloudReady { .. }, E::Credential(CredentialPush::NeedsSignIn)) => S::CloudNeedsSignIn,
+            (S::Dialing | S::Waking { .. } | S::CloudReady { .. } | S::CloudNeedsSignIn, E::Credential(CredentialPush::Ready)) => {
                 S::CloudReady { credential_unreachable: false }
             }
             // A VM without a credential retrying a sign-in still needs one.
             (S::CloudNeedsSignIn, E::Credential(CredentialPush::Unreachable)) => S::CloudNeedsSignIn,
-            (S::Dialing | S::Waking | S::CloudReady { .. }, E::Credential(CredentialPush::Unreachable)) => {
+            (S::Dialing | S::Waking { .. } | S::CloudReady { .. }, E::Credential(CredentialPush::Unreachable)) => {
                 S::CloudReady { credential_unreachable: true }
             }
             (_, E::Credential(_)) => self.clone(),
@@ -165,7 +216,15 @@ impl BackendState {
 
     /// Whether the cloud is being dialled or woken.
     pub fn connecting(&self) -> bool {
-        matches!(self, BackendState::Dialing | BackendState::Waking)
+        matches!(self, BackendState::Dialing | BackendState::Waking { .. })
+    }
+
+    /// Where the wake is in line, while the gateway queues it.
+    pub fn queue(&self) -> Option<&QueueInfo> {
+        match self {
+            BackendState::Waking { queue } => queue.as_ref(),
+            _ => None,
+        }
     }
 
     /// The token the webview keys on.
@@ -173,7 +232,7 @@ impl BackendState {
         match self {
             BackendState::Local => "local",
             BackendState::Dialing => "dialing",
-            BackendState::Waking => "waking",
+            BackendState::Waking { .. } => "waking",
             BackendState::CloudReady { .. } => "cloud_ready",
             BackendState::CloudNeedsSignIn => "cloud_needs_sign_in",
             BackendState::NeedsDesktopSignIn => "needs_desktop_sign_in",
@@ -210,6 +269,68 @@ mod tests {
         Unreachable::Network("connection refused".into())
     }
 
+    fn waking() -> S {
+        S::Waking { queue: None }
+    }
+
+    fn queued(reason: &'static str, position: u32) -> QueueInfo {
+        QueueInfo { reason, position: Some(position), eta_s: None, limit: Some(10), max_wait_s: Some(900) }
+    }
+
+    /// A `queued` frame keeps the state `Waking` with the line in it, a
+    /// later frame replaces it, `welcome` clears it, and a state that is
+    /// not on the cloud's way in ignores it.
+    #[test]
+    fn queued_frames_hold_the_wake_in_line_until_welcome() {
+        let ready = S::CloudReady { credential_unreachable: false };
+        let in_line = |q: QueueInfo| S::Waking { queue: Some(q) };
+        let cases: Vec<(S, E, S)> = vec![
+            (waking(), E::Queued(queued("org_limit", 4)), in_line(queued("org_limit", 4))),
+            (S::Dialing, E::Queued(queued("memory", 1)), in_line(queued("memory", 1))),
+            (in_line(queued("org_limit", 4)), E::Queued(queued("org_limit", 3)), in_line(queued("org_limit", 3))),
+            (in_line(queued("app_limit", 2)), E::Queued(queued("memory", 1)), in_line(queued("memory", 1))),
+            (S::CloudUnreachable(net()), E::Queued(queued("org_limit", 2)), in_line(queued("org_limit", 2))),
+            // igni's side ended behind the same socket and the wake queues again.
+            (ready.clone(), E::Queued(queued("org_limit", 1)), in_line(queued("org_limit", 1))),
+            (S::CloudNeedsSignIn, E::Queued(queued("org_limit", 1)), in_line(queued("org_limit", 1))),
+            (in_line(queued("org_limit", 1)), E::Welcome, ready.clone()),
+            (in_line(queued("org_limit", 1)), E::Upgraded, in_line(queued("org_limit", 1))),
+            (
+                in_line(queued("org_limit", 1)),
+                E::Unreachable(Unreachable::QueueTimedOut { minutes: Some(15) }),
+                S::CloudUnreachable(Unreachable::QueueTimedOut { minutes: Some(15) }),
+            ),
+            (S::CloudUnreachable(Unreachable::QueueTimedOut { minutes: Some(15) }), E::Retry, S::Dialing),
+            (S::Local, E::Queued(queued("org_limit", 1)), S::Local),
+            (S::Refused("inactive".into()), E::Queued(queued("org_limit", 1)), S::Refused("inactive".into())),
+            (S::NeedsDesktopSignIn, E::Queued(queued("org_limit", 1)), S::NeedsDesktopSignIn),
+        ];
+        for (from, event, to) in cases {
+            assert_eq!(from.next(&event), to, "{from:?} + {event:?}");
+        }
+        let line = in_line(queued("org_limit", 4));
+        assert_eq!((line.token(), line.connecting(), line.queue()), ("waking", true, Some(&queued("org_limit", 4))));
+        assert_eq!(waking().queue(), None);
+        assert_eq!(ready.queue(), None);
+    }
+
+    #[test]
+    fn a_queue_timeout_is_its_own_cause_with_the_minutes_as_detail() {
+        let timed_out = S::CloudUnreachable(Unreachable::QueueTimedOut { minutes: Some(15) });
+        assert_eq!(timed_out.reason().as_deref(), Some("queue_timeout"));
+        assert_eq!(Unreachable::QueueTimedOut { minutes: Some(15) }.detail().as_deref(), Some("15"));
+        assert_eq!(Unreachable::QueueTimedOut { minutes: None }.detail(), None);
+    }
+
+    #[test]
+    fn an_unknown_queue_reason_reads_as_other() {
+        for known in QUEUE_REASONS {
+            assert_eq!(QueueInfo::reason_of(known), known);
+        }
+        assert_eq!(QueueInfo::reason_of("tenant_limit"), "other");
+        assert_eq!(QueueInfo::reason_of(""), "other");
+    }
+
     /// Every transition of §4.2's diagram and table, and the events each
     /// state ignores.
     #[test]
@@ -220,16 +341,16 @@ mod tests {
             (S::Local, E::SwitchCloud, S::Dialing),
             (S::Refused("inactive".into()), E::SwitchCloud, S::Dialing),
             (ready.clone(), E::SwitchCloud, ready.clone()),
-            (S::Dialing, E::Upgraded, S::Waking),
-            (S::CloudUnreachable(net()), E::Upgraded, S::Waking),
-            (S::Waking, E::Welcome, ready.clone()),
+            (S::Dialing, E::Upgraded, waking()),
+            (S::CloudUnreachable(net()), E::Upgraded, waking()),
+            (waking(), E::Welcome, ready.clone()),
             (S::Dialing, E::Welcome, ready.clone()),
             (S::CloudUnreachable(Unreachable::Busy), E::Welcome, ready.clone()),
             // A second welcome (the session moved nodes) keeps the state.
             (ready.clone(), E::Welcome, ready.clone()),
             (S::CloudNeedsSignIn, E::Welcome, S::CloudNeedsSignIn),
             (ready.clone(), E::Credential(CredentialPush::NeedsSignIn), S::CloudNeedsSignIn),
-            (S::Waking, E::Credential(CredentialPush::NeedsSignIn), S::CloudNeedsSignIn),
+            (waking(), E::Credential(CredentialPush::NeedsSignIn), S::CloudNeedsSignIn),
             (S::CloudNeedsSignIn, E::Credential(CredentialPush::Ready), ready.clone()),
             (ready.clone(), E::Credential(CredentialPush::Unreachable), warned.clone()),
             (warned.clone(), E::Credential(CredentialPush::Ready), ready.clone()),
@@ -240,7 +361,7 @@ mod tests {
             (S::NeedsDesktopSignIn, E::DesktopSignedIn, S::Dialing),
             (S::NeedsDesktopSignIn, E::Unreachable(net()), S::NeedsDesktopSignIn),
             (S::Dialing, E::Unreachable(net()), S::CloudUnreachable(net())),
-            (S::Waking, E::Unreachable(Unreachable::CouldNotStart("timed out".into())), S::CloudUnreachable(Unreachable::CouldNotStart("timed out".into()))),
+            (waking(), E::Unreachable(Unreachable::CouldNotStart("timed out".into())), S::CloudUnreachable(Unreachable::CouldNotStart("timed out".into()))),
             (S::Dialing, E::Unreachable(Unreachable::Busy), S::CloudUnreachable(Unreachable::Busy)),
             (S::Dialing, E::Unreachable(Unreachable::Certificate("bad".into())), S::CloudUnreachable(Unreachable::Certificate("bad".into()))),
             (ready.clone(), E::Unreachable(net()), S::CloudUnreachable(net())),
@@ -277,10 +398,10 @@ mod tests {
         assert_eq!(S::CloudUnreachable(Unreachable::CouldNotStart("x".into())).reason().as_deref(), Some("could_not_start"));
         assert_eq!(S::CloudUnreachable(Unreachable::Certificate("x".into())).reason().as_deref(), Some("certificate"));
         assert_eq!(S::Refused("not_licensed".into()).reason().as_deref(), Some("not_licensed"));
-        assert_eq!(S::Waking.reason(), None);
+        assert_eq!(waking().reason(), None);
         assert_eq!(Unreachable::Busy.detail(), None);
         assert_eq!(Unreachable::Network(String::new()).detail(), None);
-        assert_eq!(Unreachable::Gateway("pin".into()).detail(), Some("pin"));
+        assert_eq!(Unreachable::Gateway("pin".into()).detail().as_deref(), Some("pin"));
     }
 
     #[test]

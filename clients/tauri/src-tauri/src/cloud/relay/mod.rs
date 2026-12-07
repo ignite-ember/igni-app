@@ -19,6 +19,10 @@
 //!   however fast a window reconnects the gateway is asked at this pace.
 //! - **Frames pass unchanged.** Only igni's `welcome` and the
 //!   `vm_credential` push are read on the way, for the shell's state.
+//! - **The gateway's `queued` frames are the shell's.** The relay offers
+//!   `igni.queue.v1` ([`dial`]); a gateway that queues the wake says where
+//!   it is in line before igni's `welcome`. Those frames go to the shell's
+//!   state and never to a window, so no chat ever sees them.
 //! - **Logs** name the gateway host and close codes only; never the token.
 
 pub(crate) mod close;
@@ -44,7 +48,7 @@ use crate::cloud::gateway::GatewayUrl;
 use crate::cloud::log;
 use crate::cloud::net::CloudHttp;
 use crate::cloud::session::Session;
-use crate::cloud::state::CredentialPush;
+use crate::cloud::state::{CredentialPush, QueueInfo};
 use crate::cloud::trace::TraceContext;
 
 use close::{Upstream, CLOSE_GOING_AWAY, CLOSE_RESTART};
@@ -62,6 +66,8 @@ pub(crate) enum RelayEvent {
     Upgraded,
     /// igni's `welcome` passed to a window.
     Welcome,
+    /// The gateway's `queued` frame: the wake waits for room.
+    Queued(QueueInfo),
     Credential(CredentialPush),
     /// A dial failed; the next one is in `retry_in`.
     DialFailed { error: DialError, retry_in: Duration },
@@ -94,8 +100,14 @@ impl Backoff {
     }
 
     fn failed(&mut self, now: Instant) -> Duration {
+        self.failed_at_least(now, Duration::ZERO)
+    }
+
+    /// A failure after which the next dial waits at least `least` (a
+    /// queueing gateway's `Retry-After`).
+    fn failed_at_least(&mut self, now: Instant, least: Duration) -> Duration {
         self.failures = self.failures.saturating_add(1);
-        let delay = Self::delay(self.failures);
+        let delay = Self::delay(self.failures).max(least);
         self.next_at = Some(now + delay);
         delay
     }
@@ -270,16 +282,21 @@ fn dial_failure_label(error: &DialError) -> String {
         DialError::Unauthorized => "401".into(),
         DialError::Refused(reason) => format!("refused {reason}"),
         DialError::Unreachable(why) => why.token().into(),
+        DialError::Busy { retry_after } => format!("busy, retry after {} s", retry_after.as_secs()),
     }
 }
 
 async fn fail(shared: &Shared, window: &mut WebSocketStream<TcpStream>, error: DialError) {
-    let retry_in = shared.backoff().failed(Instant::now());
+    let least = match &error {
+        DialError::Busy { retry_after } => *retry_after,
+        _ => Duration::ZERO,
+    };
+    let retry_in = shared.backoff().failed_at_least(Instant::now(), least);
     // A refusal or a dead session is final: the shell re-points the
     // window. Anything else is retried.
     let code = match error {
         DialError::Unauthorized | DialError::Refused(_) => CLOSE_GOING_AWAY,
-        DialError::Unreachable(_) => CLOSE_RESTART,
+        DialError::Unreachable(_) | DialError::Busy { .. } => CLOSE_RESTART,
     };
     shared.hooks.event(RelayEvent::DialFailed { error, retry_in });
     close_window(window, code).await;
@@ -292,6 +309,9 @@ async fn pump(
     shared: &Shared,
     mut closer: watch::Receiver<(u64, u16)>,
 ) {
+    // The organisation's longest wait, from the last `queued` frame: what
+    // a `queue_timeout` that names no minutes waited.
+    let mut max_wait_s: Option<u32> = None;
     loop {
         tokio::select! {
             from_window = window.next() => match from_window {
@@ -322,6 +342,12 @@ async fn pump(
                             shared.hooks.event(RelayEvent::Welcome);
                         }
                         Seen::Credential(push) => shared.hooks.event(RelayEvent::Credential(push)),
+                        // The gateway's, not igni's: the shell's alone.
+                        Seen::Queued(queue) => {
+                            max_wait_s = queue.max_wait_s.or(max_wait_s);
+                            shared.hooks.event(RelayEvent::Queued(queue));
+                            continue;
+                        }
                         Seen::Other => {}
                     }
                     if window.send(Message::Text(text)).await.is_err() {
@@ -341,6 +367,7 @@ async fn pump(
                         .unwrap_or((1005, String::new()));
                     log::line("relay", format!("the gateway closed {code}"));
                     let (meaning, window_code) = close::upstream_closed(code, &reason);
+                    let meaning = close::with_max_wait(meaning, max_wait_s);
                     if matches!(meaning, Upstream::Unreachable(_)) {
                         shared.backoff().failed(Instant::now());
                     }

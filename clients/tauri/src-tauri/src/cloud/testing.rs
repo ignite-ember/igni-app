@@ -15,12 +15,18 @@ pub(crate) struct FakeHttp {
 
 impl FakeHttp {
     pub fn start(script: Vec<(u16, String)>) -> Self {
+        Self::start_with_headers(script.into_iter().map(|(status, body)| (status, String::new(), body)).collect())
+    }
+
+    /// [`FakeHttp::start`], each answer with these extra header lines
+    /// (`"Retry-After: 20\r\n"`).
+    pub fn start_with_headers(script: Vec<(u16, String, String)>) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
         let requests = Arc::new(Mutex::new(Vec::new()));
         let seen = Arc::clone(&requests);
         std::thread::spawn(move || {
-            for (status, body) in script {
+            for (status, headers, body) in script {
                 let Ok((stream, _)) = listener.accept() else { return };
                 let mut reader = BufReader::new(stream.try_clone().unwrap());
                 let mut head = String::new();
@@ -42,7 +48,7 @@ impl FakeHttp {
                 let mut stream = stream;
                 let _ = write!(
                     stream,
-                    "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\n{headers}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
                     body.len()
                 );
             }

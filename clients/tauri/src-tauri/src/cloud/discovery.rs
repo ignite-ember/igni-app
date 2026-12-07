@@ -11,6 +11,8 @@
 //! A call made for the person's connect action carries the window's
 //! `traceparent` ([`super::trace`]); any other call carries none.
 
+use std::time::Duration;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -18,6 +20,7 @@ use super::gateway::GatewayUrl;
 use crate::error::CauseChain;
 use super::mode::{CloudAvailability, GroupMode};
 use super::net;
+use super::relay::dial::{busy_that_queued, retry_after as retry_after_of};
 use super::session::Session;
 use super::trace::TraceContext;
 
@@ -91,8 +94,9 @@ impl CloudDiscovery {
 /// The VM's live state, from the gateway's `GET /v1/me`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub(crate) struct VmStatus {
-    /// `none`, `asleep`, `waking`, `running`, or `unknown` for anything else
-    /// (an older gateway sends no `vm` at all).
+    /// `none`, `asleep`, `waking`, `queued` (Fleet 0.1.17: the wake waits
+    /// for room), `running`, or `unknown` for anything else (an older
+    /// gateway sends no `vm` at all).
     pub state: String,
     pub signed_in: Option<bool>,
 }
@@ -104,7 +108,7 @@ impl VmStatus {
             .as_ref()
             .and_then(|vm| vm.get("state"))
             .and_then(Value::as_str)
-            .filter(|s| matches!(*s, "none" | "asleep" | "waking" | "running"))
+            .filter(|s| matches!(*s, "none" | "asleep" | "waking" | "queued" | "running"))
             .unwrap_or("unknown")
             .to_string();
         let signed_in = vm.as_ref().and_then(|vm| vm.get("signed_in")).and_then(Value::as_bool);
@@ -135,6 +139,9 @@ pub(crate) enum DiscoveryError {
     BadAnswer,
     /// igni in the VM was handed the session, and igni server refused it.
     SignInRefused(String),
+    /// The gateway's 503 `busy` for a wake that queued (contract §C4.4):
+    /// no room yet; ask again after `retry_after`.
+    Busy { retry_after: Duration },
 }
 
 /// What igni in the VM made of the session `POST /v1/sign-in` handed it
@@ -175,6 +182,7 @@ impl std::fmt::Display for DiscoveryError {
             DiscoveryError::Network(why) => write!(f, "Can't reach igni server ({why})."),
             DiscoveryError::BadAnswer => f.write_str("igni server's answer could not be read."),
             DiscoveryError::SignInRefused(why) => write!(f, "igni server refused the sign-in: {why}."),
+            DiscoveryError::Busy { .. } => f.write_str("Your cloud is waiting for room."),
         }
     }
 }
@@ -196,8 +204,10 @@ fn reason_in(body: &str) -> String {
 fn from_ureq(error: ureq::Error) -> DiscoveryError {
     match error {
         ureq::Error::Status(status, response) => {
+            let retry_after = response.header("retry-after").map(str::to_string);
             let body = response.into_string().unwrap_or_default();
             match status {
+                503 if busy_that_queued(&body) => DiscoveryError::Busy { retry_after: retry_after_of(retry_after.as_deref()) },
                 401 => DiscoveryError::Unauthorized,
                 403 => DiscoveryError::Forbidden(reason_in(&body)),
                 404 => DiscoveryError::NotSupported,
@@ -390,6 +400,21 @@ mod tests {
         assert_eq!(CloudDiscovery::parse("<html>").unwrap_err(), DiscoveryError::BadAnswer);
     }
 
+    fn contract(name: &str) -> String {
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/contract").join(name);
+        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+    }
+
+    #[test]
+    fn a_vm_waiting_for_room_reads_as_queued() {
+        assert_eq!(VmStatus::parse(&contract("me-queued.example.json")), VmStatus { state: "queued".into(), signed_in: Some(false) });
+        assert_eq!(VmStatus::parse(&contract("me-queued.running.example.json")), VmStatus { state: "running".into(), signed_in: Some(true) });
+        // A receiver keeps what it does not know: an extra field and an
+        // unknown reason inside `queue` change nothing.
+        let extra = contract("me-queued.example.json").replace("\"org_limit\"", "\"tenant_limit\"").replacen('{', "{\"shiny\": 1, ", 1);
+        assert_eq!(VmStatus::parse(&extra).state, "queued");
+    }
+
     #[test]
     fn the_vm_state_is_read_and_anything_else_is_unknown() {
         let s = VmStatus::parse(r#"{"producer":"p","vm":{"state":"asleep","signed_in":true}}"#);
@@ -470,6 +495,23 @@ mod tests {
         let port = FakeHttp::dead_port();
         let err = DiscoveryClient::new(&format!("http://127.0.0.1:{port}")).cloud(&session()).unwrap_err();
         assert!(matches!(err, DiscoveryError::Network(_)), "{err:?}");
+    }
+
+    #[test]
+    fn a_sign_in_503_that_queued_is_busy_with_its_retry_after() {
+        let queued = contract("busy-503.example.json");
+        let unqueued = contract("busy-503.unqueued.example.json");
+        let server = FakeHttp::start_with_headers(vec![
+            (503, "Retry-After: 20\r\n".into(), queued.clone()),
+            (503, String::new(), queued),
+            (503, "Retry-After: 5\r\n".into(), unqueued),
+        ]);
+        let gw = GatewayUrl::parse(&server.url(), true).unwrap();
+        assert_eq!(DiscoveryClient::vm_sign_in(&gw, &session(), None).unwrap_err(), DiscoveryError::Busy { retry_after: Duration::from_secs(20) });
+        assert_eq!(DiscoveryClient::vm_sign_in(&gw, &session(), None).unwrap_err(), DiscoveryError::Busy { retry_after: Duration::from_secs(5) });
+        // An older gateway's 503, and a new one's that did not queue: as today.
+        assert_eq!(DiscoveryClient::vm_sign_in(&gw, &session(), None).unwrap_err(), DiscoveryError::Status(503));
+        assert_eq!(DiscoveryError::Busy { retry_after: Duration::from_secs(5) }.to_string(), "Your cloud is waiting for room.");
     }
 
     #[test]

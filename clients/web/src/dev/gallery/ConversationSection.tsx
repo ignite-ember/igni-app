@@ -21,7 +21,7 @@ import { WakingOverlay } from "../../components/WakingOverlay";
 import { FileViewerContext } from "../../components/pages/files/viewerContext";
 import { SECTIONS as ACTIVITY, store as activityClocks } from "../ActivityDemo";
 import { ALL_THREE, CLIENT as ATTACHMENT_CLIENT, DOCUMENT, IMAGES_ONLY, PROJECT, REFERENCE } from "../AttachmentsDemo";
-import { BANNERS, INERT, snap } from "../CloudSwitchDemo";
+import { BANNERS, INERT, QUEUE_TIMEOUT, QUEUED, QueuedStage, snap } from "../CloudSwitchDemo";
 import { SCENARIOS as HITL_SCENARIOS } from "../HitlDemo";
 import { SCENARIOS as INTERRUPTED, assistantItem } from "../InterruptedBannerDemo";
 import { LiveTeamRun } from "../LiveTeamRun";
@@ -305,6 +305,19 @@ export function ConversationSection() {
           <OverlayStage height={180}>
             <WakingOverlay backend={snap({ side: "cloud", state: "waking" })} />
           </OverlayStage>
+        </GalleryItem>
+        {QUEUED.map(([label, s]) => (
+          <GalleryItem
+            key={label}
+            name={`WakingOverlay — waiting for room: ${label}`}
+            path="components/WakingOverlay.tsx · BackendChip.tsx"
+            note="Shows at once while the gateway holds the wake in line; the chip reads Cloud · waiting… and its tooltip gives the reason."
+          >
+            <QueuedStage backend={s} />
+          </GalleryItem>
+        ))}
+        <GalleryItem name="BackendBanner — no room in time" path="components/BackendBanner.tsx" note="The wake waited the organisation's longest wait for room (1013 queue_timeout).">
+          <BackendBanner backend={QUEUE_TIMEOUT} actions={INERT} />
         </GalleryItem>
       </GalleryGroup>
 

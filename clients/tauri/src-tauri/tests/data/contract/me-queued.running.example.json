@@ -1,0 +1,11 @@
+{
+  "producer": "person:u_1",
+  "org": "org_a",
+  "group": "g_eng",
+  "expires_at": 1765100000,
+  "vm": {
+    "state": "running",
+    "signed_in": true,
+    "last_killed": null
+  }
+}

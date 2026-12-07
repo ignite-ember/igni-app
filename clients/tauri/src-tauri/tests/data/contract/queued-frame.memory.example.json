@@ -1,0 +1,14 @@
+{
+  "type": "queued",
+  "v": 1,
+  "reason": "memory",
+  "blocked_by": [],
+  "position": 1,
+  "limit": null,
+  "running": null,
+  "priority": 7,
+  "since": "2026-12-07T10:01:30Z",
+  "eta_s": 30,
+  "max_wait_s": 900,
+  "detail": "The servers have no room for a workspace of this size right now."
+}

@@ -1,0 +1,14 @@
+# Copies of igni-sdk contracts/fleet-queue/ (the capacity contract, §C0). Each line is the
+# file's sha256, as `shasum -a 256` prints it; tests/contract_fixtures.rs checks every copy.
+sdk_commit=pending
+eca7531524a3e4fd2433df129ba5a50d2f64c5aa1798371041bc420ae47f677e  busy-503.example.json
+e817a95e33c87e008f9f2652ec357dbeeac91d560ad71b8fb456ead8f577ca3b  busy-503.schema.json
+a864b17f063f72e4c8f84c38225bba7ab5b2431be4ff20ac5dd7cd8b145171e3  busy-503.unqueued.example.json
+886de4bc3260daf13222e30e50899f24fddadfa539cc2c76ba4b2df2f86117d7  me-queued.example.json
+3ca85407cabc5facd348eb4863ebf69c2958e8aa5ba8b6b03d45becf15973964  me-queued.running.example.json
+5997745cc5a6678c96dd8cc490ea621f263bcc82058240e53668263b2d6b5fa3  me-queued.schema.json
+caa7a3d86976cce63b148e196356f2dfbb844f9608c4a1018be6a5cd577c2625  queued-frame.app_limit.example.json
+5c80ab6ff5397ca848918353628d09dd1fc4a7d02dc4e570d64fa3e7f8d00969  queued-frame.memory.example.json
+150d9e026a2f95a857871fa60cca6b5cadcaaf0fb5217189066f824d6d6c244a  queued-frame.org_limit.example.json
+e792f6eba60dbc3bb249af8cbe816031a90796f0c9f515eed013ecd631c52b43  queued-frame.profile_limit.example.json
+cf77640a9d55305e71a2dad64e8dd1aae0ae7ae82a5bd67ec94928c670e0daf7  queued-frame.schema.json
