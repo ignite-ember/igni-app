@@ -1,6 +1,6 @@
 # Copies of igni-sdk contracts/fleet-queue/ (the capacity contract, §C0). Each line is the
 # file's sha256, as `shasum -a 256` prints it; tests/contract_fixtures.rs checks every copy.
-sdk_commit=pending
+sdk_commit=00f3b16c
 eca7531524a3e4fd2433df129ba5a50d2f64c5aa1798371041bc420ae47f677e  busy-503.example.json
 e817a95e33c87e008f9f2652ec357dbeeac91d560ad71b8fb456ead8f577ca3b  busy-503.schema.json
 a864b17f063f72e4c8f84c38225bba7ab5b2431be4ff20ac5dd7cd8b145171e3  busy-503.unqueued.example.json
