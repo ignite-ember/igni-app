@@ -97,6 +97,11 @@ describe("what the chip and banners say", () => {
     expect(refusalText("gateway_refused")).toMatch(/not one this computer may use/);
     expect(refusalText("not_supported")).toMatch(/does not offer/);
     expect(refusalText("fleet_not_configured")).toMatch(/has not set up/);
+    // A workspace whose packages are being rebuilt says so, with when it started.
+    expect(refusalText("layer_building", "started 10:41 (apt install)")).toBe(
+      "Your workspace's packages are being rebuilt (started 10:41 (apt install)).",
+    );
+    expect(refusalText("layer_building")).toMatch(/being rebuilt/);
     expect(refusalText("brand_new_reason")).toBe("Your cloud igni is unavailable.");
   });
 
