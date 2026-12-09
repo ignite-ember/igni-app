@@ -130,6 +130,31 @@ describe("BackendBanner", () => {
     expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
   });
 
+  it("says a blocked workspace needs an action by the administrator, with the gateway's sentence", () => {
+    // The workspace could not start, and the gateway said what has to be done about it.
+    const { rerender } = render(
+      <BackendBanner
+        backend={snap({
+          side: "cloud",
+          state: "cloud_unreachable",
+          reason: "could_not_start",
+          detail: "its snapshot was taken without its volume frozen",
+          can_use_local: false,
+        })}
+        actions={actions()}
+      />,
+    );
+    expect(screen.getByText("Your workspace needs an action by your administrator: its snapshot was taken without its volume frozen")).toBeTruthy();
+    // A refusal this app has no words for says the same.
+    rerender(
+      <BackendBanner
+        backend={snap({ side: "cloud", state: "refused", reason: "brand_new_reason", detail: "the workspace is blocked", can_use_local: false })}
+        actions={actions()}
+      />,
+    );
+    expect(screen.getByText("Your workspace needs an action by your administrator: the workspace is blocked")).toBeTruthy();
+  });
+
   it("tells of a mode the organisation changed", () => {
     const { rerender } = render(<BackendBanner backend={snap({ notice: { kind: "moving_to_cloud", approvals: 1 } })} actions={actions()} />);
     expect(screen.getByRole("status").textContent).toMatch(/Switching when the current run ends\. 1 approval/);
