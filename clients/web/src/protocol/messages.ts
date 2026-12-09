@@ -171,6 +171,7 @@ export const PERMISSION_MODE_NAMES = [
   "acceptEdits",
   "bypassPermissions",
   "dontAsk",
+  "unchecked",
 ] as const;
 
 export type PermissionModeName = (typeof PERMISSION_MODE_NAMES)[number];

@@ -47,6 +47,12 @@ const MODE_BADGE_STYLES: Record<string, ModeBadgeStyle> = {
     title:
       "In Auto mode — most permission gates skipped. Scoped denies still hold (e.g. .env protection).",
   },
+  unchecked: {
+    className: "plan-badge mode-badge--bypass",
+    label: "UNCHECKED",
+    title:
+      "In unchecked mode — every tool call runs with no check at all: no approvals, safety guard, protected files, blocked commands or rules.",
+  },
 };
 
 export function ModeBadge({ mode }: { mode: string }) {

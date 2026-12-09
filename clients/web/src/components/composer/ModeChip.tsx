@@ -37,18 +37,20 @@ export function ModeChip({
   const current = reported?.value ?? "unknown";
   const label = reported?.label ?? "Mode";
   const desc = reported?.desc ?? "The backend reports a permission mode this client does not know.";
+  const danger = reported?.danger === true;
 
   return (
     <div className="composer-mode-wrap">
       <button
         ref={btnRef}
         type="button"
-        className="chip composer-mode"
+        className={`chip composer-mode${danger ? " is-danger" : ""}`}
         title={`Permission mode — ${desc}`}
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
       >
+        {danger && <span className="composer-mode-dot" aria-hidden="true" />}
         {label} <ChevronIcon size={9} up={!open} down={open} />
       </button>
       {open && (
@@ -59,7 +61,7 @@ export function ModeChip({
               <div
                 key={m.value}
                 role="menuitem"
-                className={`popup-item ${m.value === current ? "active" : ""}`}
+                className={`popup-item ${m.value === current ? "active" : ""}${"danger" in m && m.danger ? " is-danger" : ""}`}
                 onClick={() => {
                   close();
                   if (m.value !== current) onPickMode?.(m.value);

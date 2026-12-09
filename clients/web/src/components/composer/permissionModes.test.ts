@@ -11,6 +11,8 @@ describe("modeSwitch", () => {
     ["plan", "default", "/plan off"],
     ["acceptEdits", "default", "/accept off"],
     ["bypassPermissions", "default", "/bypass off"],
+    ["bypassPermissions", "unchecked", "/unchecked on"],
+    ["unchecked", "default", "/unchecked off"],
   ] as const)("%s -> %s is %s", (current, next, command) => {
     expect(modeSwitch(current, next)).toEqual({ kind: "command", command });
   });
@@ -66,6 +68,14 @@ describe("the modes on offer", () => {
       "plan",
       "acceptEdits",
       "bypassPermissions",
+      "unchecked",
     ]);
+  });
+
+  it("marks unchecked, and only unchecked, as dangerous", () => {
+    expect(PERMISSION_MODES.filter((m) => permissionModeOption(m.value)?.danger).map((m) => m.value)).toEqual([
+      "unchecked",
+    ]);
+    expect(permissionModeOption("unchecked")?.desc).toMatch(/no checks at all/i);
   });
 });
