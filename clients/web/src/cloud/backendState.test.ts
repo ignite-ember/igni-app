@@ -139,8 +139,13 @@ describe("what the chip and banners say", () => {
     expect(u({ reason: "queue_timeout", detail: "1" })).toBe("Your cloud had no room for 1 minute. Retrying…");
     expect(u({ reason: "queue_timeout" })).toBe("Your cloud had no room for the longest wait allowed. Retrying…");
     expect(u({ reason: "queue_timeout", detail: "15 min" })).toBe("Your cloud had no room for the longest wait allowed. Retrying…");
-    expect(u({ reason: "could_not_start", detail: "the VM did not start" })).toBe("Your cloud igni could not start: the VM did not start");
-    expect(u({ reason: "could_not_start" })).toBe("Your cloud igni could not start.");
+    // A workspace that could not start says whose action it needs, with the gateway's own sentence.
+    expect(u({ reason: "could_not_start", detail: "could not start your igni" })).toBe(
+      "Your workspace needs an action by your administrator: could not start your igni",
+    );
+    expect(u({ reason: "could_not_start", detail: "  " })).toBe("Your workspace needs an action by your administrator.");
+    expect(u({ reason: "could_not_start" })).toBe("Your workspace needs an action by your administrator.");
+    expect(u({ reason: "could_not_start", detail: "the VM did not start" })).not.toMatch(/Retrying/);
     expect(u({ reason: "certificate" })).toMatch(/certificate could not be verified/);
     expect(u({ reason: "gateway", detail: "pin" })).toBe("Can't reach your cloud igni: pin");
     expect(u({ reason: "gateway" })).toBe("Can't reach your cloud igni.");
@@ -176,7 +181,25 @@ describe("what the chip and banners say", () => {
       "Your workspace's packages are being rebuilt (started 10:41 (apt install)).",
     );
     expect(refusalText("layer_building")).toMatch(/being rebuilt/);
-    expect(refusalText("brand_new_reason")).toBe("Your cloud igni is unavailable.");
+    // A refusal this app has no words for is the administrator's to lift, and its sentence is shown.
+    expect(refusalText("brand_new_reason")).toBe("Your workspace needs an action by your administrator.");
+    expect(refusalText("brand_new_reason", "its snapshot was taken without its volume frozen")).toBe(
+      "Your workspace needs an action by your administrator: its snapshot was taken without its volume frozen",
+    );
+    expect(refusalText("brand_new_reason", "  ")).toBe("Your workspace needs an action by your administrator.");
+  });
+
+  it("puts whose action a blocked workspace needs in the chip's tooltip", () => {
+    const title = (o: Record<string, unknown>) => chipTitle(parse({ side: "cloud", ...o }));
+    expect(title({ state: "refused", reason: "brand_new_reason", detail: "the workspace is blocked" })).toBe(
+      "Your workspace needs an action by your administrator: the workspace is blocked",
+    );
+    expect(title({ state: "refused", reason: "not_licensed" })).toMatch(/licence/);
+    expect(title({ state: "cloud_unreachable", reason: "could_not_start", detail: "could not start your igni" })).toBe(
+      "Your workspace needs an action by your administrator: could not start your igni",
+    );
+    // Other causes keep the tooltip they had.
+    expect(title({ state: "cloud_unreachable", reason: "busy" })).toBe("igni is running in your cloud");
   });
 
   it("words the notices and the badge", () => {

@@ -39,6 +39,9 @@ export function chipTitle(s: BackendSnapshot): string {
     const why = switchHiddenText(s);
     return why ? `igni is running on this computer. ${why}` : "igni is running on this computer";
   }
+  // A cloud that is refused, or could not start, says why in the chip's tooltip too.
+  if (s.state === "refused") return refusalText(s.reason, s.detail);
+  if (s.state === "cloud_unreachable" && s.reason === "could_not_start") return administratorText(s.detail);
   if (s.credentialWarning) {
     return "Your cloud igni can't reach igni server right now. Runs that need it will fail until it can.";
   }
@@ -87,6 +90,15 @@ export function switchHiddenText(s: BackendSnapshot): string {
   return "";
 }
 
+/** Whose action a blocked workspace needs, in the person's words, with the gateway's own sentence
+ *  after it when the gateway sent one. */
+export function administratorText(detail?: string): string {
+  const sentence = detail?.trim();
+  return sentence
+    ? `Your workspace needs an action by your administrator: ${sentence}`
+    : "Your workspace needs an action by your administrator.";
+}
+
 /** Why a refusal happened, in words. */
 export function refusalText(reason: string, detail?: string): string {
   switch (reason) {
@@ -109,7 +121,9 @@ export function refusalText(reason: string, detail?: string): string {
         ? `Your workspace's packages are being rebuilt (${detail}).`
         : "Your workspace's packages are being rebuilt.";
     default:
-      return "Your cloud igni is unavailable.";
+      // A refusal this app has no words for is the organisation's server refusing: the person cannot
+      // lift it, so say whose action it is and show the gateway's sentence.
+      return administratorText(detail);
   }
 }
 
@@ -153,7 +167,8 @@ export function unreachableText(s: BackendSnapshot): string {
         : `Your cloud had no room for the longest wait allowed.${retry}`;
     }
     case "could_not_start":
-      return s.detail ? `Your cloud igni could not start: ${s.detail}` : "Your cloud igni could not start.";
+      // The workspace could not start: only whoever runs the servers can put that right.
+      return administratorText(s.detail);
     case "certificate":
       return "Your cloud's certificate could not be verified, so igni will not connect to it. Ask whoever runs your igni server.";
     case "gateway":
