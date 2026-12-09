@@ -56,4 +56,22 @@ describe("RunSettingsSwitcher.pickMode", () => {
     await flush();
     expect(view.error).toHaveBeenCalledWith("Mode switch failed: refused");
   });
+
+  it("says why the organisation refused unchecked mode", async () => {
+    const reason = "Error: unchecked is not allowed here: your organisation's group policy does not allow it (allow_unchecked).";
+    const handleCommand = vi.fn(async () => ({ type: "command_result", kind: "error", content: reason }));
+    const { switcher, view } = setup({ handleCommand });
+    switcher.pickMode("default", "unchecked");
+    await flush();
+    expect(handleCommand).toHaveBeenCalledWith("/unchecked on");
+    expect(view.error).toHaveBeenCalledWith(`Mode switch failed: ${reason}`);
+  });
+
+  it("says nothing when the switch went through", async () => {
+    const handleCommand = vi.fn(async () => ({ type: "command_result", kind: "markdown", content: "ok" }));
+    const { switcher, view } = setup({ handleCommand });
+    switcher.pickMode("default", "unchecked");
+    await flush();
+    expect(view.error).not.toHaveBeenCalled();
+  });
 });

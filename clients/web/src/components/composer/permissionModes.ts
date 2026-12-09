@@ -22,6 +22,8 @@ export interface PermissionModeOption {
   value: PermissionModeName;
   label: string;
   desc: string;
+  /** Marked loudly wherever it is on: every check is off. */
+  danger?: boolean;
 }
 
 /** Every mode the backend can report, described. The table is checked
@@ -53,6 +55,12 @@ const MODE_OPTIONS = {
     label: "Don't ask",
     desc: "Deny by default: nothing runs without an explicit allow rule. Set by --strict or by an organisation's policy.",
   },
+  unchecked: {
+    value: "unchecked",
+    label: "Unchecked",
+    desc: "No checks at all: every tool call runs — no approvals, safety guard, protected files, blocked commands or rules. Only where your organisation allows it.",
+    danger: true,
+  },
 } as const satisfies Record<PermissionModeName, PermissionModeOption>;
 
 /** The modes the picker offers, in the order it lists them. */
@@ -61,6 +69,7 @@ export const PERMISSION_MODES = [
   MODE_OPTIONS.plan,
   MODE_OPTIONS.acceptEdits,
   MODE_OPTIONS.bypassPermissions,
+  MODE_OPTIONS.unchecked,
 ] as const;
 
 /** Whether the wire's string names a mode the contract knows. */
@@ -91,6 +100,7 @@ const MODE_COMMANDS: Record<Exclude<PermissionMode, "default">, { on: string; of
   plan: { on: "/plan on", off: "/plan off" },
   acceptEdits: { on: "/accept on", off: "/accept off" },
   bypassPermissions: { on: "/bypass on", off: "/bypass off" },
+  unchecked: { on: "/unchecked on", off: "/unchecked off" },
 };
 
 function isSwitchable(mode: string): mode is Exclude<PermissionMode, "default"> {

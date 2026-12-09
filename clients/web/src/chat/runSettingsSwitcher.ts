@@ -56,6 +56,10 @@ export class RunSettingsSwitcher {
     }
     void settle(() => client.handleCommand(request.command), failureReason).then((outcome) => {
       if (!outcome.ok) view.error(`Mode switch failed: ${outcome.reason}`);
+      // A refusal (an organisation's policy) answers, as an error result.
+      else if (outcome.reply.type === "command_result" && outcome.reply.kind === "error") {
+        view.error(`Mode switch failed: ${outcome.reply.content}`);
+      }
     });
   };
 }

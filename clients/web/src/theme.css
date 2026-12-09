@@ -6572,6 +6572,28 @@ button.activity-file-chip:focus-visible {
   color: var(--fg, #f0efea);
 }
 
+/* Unchecked mode: every check is off, so the chip says so in the danger
+   colour, filled, with a dot — never a quiet grey label. */
+.chip.composer-mode.is-danger,
+.chip.composer-mode.is-danger:hover,
+.chip.composer-mode.is-danger[aria-expanded="true"] {
+  color: var(--danger-text, #f28376);
+  background: color-mix(in srgb, var(--danger, #ef6a5a) 18%, transparent);
+  border-color: color-mix(in srgb, var(--danger, #ef6a5a) 45%, transparent);
+  font-weight: 600;
+}
+
+.composer-mode-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--danger, #ef6a5a);
+}
+
+.popup-item.is-danger .cmd {
+  color: var(--danger-text, #f28376);
+}
+
 /* Model picker: compact dropdown anchored above its chip (bottom
    right of the composer), not the full-width autocomplete strip. */
 .popup-menu.model-menu {
