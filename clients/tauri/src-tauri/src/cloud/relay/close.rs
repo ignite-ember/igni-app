@@ -65,7 +65,12 @@ pub(crate) fn upstream_closed(code: u16, reason: &str) -> (Upstream, u16) {
         1013 => (Upstream::Unreachable(Unreachable::Busy), CLOSE_RESTART),
         1011 => (Upstream::Unreachable(Unreachable::CouldNotStart(reason.trim().to_string())), CLOSE_RESTART),
         1008 if reason_token(reason) == TOKEN_EXPIRED => (Upstream::Ended, CLOSE_RESTART),
-        1008 => (Upstream::Refused(reason_token(reason)), CLOSE_GOING_AWAY),
+        // The whole reason: the token is what the shell acts on, the sentence after it says why in
+        // words ("layer_building: started 10:41 (apt install)").
+        1008 => (
+            Upstream::Refused(if reason.trim().is_empty() { "refused".to_string() } else { reason.trim().to_string() }),
+            CLOSE_GOING_AWAY,
+        ),
         1000 | 1001 => (Upstream::Ended, CLOSE_RESTART),
         _ => (Upstream::Unreachable(Unreachable::Network(format!("closed {code}"))), CLOSE_RESTART),
     }
@@ -95,7 +100,10 @@ mod tests {
         );
         assert_eq!(
             upstream_closed(1008, "group_local_only: your organisation runs igni on your computer"),
-            (Upstream::Refused("group_local_only".into()), 1001)
+            (
+                Upstream::Refused("group_local_only: your organisation runs igni on your computer".into()),
+                1001,
+            )
         );
         assert_eq!(upstream_closed(1008, "inactive"), (Upstream::Refused("inactive".into()), 1001));
         assert_eq!(upstream_closed(1008, ""), (Upstream::Refused("refused".into()), 1001));

@@ -156,6 +156,8 @@ pub(crate) struct Switchboard {
     /// Whether this computer runs the full backend (not the account-only
     /// one).
     pub full_backend: bool,
+    /// The sentence a refusal came with, beyond its token.
+    pub refusal_detail: Option<String>,
     pub activity: BTreeMap<String, WindowActivity>,
     pub notice: Option<Notice>,
     pub vm: Option<VmStatus>,
@@ -175,6 +177,17 @@ pub(crate) struct Switchboard {
     pub restarting_since: Option<Instant>,
     allow_insecure: bool,
     gateway_pin: Option<String>,
+}
+
+/// A refusal reason's token (what the client acts on) and the sentence that came with it:
+/// "layer_building: started 10:41 (apt install)" is the token `layer_building` and the sentence
+/// `started 10:41 (apt install)`.
+fn split_reason(reason: &str) -> (&str, &str) {
+    let trimmed = reason.trim();
+    match trimmed.split_once(':') {
+        Some((token, sentence)) => (token.trim(), sentence.trim()),
+        None => (trimmed, ""),
+    }
 }
 
 impl Switchboard {
@@ -200,6 +213,7 @@ impl Switchboard {
             gateway,
             account,
             full_backend: !cloud_mode,
+            refusal_detail: None,
             activity: BTreeMap::new(),
             notice: None,
             vm: None,
@@ -259,6 +273,7 @@ impl Switchboard {
         };
         let detail = match &self.state {
             BackendState::CloudUnreachable(why) => why.detail(),
+            BackendState::Refused(_) => self.refusal_detail.clone(),
             _ => None,
         };
         BackendSnapshot {
@@ -606,13 +621,16 @@ impl Switchboard {
 
     /// A 1008 (or 403) refusal from the gateway.
     fn refused(&mut self, reason: &str) -> Vec<Effect> {
-        if reason == GROUP_LOCAL_ONLY {
+        // The token is what the client acts on; the sentence after it says why in words.
+        let (token, sentence) = split_reason(reason);
+        if token == GROUP_LOCAL_ONLY {
             let mut effects = self.mode_changed(GroupMode::Local, Instant::now());
             effects.push(Effect::RecheckDiscovery);
             return effects;
         }
         let was_refused = matches!(self.state, BackendState::Refused(_));
-        self.state = self.state.next(&Event::Refused(reason.to_string()));
+        self.refusal_detail = (!sentence.is_empty()).then(|| sentence.to_string());
+        self.state = self.state.next(&Event::Refused(token.to_string()));
         let mut effects = Vec::new();
         if !was_refused {
             effects.push(Effect::StopPageOrigins);
