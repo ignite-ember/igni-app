@@ -346,7 +346,9 @@ async fn a_1008_refusal_is_reported_and_never_forwarded() {
     let (relay, hooks) = relay_for(&gateway, home_with("TOKEN-R")).await;
     let mut ws = window(&relay, None, Some("relay-token")).await.unwrap();
     assert_eq!(closed_with(&mut ws).await, 1001);
-    eventually(&hooks, |e| e.contains(&RelayEvent::Closed(Upstream::Refused("group_local_only".into())))).await;
+    // The relay carries the whole reason; the switchboard splits the token from the sentence.
+    let reason = "group_local_only: moved to this computer";
+    eventually(&hooks, |e| e.contains(&RelayEvent::Closed(Upstream::Refused(reason.into())))).await;
 }
 
 #[tokio::test]

@@ -98,7 +98,7 @@ export function BackendBanner({
     const fallback = backend.side === "local" ? " Using this computer instead." : "";
     body = {
       tone: "bad",
-      text: `${refusalText(backend.reason)}${fallback}`,
+      text: `${refusalText(backend.reason, backend.detail)}${fallback}`,
       buttons:
         backend.side === "local" ? (
           <Button size="sm" onClick={actions.dismiss}>

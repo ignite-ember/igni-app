@@ -229,6 +229,27 @@ fn in_cloud_mode_unreachable_offers_no_way_to_local() {
 }
 
 #[test]
+fn a_refusal_keeps_the_sentence_it_came_with() {
+    // The gateway sends "layer_building: started 10:41 (apt install)": the token is what the
+    // client acts on, the sentence says why in words.
+    let mut board = on_cloud();
+    let reason = "layer_building: started 10:41 (apt install)";
+    board.relay(RelayEvent::Closed(Upstream::Refused(reason.into())));
+    let snap = board.snapshot();
+    assert_eq!(snap.reason.as_deref(), Some("layer_building"));
+    assert_eq!(snap.detail.as_deref(), Some("started 10:41 (apt install)"));
+}
+
+#[test]
+fn a_refusal_without_a_sentence_has_no_detail() {
+    let mut board = on_cloud();
+    board.relay(RelayEvent::Closed(Upstream::Refused("inactive".into())));
+    let snap = board.snapshot();
+    assert_eq!(snap.reason.as_deref(), Some("inactive"));
+    assert_eq!(snap.detail, None);
+}
+
+#[test]
 fn a_refusal_returns_to_local_when_local_is_allowed() {
     let mut board = on_cloud();
     let effects = board.relay(RelayEvent::Closed(Upstream::Refused("inactive".into())));

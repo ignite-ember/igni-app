@@ -88,7 +88,7 @@ export function switchHiddenText(s: BackendSnapshot): string {
 }
 
 /** Why a refusal happened, in words. */
-export function refusalText(reason: string): string {
+export function refusalText(reason: string, detail?: string): string {
   switch (reason) {
     case "group_local_only":
       return "Your organisation runs igni on this computer.";
@@ -103,6 +103,11 @@ export function refusalText(reason: string): string {
       return "Your igni server does not offer a cloud igni yet.";
     case "fleet_not_configured":
       return "Your organisation has not set up a cloud igni.";
+    case "layer_building":
+      // The workspace's packages are being rebuilt; say when it started, so it is not a mystery.
+      return detail
+        ? `Your workspace's packages are being rebuilt (${detail}).`
+        : "Your workspace's packages are being rebuilt.";
     default:
       return "Your cloud igni is unavailable.";
   }
