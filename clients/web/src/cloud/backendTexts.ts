@@ -120,6 +120,10 @@ export function refusalText(reason: string, detail?: string): string {
       return detail
         ? `Your workspace's packages are being rebuilt (${detail}).`
         : "Your workspace's packages are being rebuilt.";
+    case "layer_not_ready":
+      // The node is still installing what the workspace needs: nobody has to act, so this must never
+      // read as an administrator's action. The gateway's own sentence names the node and its reason.
+      return "The software your workspace needs is still being installed on its server, so try again in a few minutes.";
     default:
       // A refusal this app has no words for is the organisation's server refusing: the person cannot
       // lift it, so say whose action it is and show the gateway's sentence.

@@ -181,6 +181,17 @@ describe("what the chip and banners say", () => {
       "Your workspace's packages are being rebuilt (started 10:41 (apt install)).",
     );
     expect(refusalText("layer_building")).toMatch(/being rebuilt/);
+    // The node is still installing what the workspace needs: nobody has to act, and nothing on
+    // screen may say an administrator does. The node's own reason is not shown.
+    const installing = "The software your workspace needs is still being installed on its server, so try again in a few minutes.";
+    const nodeSentence = "the VM profile's packages are not installed on the node yet (apt install); try again in a few minutes";
+    expect(refusalText("layer_not_ready", nodeSentence)).toBe(installing);
+    expect(refusalText("layer_not_ready")).toBe(installing);
+    expect(refusalText("layer_not_ready", nodeSentence)).not.toMatch(/administrator|node|VM profile/);
+    // Packages that could not be used are the administrator's to fix.
+    expect(refusalText("layer_failed", "the VM profile's packages could not be used (no such layer)")).toBe(
+      "Your workspace needs an action by your administrator: the VM profile's packages could not be used (no such layer)",
+    );
     // A refusal this app has no words for is the administrator's to lift, and its sentence is shown.
     expect(refusalText("brand_new_reason")).toBe("Your workspace needs an action by your administrator.");
     expect(refusalText("brand_new_reason", "its snapshot was taken without its volume frozen")).toBe(
@@ -195,6 +206,9 @@ describe("what the chip and banners say", () => {
       "Your workspace needs an action by your administrator: the workspace is blocked",
     );
     expect(title({ state: "refused", reason: "not_licensed" })).toMatch(/licence/);
+    expect(title({ state: "refused", reason: "layer_not_ready", detail: "the VM profile's packages are not installed on the node yet" })).toBe(
+      "The software your workspace needs is still being installed on its server, so try again in a few minutes.",
+    );
     expect(title({ state: "cloud_unreachable", reason: "could_not_start", detail: "could not start your igni" })).toBe(
       "Your workspace needs an action by your administrator: could not start your igni",
     );
