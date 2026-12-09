@@ -130,6 +130,26 @@ function defaultProps(overrides: Partial<React.ComponentProps<typeof Sidebar>> =
   };
 }
 
+describe("Sidebar — the folder groups", () => {
+  it("keeps every folder's chats after the window switched folder", () => {
+    // The window is bound to the second folder now (the person switched); the backend still
+    // lists the other folder's chats, each with its own folder. Both groups are shown.
+    const twoFolders: SessionEntry[] = [
+      { session_id: "newfolder1", name: "In the new folder", folder: "/home/me/work/new" },
+      { session_id: "otherfolder1", name: "In the old folder", folder: "/home/me/work/old" },
+      { session_id: "otherfolder2", name: "Also in the old folder", folder: "/home/me/work/old" },
+    ];
+
+    render(<Sidebar {...defaultProps({ sessions: twoFolders, currentId: "newfolder1" })} />);
+
+    expect(screen.getByText("new")).toBeTruthy();
+    expect(screen.getByText("old")).toBeTruthy();
+    expect(screen.getByText("In the new folder")).toBeTruthy();
+    expect(screen.getByText("In the old folder")).toBeTruthy();
+    expect(screen.getByText("Also in the old folder")).toBeTruthy();
+  });
+});
+
 describe("Sidebar — open/closed state", () => {
   it("applies the closed class when open=false", () => {
     // CSS uses ``.sidebar.closed`` to slide the drawer off-screen.

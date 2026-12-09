@@ -137,7 +137,7 @@ describe("parsePushChannel", () => {
       mode: "plan",
       source: "agent",
       reason: "why",
-    });
+    });    expect(parse("permission_mode_changed", { mode: "unchecked" })).toMatchObject({ mode: "unchecked" });
   });
 
   it("reads http_retry_attempt", () => {

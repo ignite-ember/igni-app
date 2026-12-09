@@ -112,6 +112,7 @@ describe("the composer dock's mode chip", () => {
       "Plan",
       "Accept edits",
       "Auto",
+      "Unchecked",
     ]);
 
     // Picking the mode already in force is not a change.
