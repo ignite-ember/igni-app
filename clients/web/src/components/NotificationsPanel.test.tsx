@@ -21,12 +21,12 @@ function row(over: Partial<FloorNotification> = {}): FloorNotification {
   return {
     id: "s1",
     origin: "server",
-    source: "igni.artifacts",
+    source: "igni.docchain",
     kind: "comment",
     title: "Runbook",
     body: "Ada: can we drop step 3?",
     actor: "ada@acme.com",
-    target: { page: "igni.artifacts", params: { slug: "runbook", comment: "c1" } },
+    target: { page: "igni.docchain", params: { slug: "runbook", comment: "c1" } },
     created_at: new Date().toISOString(),
     read: false,
     ...over,
@@ -87,13 +87,13 @@ describe("what it lists", () => {
     render(
       <NotificationsPanel
         client={client}
-        sourceName={(id) => ({ "igni.artifacts": "Artifacts", "acme.scanner": "Scanner" })[id] ?? id}
+        sourceName={(id) => ({ "igni.docchain": "DocChain", "acme.scanner": "Scanner" })[id] ?? id}
         onClose={() => {}}
       />,
     );
 
     await waitFor(() => expect(screen.getByText("Export ready")).toBeTruthy());
-    expect(screen.getByText("Artifacts")).toBeTruthy();
+    expect(screen.getByText("DocChain")).toBeTruthy();
     expect(screen.getByText("Scanner")).toBeTruthy();
     expect(screen.getByText("2 unread")).toBeTruthy();
   });
@@ -102,7 +102,7 @@ describe("what it lists", () => {
     const { client } = backendWith([row()]);
     (client as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc.mockResolvedValueOnce({
       notifications: [row()],
-      counts: { unread: 1, by_source: { "igni.artifacts": 1 } },
+      counts: { unread: 1, by_source: { "igni.docchain": 1 } },
       server_error: "igni could not be reached",
     });
 
@@ -118,7 +118,7 @@ describe("what it lists", () => {
     await waitFor(() => expect(screen.getByText("Runbook")).toBeTruthy());
 
     setRows([row(), row({ id: "s2", title: "Onboarding" })]);
-    act(() => push({ counts: { unread: 2, by_source: { "igni.artifacts": 2 } } }));
+    act(() => push({ counts: { unread: 2, by_source: { "igni.docchain": 2 } } }));
 
     await waitFor(() => expect(screen.getByText("Onboarding")).toBeTruthy());
     expect(calls.filter((c) => c.method === "notifications_list").length).toBe(2);
@@ -136,7 +136,7 @@ describe("what it lists", () => {
 describe("opening one", () => {
   it("follows what it reaches, marks it read, and closes", async () => {
     const { client, calls } = backendWith([row()]);
-    const { actions, followed } = actionWorld({ pages: { "igni.artifacts": "Artifacts" } });
+    const { actions, followed } = actionWorld({ pages: { "igni.docchain": "DocChain" } });
     const closed = vi.fn();
     const told: NotificationCounts[] = [];
 
@@ -145,10 +145,10 @@ describe("opening one", () => {
     );
     await waitFor(() => expect(screen.getByText("Runbook")).toBeTruthy());
 
-    fireEvent.click(screen.getByRole("button", { name: "Open Artifacts" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open DocChain" }));
 
     expect(followed).toEqual([
-      { to: "page", route: { kind: "igni.artifacts", label: "Artifacts", params: { slug: "runbook", comment: "c1" } } },
+      { to: "page", route: { kind: "igni.docchain", label: "DocChain", params: { slug: "runbook", comment: "c1" } } },
     ]);
     expect(closed).toHaveBeenCalled();
     await waitFor(() =>

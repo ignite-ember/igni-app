@@ -2,7 +2,7 @@
 /**
  * Reading a notification, whichever extension it is from.
  *
- * The list used to know Artifacts' verbs. Notifications are the
+ * The list used to know DocChain's verbs. Notifications are the
  * floor's now (igni server's `docs/service-identity.md` §10) and every
  * extension has its own kinds, so a row says what the notification
  * says — which extension, its title, its body, who, and when — and the
@@ -22,26 +22,26 @@ function row(over: Partial<FloorNotification> = {}): FloorNotification {
   return {
     id: "n1",
     origin: "server",
-    source: "igni.artifacts",
+    source: "igni.docchain",
     kind: "comment",
     title: "Runbook",
     body: "Ada: can we drop step 3?",
     actor: "ada@acme.com",
-    target: { page: "igni.artifacts", params: { slug: "runbook", comment: "c1" } },
+    target: { page: "igni.docchain", params: { slug: "runbook", comment: "c1" } },
     created_at: new Date().toISOString(),
     read: false,
     ...over,
   };
 }
 
-const NAMES: Record<string, string> = { "igni.artifacts": "Artifacts" };
+const NAMES: Record<string, string> = { "igni.docchain": "DocChain" };
 const nameOf = (id: string) => NAMES[id] ?? id;
 
 describe("what a row says", () => {
   it("names its extension, its title, its body, who and when", () => {
     render(<NotificationList rows={[row()]} sourceName={nameOf} />);
 
-    expect(screen.getByText("Artifacts")).toBeTruthy();
+    expect(screen.getByText("DocChain")).toBeTruthy();
     expect(screen.getByText("Runbook")).toBeTruthy();
     expect(screen.getByText("Ada: can we drop step 3?")).toBeTruthy();
     expect(screen.getByText("ada@acme.com")).toBeTruthy();
@@ -59,7 +59,7 @@ describe("what a row says", () => {
     );
 
     expect(screen.getByText(/Globex/).textContent).toBe(" · Globex");
-    expect(screen.getByText(/Artifacts/).textContent).toBe("Artifacts · Globex");
+    expect(screen.getByText(/DocChain/).textContent).toBe("DocChain · Globex");
   });
 
   it("says nothing about the organisation when there is only one", () => {
@@ -101,16 +101,16 @@ describe("what a row says", () => {
 
 describe("opening one", () => {
   it("follows what it reaches and hands back the row and the action", () => {
-    const { actions } = actionWorld({ pages: { "igni.artifacts": "Artifacts" } });
+    const { actions } = actionWorld({ pages: { "igni.docchain": "DocChain" } });
     const followed = vi.fn();
     render(<NotificationList rows={[row()]} actions={actions} onFollow={followed} />);
 
-    const open = screen.getByRole("button", { name: "Open Artifacts" });
+    const open = screen.getByRole("button", { name: "Open DocChain" });
     fireEvent.click(open);
 
     expect(followed).toHaveBeenCalledWith(
       expect.objectContaining({ id: "n1", target: row().target }),
-      expect.objectContaining({ label: "Open Artifacts" }),
+      expect.objectContaining({ label: "Open DocChain" }),
     );
   });
 
@@ -242,7 +242,7 @@ describe("who it is about", () => {
   });
 
   it("does not repeat an actor that is the extension itself", () => {
-    const { container } = render(<NotificationList rows={[row({ actor: "Artifacts" })]} sourceName={nameOf} />);
+    const { container } = render(<NotificationList rows={[row({ actor: "DocChain" })]} sourceName={nameOf} />);
 
     expect(container.querySelector(".ncard-actor")).toBeNull();
   });
@@ -344,7 +344,7 @@ describe("its category and its button", () => {
   });
 
   it("gives a row whose kind only says review no decision and no decision button", () => {
-    const { actions } = actionWorld({ pages: { "igni.artifacts": "Artifacts" } });
+    const { actions } = actionWorld({ pages: { "igni.docchain": "DocChain" } });
     const { container } = render(
       <NotificationList rows={[row({ kind: "review_requested" }), row({ id: "b", kind: "approval" })]} actions={actions} />,
     );

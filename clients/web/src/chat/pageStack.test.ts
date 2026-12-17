@@ -29,7 +29,7 @@ const detail: PageRoute = {
   label: "acme-tools",
   params: { id: "acme-tools" },
 };
-const artifacts: PageRoute = { kind: "artifacts", label: "Artifacts" };
+const docchain: PageRoute = { kind: "docchain", label: "DocChain" };
 
 describe("current", () => {
   it("is null for an empty stack — the chat is showing", () => {
@@ -47,9 +47,9 @@ describe("openRoot", () => {
   });
 
   it("replaces one destination with another rather than nesting", () => {
-    // `Plugins / Artifacts` would claim Artifacts lives inside
+    // `Plugins / DocChain` would claim DocChain lives inside
     // Plugins. They are siblings.
-    expect(openRoot(artifacts)).toEqual([artifacts]);
+    expect(openRoot(docchain)).toEqual([docchain]);
   });
 
   it("returns to the top of the destination you are already in", () => {

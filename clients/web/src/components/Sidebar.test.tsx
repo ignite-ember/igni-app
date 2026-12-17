@@ -116,7 +116,7 @@ function defaultProps(overrides: Partial<React.ComponentProps<typeof Sidebar>> =
     currentId: "abcd1234ef",
     links: [
       { kind: "plugins", label: "Plugins" },
-      { kind: "artifacts", label: "Artifacts" },
+      { kind: "docchain", label: "DocChain" },
     ],
     onLink: vi.fn(),
     onNewChat: vi.fn(),
@@ -479,9 +479,9 @@ describe("Sidebar — an extension's unread count", () => {
   // igni server's notifications and this machine's together. The
   // extension computes none of it.
   it("is drawn on the entry it belongs to", () => {
-    render(<Sidebar {...defaultProps({ badges: { artifacts: 3, plugins: 0 } })} />);
+    render(<Sidebar {...defaultProps({ badges: { docchain: 3, plugins: 0 } })} />);
 
-    const entry = screen.getByRole("button", { name: /Artifacts, 3 unread/ });
+    const entry = screen.getByRole("button", { name: /DocChain, 3 unread/ });
     expect(entry.querySelector(".extension-badge")?.textContent).toBe("3");
     expect(screen.getByRole("button", { name: "Plugins" }).querySelector(".extension-badge")).toBeNull();
   });
@@ -493,7 +493,7 @@ describe("Sidebar — an extension's unread count", () => {
   });
 
   it("caps a large count", () => {
-    render(<Sidebar {...defaultProps({ badges: { artifacts: 250 } })} />);
+    render(<Sidebar {...defaultProps({ badges: { docchain: 250 } })} />);
 
     expect(screen.getByText("99+")).toBeTruthy();
   });

@@ -6,8 +6,8 @@ import { LOCATION_LIMITS } from "./pageStack";
 
 describe("a link that opens a page", () => {
   it("names the page and hands it the rest as params", () => {
-    expect(Arrivals.fromSearch("?open=igni.artifacts&slug=runbook&comment=c1")).toEqual({
-      page: "igni.artifacts",
+    expect(Arrivals.fromSearch("?open=igni.docchain&slug=runbook&comment=c1")).toEqual({
+      page: "igni.docchain",
       params: { slug: "runbook", comment: "c1" },
     });
   });
@@ -51,10 +51,10 @@ describe("a link that opens a page", () => {
   });
 
   it("comes out of the address bar whole, leaving igni's own", () => {
-    expect(Arrivals.withoutArrival("?dir=%2Fsrc&open=igni.artifacts&slug=runbook")).toBe(
+    expect(Arrivals.withoutArrival("?dir=%2Fsrc&open=igni.docchain&slug=runbook")).toBe(
       "?dir=%2Fsrc",
     );
-    expect(Arrivals.withoutArrival("?open=igni.artifacts&slug=runbook")).toBe("");
+    expect(Arrivals.withoutArrival("?open=igni.docchain&slug=runbook")).toBe("");
     expect(Arrivals.withoutArrival("?dir=%2Fsrc")).toBe("?dir=%2Fsrc");
   });
 });
