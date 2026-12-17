@@ -40,7 +40,7 @@ describe("the counts", () => {
   it("are asked for once when connected", async () => {
     const { client, rpc } = backend({
       unread: 3,
-      by_source: { "igni.artifacts": 3 },
+      by_source: { "igni.docchain": 3 },
     });
 
     const { result } = renderHook(() => useNotificationCounts(client, true));
@@ -86,11 +86,11 @@ describe("the counts", () => {
 describe("reading them", () => {
   const counts = {
     unread: 5,
-    by_source: { "igni.artifacts": 4, "acme.scanner": 1 },
+    by_source: { "igni.docchain": 4, "acme.scanner": 1 },
   };
 
   it("gives each extension its own share", () => {
-    expect(unreadFor(counts, "igni.artifacts")).toBe(4);
+    expect(unreadFor(counts, "igni.docchain")).toBe(4);
     expect(unreadFor(counts, "acme.scanner")).toBe(1);
     expect(unreadFor(counts, "acme.unknown")).toBe(0);
     // A base page has no owner, and no badge.

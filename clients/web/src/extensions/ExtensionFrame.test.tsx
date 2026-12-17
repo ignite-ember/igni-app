@@ -194,10 +194,10 @@ describe("what the host accepts", () => {
     const { frame, onNavigate, onClose } = mount();
     const nonce = handshake(frame);
 
-    send(frame, { kind: "navigate", nonce, to: "artifacts" });
+    send(frame, { kind: "navigate", nonce, to: "docchain" });
     send(frame, { kind: "close", nonce });
 
-    expect(onNavigate).toHaveBeenCalledWith("artifacts");
+    expect(onNavigate).toHaveBeenCalledWith("docchain");
     expect(onClose).toHaveBeenCalled();
   });
 });

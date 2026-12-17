@@ -59,7 +59,7 @@ const IGNI_PARAMS = new Set([
   "backend",
 ]);
 
-/** What a page kind looks like: `acme.notes`, `plugins`, `igni.artifacts`. */
+/** What a page kind looks like: `acme.notes`, `plugins`, `igni.docchain`. */
 const PAGE_KIND = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
 /** The longest query string the address bar is given. Past it the

@@ -3,7 +3,7 @@
   "cases": [
     { "url": "igni://open?open=acme.notes&version=2.3.1", "shell": true, "arrival": { "page": "acme.notes", "params": { "version": "2.3.1" } } },
     { "url": "igni://open/?open=plugins", "shell": true, "arrival": { "page": "plugins", "params": {} } },
-    { "url": "IGNI://open?open=igni.artifacts&id=a%20b", "shell": true, "arrival": { "page": "igni.artifacts", "params": { "id": "a b" } } },
+    { "url": "IGNI://open?open=igni.docchain&id=a%20b", "shell": true, "arrival": { "page": "igni.docchain", "params": { "id": "a b" } } },
     { "url": "igni://open?open=acme.notes&ws=ws%3A%2F%2Fevil&host=web&version=1", "shell": true, "arrival": { "page": "acme.notes", "params": { "version": "1" } } },
     { "url": "igni://open?open=acme.notes&doc=1#ignored", "shell": true, "arrival": { "page": "acme.notes", "params": { "doc": "1" } } },
     { "url": "igni://open?open=..%2Fetc", "shell": true, "arrival": null },

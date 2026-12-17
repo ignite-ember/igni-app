@@ -228,7 +228,7 @@ describe("ChatTranscript#applyServerMessage", () => {
   });
 
   it("info event appends an info item", () => {
-    // Info events surface BE-side notifications (e.g. "Artifacts
+    // Info events surface BE-side notifications (e.g. "DocChain
     // sync loaded 5 entries"). Distinct from error styling.
     const items = play([
       { type: "info", text: "artifacts sync complete" } as ServerMessage,
