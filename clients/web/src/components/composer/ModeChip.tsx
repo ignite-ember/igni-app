@@ -12,7 +12,6 @@ export function ModeChip({
   permissionMode,
   onPickMode,
   policy = null,
-  refusal = "",
 }: {
   /** The backend's current mode, as the wire reports it. */
   permissionMode?: PermissionModeName;
@@ -20,8 +19,6 @@ export function ModeChip({
   /** What the organisation's policy allows (``get_permission_mode``);
    *  ``null`` when the backend does not say, and every mode is offered. */
   policy?: PermissionModeState | null;
-  /** Why the last pick was refused, said under the chip; empty for none. */
-  refusal?: string;
 }) {
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -70,11 +67,7 @@ export function ModeChip({
         )}{" "}
         <ChevronIcon size={9} up={!open} down={open} />
       </button>
-      {refusal && (
-        <span className="composer-mode-refused" role="alert">
-          {refusal}
-        </span>
-      )}
+
       {open && (
         <>
           <span className="ctx-backdrop" onClick={close} />

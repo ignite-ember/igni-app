@@ -223,6 +223,8 @@ test("the mode chip switches through set_permission_mode and says a policy's ref
   backend,
   appUrl,
 }) => {
+  // Two widths, and both themes of each when shots are asked for.
+  test.setTimeout(60_000);
   mock(backend);
   let mode = "default";
   backend.onRpc("get_status", () => signedInStatus({ permission_mode: mode }));
@@ -263,9 +265,49 @@ test("the mode chip switches through set_permission_mode and says a policy's ref
   // the transcript, and the mode stays.
   await chip.click();
   await page.locator(".send-mode-menu [role=menuitem]").filter({ has: page.locator(".cmd", { hasText: /^Accept edits/ }) }).click();
-  const refused = page.locator(".composer-mode-refused");
+  const refused = page.locator(".composer-dock-note");
   await expect(refused).toHaveText("Accept edits is not allowed while a review is open in this project.");
   await expect(page.locator(".msg-error")).toHaveCount(0);
   await expect(chip).toContainText("Plan");
-  await shot(page, "mode-chip-refused", page.locator(".composer-dock, .composer").first());
+  await noOverlap(page, refused);
+  await shot(page, "mode-chip-refused");
+
+  // A narrow window: the note wraps in its own space, still over nothing.
+  // At a narrow width the sidebar is drawn over the chat: it is hidden
+  // first, as a person would, so the composer is what is measured.
+  await page.getByRole("button", { name: "Hide sidebar" }).click();
+  await page.setViewportSize({ width: 420, height: 860 });
+  await expect(refused).toBeVisible();
+  await noOverlap(page, refused);
+  await shot(page, "mode-chip-refused-narrow");
+  await page.setViewportSize({ width: 1280, height: 860 });
+
+  // The next pick clears it.
+  await chip.click();
+  await page.locator(".send-mode-menu [role=menuitem]").filter({ has: page.locator(".cmd", { hasText: /^Execute/ }) }).click();
+  await expect(refused).toHaveCount(0);
 });
+
+/** The note's box touches no other control or text of the composer: the
+ *  input, the hint row, the dock's chips. */
+async function noOverlap(page: Page, note: ReturnType<Page["locator"]>): Promise<void> {
+  const box = await note.boundingBox();
+  expect(box).not.toBeNull();
+  const others = await page
+    .locator(".composer *:not(.composer-dock-note):not(.composer-dock-note *), .composer-dock, .composer-dock *")
+    .evaluateAll((els) =>
+      els
+        .filter((e) => {
+          const s = getComputedStyle(e);
+          const r = e.getBoundingClientRect();
+          return s.visibility !== "hidden" && s.display !== "none" && r.width > 0 && r.height > 0 && e.children.length === 0;
+        })
+        .map((e) => {
+          const r = e.getBoundingClientRect();
+          return { what: `${e.tagName}.${e.className}`, x: r.x, y: r.y, w: r.width, h: r.height };
+        }),
+    );
+  const b = box!;
+  const overlapping = others.filter((o) => o.x < b.x + b.width && b.x < o.x + o.w && o.y < b.y + b.height && b.y < o.y + o.h);
+  expect(overlapping, `the refusal note covers ${JSON.stringify(overlapping)}`).toEqual([]);
+}

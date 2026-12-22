@@ -57,6 +57,7 @@ export function ComposerDock({
   const envIcon = backend?.side === "cloud" ? <CloudIcon size={14} /> : <ComputerIcon />;
 
   return (
+    <>
     <div className="composer-dock">
       {/* Where igni runs. A menu to switch when the group offers both
           sides; otherwise a plain, read-only label so the person can
@@ -104,7 +105,7 @@ export function ComposerDock({
         )}
       </DockMenu>
       <span className="composer-dock-end">
-        <ModeChip permissionMode={permissionMode} onPickMode={onPickMode} policy={modePolicy} refusal={modeRefusal} />
+        <ModeChip permissionMode={permissionMode} onPickMode={onPickMode} policy={modePolicy} />
         {status && (
           <SessionContext
             sessionId={sessionId}
@@ -117,6 +118,14 @@ export function ComposerDock({
         )}
       </span>
     </div>
+    {/* Why the last mode pick was refused: a row of its own under the
+        dock, so it pushes nothing over and covers nothing. */}
+    {modeRefusal && (
+      <div className="composer-dock-note" role="alert">
+        {modeRefusal}
+      </div>
+    )}
+    </>
   );
 }
 

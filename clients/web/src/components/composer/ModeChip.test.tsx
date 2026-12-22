@@ -89,12 +89,6 @@ describe("ModeChip — the organisation's policy", () => {
     }
   });
 
-  it("says a refusal under the chip", () => {
-    const { container } = render(<ModeChip permissionMode="default" refusal="Auto is not allowed in this group." />);
-    const alert = container.querySelector('[role="alert"]');
-    expect(alert?.textContent).toBe("Auto is not allowed in this group.");
-    expect(alert?.className).toBe("composer-mode-refused");
-  });
 });
 
 describe("PermissionModeState", () => {
