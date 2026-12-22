@@ -196,7 +196,7 @@ test("a new scheduled task is given only the secrets picked", async ({ page, bac
   await shot(page, "task-timezone-open", form);
   await form.getByRole("combobox", { name: "Time zone" }).press("Enter");
   await form.getByRole("radiogroup", { name: "Retries after a failed run" }).getByRole("radio", { name: "2" }).click();
-  await form.getByRole("radiogroup", { name: "Approvals" }).getByRole("radio", { name: "Strict" }).click();
+  await form.getByRole("radiogroup", { name: "Approvals" }).getByRole("radio", { name: "Don't ask" }).click();
   await form.getByRole("radio", { name: "Only these" }).click();
   await form.getByRole("button", { name: "ISORA_API_KEY" }).click();
   await shot(page, "task-new-secrets", form);

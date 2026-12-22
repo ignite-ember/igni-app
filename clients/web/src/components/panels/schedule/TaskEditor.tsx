@@ -4,7 +4,7 @@
  *  many times a failed run is tried again, how its runs treat approvals,
  *  and which of the VM's secrets they may use.
  *
- *  A program can schedule Ask or Strict only; Auto is the person's, set
+ *  A program can schedule Execute or Don't ask only; Auto is the person's, set
  *  here through ``set_scheduled_task_mode`` once the task is saved. */
 
 import { useEffect, useId, useState } from "react";
@@ -78,7 +78,7 @@ export function problemOf(d: TaskDraft): string {
 }
 
 /** The ``create_scheduled_task`` / ``update_scheduled_task`` arguments,
- *  every field given (an update replaces the task's). Auto goes as Ask:
+ *  every field given (an update replaces the task's). Auto goes as Execute:
  *  it is set after, by the window. */
 export function argsOf(d: TaskDraft): Record<string, unknown> {
   const workflow = d.runs === "workflow";

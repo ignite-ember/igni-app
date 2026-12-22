@@ -81,7 +81,7 @@ describe("the draft", () => {
     expect(argsOf(d)).toMatchObject({ workflow: "vendor-review", workflow_args: { vendor: "acme" }, when: "every 2 hours", cron: "" });
   });
 
-  it("Auto goes to the program methods as Ask", () => {
+  it("Auto goes to the program methods as Execute", () => {
     expect(argsOf({ ...draftOf(TASK), mode: "bypassPermissions" }).permission_mode).toBe("default");
   });
 
@@ -105,7 +105,7 @@ describe("TaskEditor", () => {
     fireEvent.change(screen.getByLabelText("What to do"), { target: { value: "Summarise findings" } });
     fireEvent.change(screen.getByLabelText("When, in words"), { target: { value: "every weekday at 9am" } });
     fireEvent.click(radio("Retries after a failed run", "3"));
-    fireEvent.click(radio("Approvals", "Strict"));
+    fireEvent.click(radio("Approvals", "Don't ask"));
     fireEvent.click(await screen.findByRole("radio", { name: "Only these" }));
     fireEvent.click(await screen.findByRole("button", { name: "GITHUB" }));
     fireEvent.click(screen.getByRole("button", { name: "Schedule" }));

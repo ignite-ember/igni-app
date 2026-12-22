@@ -74,14 +74,14 @@ describe("the run mode", () => {
       .getAllByRole("radio")
       .map((r) => [r.textContent, r.getAttribute("aria-checked")]);
     expect(checked).toEqual([
-      ["Ask", "true"],
+      ["Execute", "true"],
       ["Auto", "false"],
-      ["Strict", "false"],
+      ["Don't ask", "false"],
     ]);
     const lines = [...document.querySelectorAll(".run-mode-line")].map((l) => l.textContent);
     expect(lines).toHaveLength(3);
     expect(lines[1]).toMatch(/^AutoRuns without asking\. Your deny rules and secret protection still apply\.$/);
-    expect(document.querySelector(".run-mode-line.is-current")?.textContent).toMatch(/^Ask/);
+    expect(document.querySelector(".run-mode-line.is-current")?.textContent).toMatch(/^Execute/);
   });
 
   it("sets Auto only when the person picks it, for the task's occurrence", async () => {
@@ -100,20 +100,20 @@ describe("the run mode", () => {
     expect(within(modeGroup()).getByRole("radio", { name: "Auto" }).getAttribute("aria-checked")).toBe("true");
   });
 
-  it("sends the mode picked: Strict as dontAsk, back to Ask as default", async () => {
+  it("sends the mode picked: Don't ask as dontAsk, back to Execute as default", async () => {
     const { modeCalls } = page({ ...TASK, permission_mode: "bypassPermissions" });
-    fireEvent.click(within(modeGroup()).getByRole("radio", { name: "Strict" }));
+    fireEvent.click(within(modeGroup()).getByRole("radio", { name: "Don't ask" }));
     await waitFor(() => expect(modeCalls()).toHaveLength(1));
     expect(modeCalls()[0].params).toEqual({ task_id: "occ-2", permission_mode: "dontAsk" });
-    await waitFor(() => expect(within(modeGroup()).getByRole("radio", { name: "Ask" }).hasAttribute("disabled")).toBe(false));
-    fireEvent.click(within(modeGroup()).getByRole("radio", { name: "Ask" }));
+    await waitFor(() => expect(within(modeGroup()).getByRole("radio", { name: "Execute" }).hasAttribute("disabled")).toBe(false));
+    fireEvent.click(within(modeGroup()).getByRole("radio", { name: "Execute" }));
     await waitFor(() => expect(modeCalls()).toHaveLength(2));
     expect(modeCalls()[1].params).toEqual({ task_id: "occ-2", permission_mode: "default" });
   });
 
   it("asks nothing when the person picks the mode the task already has", () => {
     const { modeCalls } = page(TASK);
-    fireEvent.click(within(modeGroup()).getByRole("radio", { name: "Ask" }));
+    fireEvent.click(within(modeGroup()).getByRole("radio", { name: "Execute" }));
     expect(modeCalls()).toEqual([]);
   });
 
@@ -123,9 +123,9 @@ describe("the run mode", () => {
         throw new Error("set_scheduled_task_mode: only igni's window may do this");
       },
     });
-    fireEvent.click(within(modeGroup()).getByRole("radio", { name: "Strict" }));
+    fireEvent.click(within(modeGroup()).getByRole("radio", { name: "Don't ask" }));
     expect((await screen.findByRole("alert")).textContent).toContain("only igni's window may do this");
-    expect(within(modeGroup()).getByRole("radio", { name: "Ask" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(modeGroup()).getByRole("radio", { name: "Execute" }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("states the organisation's clamp when it held the latest run back", async () => {
@@ -134,7 +134,7 @@ describe("the run mode", () => {
       { runs: [run({ run_id: "r2", mode: "bypassPermissions", effective_mode: "default", clamped: true })] },
     );
     expect((await screen.findByRole("note")).textContent).toBe(
-      "Your organisation's policy does not allow Auto now, so the last run ran as Ask.",
+      "Your organisation's policy does not allow Auto now, so the last run ran as Execute.",
     );
   });
 
@@ -147,7 +147,7 @@ describe("the run mode", () => {
   it("is a fact, not a control, on a task that will not run again", () => {
     page({ ...TASK, status: "completed", permission_mode: "dontAsk" });
     expect(screen.queryByRole("radiogroup")).toBeNull();
-    expect(screen.getByText("Strict")).toBeTruthy();
+    expect(screen.getByText("Don't ask")).toBeTruthy();
   });
 });
 
@@ -173,7 +173,7 @@ describe("the task's runs", () => {
     expect(rows[0].textContent).toContain("Failed");
     expect(rows[0].textContent).toContain("2m 05s");
     expect(rows[0].textContent).toContain("12k tokens");
-    expect(rows[0].textContent).toContain("clamped to Ask by your organisation's policy");
+    expect(rows[0].textContent).toContain("clamped to Execute by your organisation's policy");
     expect(rows[1].textContent).toContain("Finished");
     expect(rows[1].textContent).toContain("42s");
     expect(rows[1].textContent).toContain("812 tokens");

@@ -13,7 +13,7 @@ export interface RunModeOption {
 export const RUN_MODE_OPTIONS: readonly RunModeOption[] = [
   {
     value: "default",
-    label: "Ask",
+    label: "Execute",
     desc: "Pauses the run at anything that needs approval and asks you.",
   },
   {
@@ -23,7 +23,7 @@ export const RUN_MODE_OPTIONS: readonly RunModeOption[] = [
   },
   {
     value: "dontAsk",
-    label: "Strict",
+    label: "Don't ask",
     desc: "Never asks: anything without an allow rule is refused, and the run goes on.",
   },
 ];

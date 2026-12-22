@@ -1,4 +1,4 @@
-/** A scheduled task's run mode — Ask, Auto, Strict — as the person sets it
+/** A scheduled task's run mode — Execute, Auto, Don't ask — as the person sets it
  *  on the task's page. Only igni's window may call
  *  ``set_scheduled_task_mode``, so this control is the one way a task's
  *  runs come to go without asking. */
