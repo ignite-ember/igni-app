@@ -217,3 +217,55 @@ test("a new scheduled task is given only the secrets picked", async ({ page, bac
   await expect(facts.getByText("ISORA_API_KEY")).toBeVisible();
   await shot(page, "task-page-secrets");
 });
+
+test("the mode chip switches through set_permission_mode and says a policy's refusal beside it", async ({
+  page,
+  backend,
+  appUrl,
+}) => {
+  mock(backend);
+  let mode = "default";
+  backend.onRpc("get_status", () => signedInStatus({ permission_mode: mode }));
+  backend.onRpc("get_permission_mode", () => ({
+    mode,
+    started_in: "default",
+    allowed: ["default", "plan", "acceptEdits"],
+    locked_by: "group",
+  }));
+  backend.onRpc("set_permission_mode", (args) => {
+    if (args.mode === "acceptEdits") {
+      const e = new Error("Accept edits is not allowed while a review is open in this project.");
+      (e as Error & { code?: string }).code = "mode_refused";
+      throw e;
+    }
+    mode = String(args.mode);
+    return { mode, started_in: "default", allowed: ["default", "plan", "acceptEdits"], locked_by: "group" };
+  });
+  await ready(page, appUrl);
+
+  const chip = page.locator(".chip.composer-mode");
+  await expect(chip.locator(".composer-mode-lock")).toBeVisible();
+  await chip.click();
+  const auto = page.locator(".send-mode-menu [role=menuitem]").filter({ has: page.locator(".cmd", { hasText: /^Auto/ }) });
+  await expect(auto).toHaveAttribute("aria-disabled", "true");
+  await expect(auto).toContainText("Locked by your group's policy.");
+  // The menu opens above the chip, outside its box: the page is shot.
+  await shot(page, "mode-chip-locked");
+  await page.locator(".send-mode-menu [role=menuitem]").filter({ has: page.locator(".cmd", { hasText: /^Plan/ }) }).click();
+  const sets = () => backend.received().filter((m) => m.type === "rpc_request" && m.method === "set_permission_mode");
+  await expect.poll(() => sets().length).toBe(1);
+  expect(sets()[0].args).toEqual({ mode: "plan" });
+  // No slash command went out.
+  expect(backend.received().filter((m) => m.type === "command")).toEqual([]);
+  await expect(chip).toContainText("Plan");
+
+  // Allowed by the list, refused when asked: said beside the chip, not in
+  // the transcript, and the mode stays.
+  await chip.click();
+  await page.locator(".send-mode-menu [role=menuitem]").filter({ has: page.locator(".cmd", { hasText: /^Accept edits/ }) }).click();
+  const refused = page.locator(".composer-mode-refused");
+  await expect(refused).toHaveText("Accept edits is not allowed while a review is open in this project.");
+  await expect(page.locator(".msg-error")).toHaveCount(0);
+  await expect(chip).toContainText("Plan");
+  await shot(page, "mode-chip-refused", page.locator(".composer-dock, .composer").first());
+});

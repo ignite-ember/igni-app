@@ -16,6 +16,7 @@ import type { SessionContextActions } from "./StatusBits";
 import { Composer } from "./composer/Composer";
 import type { ComposerActions, ComposerCatalog, ComposerHandle } from "./composer/composerContract";
 import { HitlDialog } from "./HitlDialog";
+import { useModePolicy } from "../chat/useModePolicy";
 
 export interface AppComposerProps {
   composerRef: RefObject<ComposerHandle | null>;
@@ -74,6 +75,7 @@ export function AppComposer({
   onSend,
 }: AppComposerProps) {
   const permissionMode = status?.permission_mode;
+  const modePolicy = useModePolicy(switcher, permissionMode);
   const { controls } = run;
   // Stop is Escape: with an approval waiting it rejects them all and
   // cancels, otherwise it cancels.
@@ -87,9 +89,9 @@ export function AppComposer({
         actions.submit(text);
       },
       onStop: stop,
-      onPickMode: (mode) => switcher.pickMode(permissionMode, mode),
+      onPickMode: modePolicy.pick,
     }),
-    [switcher, actions, stop, permissionMode, onSend],
+    [switcher, actions, stop, modePolicy.pick, onSend],
   );
   const contextActions = useMemo<SessionContextActions>(
     () => ({
@@ -141,6 +143,8 @@ export function AppComposer({
           status={status}
           permissionMode={permissionMode}
           onPickMode={composerActions.onPickMode}
+          modePolicy={modePolicy.state}
+          modeRefusal={modePolicy.refusal}
           contextActions={contextActions}
           busy={run.processing}
         />

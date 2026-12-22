@@ -6594,6 +6594,42 @@ button.activity-file-chip:focus-visible {
   color: var(--danger-text, #f28376);
 }
 
+/* A mode the organisation's policy locks: offered, faint, with a lock,
+   saying what locks it — never picked. */
+.popup-item.is-locked {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.popup-item.is-locked .cmd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.composer-mode-lock {
+  display: inline-flex;
+  opacity: 0.8;
+}
+
+/* Why the last pick was refused, under the chip, until the next pick. */
+.composer-mode-refused {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  z-index: 5;
+  max-width: 320px;
+  width: max-content;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--danger, #ef6a5a) 45%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface, #30302e);
+  color: var(--danger-text, #f28376);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  white-space: normal;
+}
+
 /* Model picker: compact dropdown anchored above its chip (bottom
    right of the composer), not the full-width autocomplete strip. */
 .popup-menu.model-menu {

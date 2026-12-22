@@ -114,6 +114,10 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   "chat/useHitl.ts": {
     data: ["pending"],
   },
+  "chat/useModePolicy.ts": {
+    data: ["state"],
+    pending: ["refusal"],
+  },
   "chat/useSessionBinding.ts": {
     data: ["conn", "sessionBound"],
   },
