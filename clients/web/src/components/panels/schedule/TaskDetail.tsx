@@ -19,6 +19,8 @@ import { HeroChip } from "../../page/HeroChip";
 import { CopyTextButton, MonoBlock } from "../MonoBlock";
 import { RunList } from "./RunList";
 import { RunModeControl } from "./RunModeControl";
+import { TaskEditor } from "./TaskEditor";
+import { secretsLabel } from "../../SecretsPicker";
 import { modeLabel, policyNote } from "./runView";
 import {
   dueOf,
@@ -130,6 +132,7 @@ export function TaskDetail({
   const [runAnswer, setRunAnswer] = useState<string | null>(null);
   const [runError, setRunError] = useState("");
   const [cancelling, setCancelling] = useState(false);
+  const [editing, setEditing] = useState(false);
   const status = task.status || "pending";
   const live = isLive(status);
   const result = task.result ?? "";
@@ -140,6 +143,16 @@ export function TaskDetail({
     setRunning(true);
     setRunError("");
     try {
+      if (task.workflow) {
+        // A workflow task runs its workflow now, as it would at its time.
+        const started = await client.rpc<{ workflow_run_id?: string }>("run_workflow", {
+          name: task.workflow,
+          args: task.workflow_args ?? {},
+          ...(task.secrets !== undefined ? { secrets: task.secrets } : {}),
+        });
+        setRunAnswer(`Started ${task.workflow} (run ${started?.workflow_run_id ?? "?"}); it goes on in this session's chat.`);
+        return;
+      }
       const r = await client.rpc<RunResult>("execute_scheduled_task", { description: task.description });
       setRunAnswer(r?.result ?? "");
     } catch (e) {
@@ -157,6 +170,26 @@ export function TaskDetail({
       setCancelling(false);
     }
   };
+
+  // Only a task still to run can be changed (``update_scheduled_task``).
+  const canEdit = status === "pending" && !!task.id;
+
+  if (editing)
+    return (
+      <div className="entity-detail task-detail">
+        <DetailSection title="Change the task">
+          <TaskEditor
+            client={client}
+            task={task}
+            onCancel={() => setEditing(false)}
+            onSaved={() => {
+              setEditing(false);
+              void onChanged();
+            }}
+          />
+        </DetailSection>
+      </div>
+    );
 
   return (
     <div className="entity-detail task-detail">
@@ -191,6 +224,11 @@ export function TaskDetail({
             >
               Run now
             </Button>
+            {canEdit && (
+              <Button onClick={() => setEditing(true)} title="Change what it runs, when, and with which secrets">
+                Edit
+              </Button>
+            )}
             {live && task.id && (
               <Button variant="danger" icon={<XIcon size={11} />} busy={cancelling} onClick={() => void cancel()}>
                 Cancel
@@ -206,6 +244,9 @@ export function TaskDetail({
             { label: "Schedule", value: task.recurrence || "Once" },
             !!dueOf(task) && { label: whenFact(status), value: formatWhen(dueOf(task)) },
             !!task.time_zone && { label: "Time zone", value: task.time_zone },
+            !!task.workflow && { label: "Workflow", value: task.workflow, mono: true },
+            !!task.retries && { label: "Retries", value: String(task.retries) },
+            task.secrets !== undefined && { label: "Secrets", value: secretsLabel(task.secrets) },
             !!mode && !live && { label: "Run mode", value: modeLabel(mode) },
             !!task.created_at && { label: "Created", value: formatWhen(task.created_at) },
           ]}

@@ -348,3 +348,75 @@ describe("MirrorEventRouter", () => {
     expect(s.t.kinds()).toContain("assistant");
   });
 });
+
+describe("StreamEventRouter — a call allowed with changes", () => {
+  function setup() {
+    const t = new ArrayTranscript();
+    const run = phase("streaming");
+    const hitl = approvals();
+    const shell = { setStatus: vi.fn(), refreshStatus: vi.fn(async () => {}), refreshSessions: vi.fn(async () => {}) };
+    const router = new StreamEventRouter({
+      client: { rpc: vi.fn() } as never,
+      view: t.view,
+      hitl: hitl.requests,
+      run,
+      shell,
+      revertAutoAccept: vi.fn(),
+    });
+    return { t, run, hitl, router };
+  }
+  const asked = { requirement_id: "a", tool_name: "docchain_update", friendly_name: "Update document", tool_args: { owner: "x" } } as never;
+
+  it("edit_refused opens the answered approvals again and the run waits on them", () => {
+    const s = setup();
+    s.hitl.requests.show([asked]);
+    s.hitl.requests.answer([{ requirement_id: "a", action: "confirm", choice: "once", edited_args: { owner: "y" } }]);
+    s.router.route({ type: "error", code: "edit_refused", text: "owner: not an email" } as ServerMessage);
+    expect(s.hitl.open()?.[0]).toMatchObject({ requirement_id: "a", edit_refused: "owner: not an email", edit_draft: { owner: "y" } });
+    expect(s.run.runPhaseRef.current).toBe("awaiting_approval");
+    expect(s.t.items).toEqual([]);
+  });
+
+  it("any other error, or an edit_refused with nothing answered, is the transcript's", () => {
+    const s = setup();
+    s.router.route({ type: "error", text: "boom" } as ServerMessage);
+    s.router.route({ type: "error", code: "edit_refused", text: "stray" } as ServerMessage);
+    expect(s.t.items.map((i) => i.kind)).toEqual(["error", "error"]);
+    expect(s.hitl.open()).toBeNull();
+  });
+
+  it("a resolved edit leaves a note naming the tool and what changed", () => {
+    const s = setup();
+    s.hitl.requests.show([asked]);
+    s.hitl.requests.answer([{ requirement_id: "a", action: "confirm", choice: "once", edited_args: { owner: "y" } }]);
+    s.router.route({
+      type: "requirement_resolved",
+      requirement_id: "a",
+      edited: true,
+      original_args: { owner: "x", keep: 1, gone: true },
+      edited_args: { owner: "y", keep: 1, added: [1] },
+    } as ServerMessage);
+    expect(s.t.items).toHaveLength(1);
+    expect(s.t.items[0]).toMatchObject({
+      kind: "info",
+      text: "You allowed Update document with changes:\nowner: x → y\ngone: true → (removed)\nadded: (none) → [1]",
+    });
+  });
+
+  it("a plain resolution leaves no note", () => {
+    const s = setup();
+    s.hitl.requests.show([asked]);
+    s.router.route({ type: "requirement_resolved", requirement_id: "a" } as ServerMessage);
+    expect(s.t.items).toEqual([]);
+  });
+});
+
+describe("editedNote", () => {
+  it("cuts a long value and names a call it does not know", async () => {
+    const { editedNote } = await import("./streamEventRouter");
+    const note = editedNote("", { original_args: { body: "a".repeat(200) }, edited_args: { body: "b" } });
+    expect(note.startsWith("You allowed the call with changes:\nbody: ")).toBe(true);
+    expect(note).toContain(`${"a".repeat(79)}… → b`);
+    expect(editedNote("Run", { original_args: { x: 1 }, edited_args: { x: 1 } })).toBe("You allowed Run with changes.");
+  });
+});

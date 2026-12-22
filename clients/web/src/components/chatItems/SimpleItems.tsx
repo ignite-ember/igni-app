@@ -10,8 +10,11 @@ export function AgentLine({ item }: ItemRendererProps<"agent">) {
   return <div className="agent-dispatch">{item.text}</div>;
 }
 
+/** A note; one of several lines (an approval allowed with changes, one
+ *  line per argument) keeps its lines. */
 export function InfoLine({ item }: ItemRendererProps<"info">) {
-  return <div className="msg-info">{item.text}</div>;
+  const lines = item.text.includes("\n");
+  return <div className={lines ? "msg-info msg-info--lines" : "msg-info"}>{item.text}</div>;
 }
 
 /** A failure, softly: the mark that says it went wrong and the words

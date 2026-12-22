@@ -120,6 +120,15 @@ export interface HITLRequest extends BaseMessage {
   /** Parent → leaf, e.g. ["igni", "safety check"]; empty for igni's
    *  own agent. */
   agent_path: string[];
+  /** The person may change the call's arguments before allowing it
+   *  (an agent's own paused call); absent from an older backend. */
+  editable?: boolean;
+  /** Client-side, never on the wire: why the backend refused the
+   *  arguments the person last gave this request (``edit_refused``). */
+  edit_refused?: string;
+  /** Client-side, never on the wire: the arguments that were refused,
+   *  so the person edits on from them. */
+  edit_draft?: Record<string, unknown>;
 }
 
 export interface RunPaused extends BaseMessage {
@@ -228,6 +237,8 @@ export interface Info extends BaseMessage {
 export interface ErrorMessage extends BaseMessage {
   type: "error";
   text: string;
+  /** A machine-readable reason, e.g. ``edit_refused``; absent for most. */
+  code?: string;
 }
 
 export interface StreamEnd extends BaseMessage {
@@ -280,6 +291,12 @@ export interface UserMessageReceived extends BaseMessage {
 export interface RequirementResolved extends BaseMessage {
   type: "requirement_resolved";
   requirement_id: string;
+  /** The person allowed the call with arguments of their own. */
+  edited?: boolean;
+  /** The call's arguments as the agent asked, when ``edited``. */
+  original_args?: Record<string, unknown> | null;
+  /** The arguments the call ran with, when ``edited``. */
+  edited_args?: Record<string, unknown> | null;
 }
 
 /** The reason for an open approval, arriving after its dialog — the

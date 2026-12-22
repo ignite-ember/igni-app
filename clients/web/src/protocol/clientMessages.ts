@@ -19,6 +19,11 @@ export interface HITLDecision {
    * under the OLD mode and re-prompted.
    */
   set_permission_mode?: "acceptEdits" | "bypassPermissions";
+  /** The arguments the call runs with instead of the agent's: only
+   *  with ``confirm`` and ``once``, and only for an ``editable``
+   *  request. The backend checks them against the tool's schema and
+   *  the permission rules; a refusal comes back as ``edit_refused``. */
+  edited_args?: Record<string, unknown>;
 }
 
 export interface UserMessage extends BaseMessage {

@@ -56,3 +56,66 @@
   max-height: none;
   overflow: visible;
 }
+
+/* ── Editing a call's arguments before allowing it ─────────────── */
+
+/* The same grid as the read-only rows, so the fields sit where the
+   values did. */
+.hitl-args--edit {
+  row-gap: var(--space-4);
+}
+
+.hitl-args--edit .hitl-arg-key {
+  padding-top: 9px;
+}
+
+.hitl-edit-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid var(--border, #4a4a45);
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset, #1f1f1d);
+  color: var(--fg, #f0efea);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  outline: none;
+}
+
+.hitl-edit-input:focus-visible {
+  border-color: var(--igni-orange, #ee6138);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--igni-orange, #ee6138) 25%, transparent);
+}
+
+.hitl-edit-input[aria-invalid="true"] {
+  border-color: var(--danger, #ef6a5a);
+}
+
+.hitl-edit-area {
+  resize: vertical;
+  line-height: 1.45;
+}
+
+/* Yes / No at their own width, not stretched across the card. */
+.backend-switch-control.hitl-edit-choice {
+  display: inline-flex;
+}
+
+.hitl-edit-choice .backend-switch-option {
+  flex: 0 0 auto;
+  min-width: 64px;
+}
+
+.hitl-edit-error {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--danger, #ef6a5a);
+}
+
+/* The backend refused the arguments the person gave: said above the
+   fields, in the danger hue, until they answer again. */
+.dialog-sub.hitl-edit-refused {
+  color: var(--danger, #ef6a5a);
+}

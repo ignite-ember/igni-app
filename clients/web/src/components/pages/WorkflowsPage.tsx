@@ -11,6 +11,7 @@ import { EntityCard } from "../page/EntityCard";
 import { HeroChip } from "../page/HeroChip";
 import { PageEmpty } from "../page/PageEmpty";
 import { PageHeaderControls } from "../page/PageHeaderControls";
+import { WorkflowLauncher } from "../../chat/workflowLauncher";
 import { WorkflowDetail } from "./workflows/WorkflowDetail";
 import {
   WORKFLOW_FILTERS,
@@ -81,7 +82,8 @@ export function WorkflowsPage({
 
   const all = workflows ?? [];
   const shown = visibleWorkflows(all, query, filter, sort);
-  const run = (wf: WorkflowMeta) => onRun(`/workflows ${wf.name ?? ""}`);
+  const run = (wf: WorkflowMeta, secrets: string[] | null = null) =>
+    onRun(WorkflowLauncher.command(wf.name ?? "", secrets));
   const clear = () => {
     setQuery("");
     setFilter("all");
@@ -129,7 +131,7 @@ export function WorkflowsPage({
       }
     >
       {selected ? (
-        <WorkflowDetail workflow={selected} onRun={() => run(selected)} />
+        <WorkflowDetail workflow={selected} client={client} onRun={(secrets) => run(selected, secrets)} />
       ) : (
         <>
           {error && (

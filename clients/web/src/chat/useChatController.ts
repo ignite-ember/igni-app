@@ -108,7 +108,7 @@ function wireChatController(deps: ChatControllerDeps): ChatController {
     },
   };
   const resolveHitl = (decisions: HitlAnswers): void => {
-    hitl.clear();
+    hitl.answer(decisions);
     void streamer.resume(decisions);
   };
   return { streamer, commands, sessions, mirror, submitter, handlers, resolveHitl };

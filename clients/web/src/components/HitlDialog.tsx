@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { HITLDecision } from "../protocol/clientMessages";
 import type { HITLRequest } from "../protocol/messages";
+import { HitlArgsEditor } from "./HitlArgsEditor";
 import { HitlArgsView } from "./HitlArgsView";
 import { Button } from "./page/Button";
 
@@ -65,8 +66,23 @@ export function HitlDialog({
 }) {
   const [index, setIndex] = useState(0);
   const [decisions, setDecisions] = useState<HITLDecision[]>([]);
+  // The requirement whose arguments are being edited, and where the
+  // edit stands (``null`` while a field is invalid).
+  const [editing, setEditing] = useState<string | null>(null);
+  const [edited, setEdited] = useState<Record<string, unknown> | null>(null);
   const req = requirements[index];
   if (!req) return null;
+  const isEditing = editing === req.requirement_id;
+
+  const startEdit = () => {
+    const from = req.edit_draft ?? req.tool_args ?? {};
+    setEdited(from);
+    setEditing(req.requirement_id);
+  };
+  const stopEdit = () => {
+    setEditing(null);
+    setEdited(null);
+  };
 
   /** Index of the next requirement the user still has to answer, or
    *  ``-1`` when the batch is complete.
@@ -88,11 +104,12 @@ export function HitlDialog({
   const decide = (
     action: HITLDecision["action"],
     choice: HITLDecision["choice"],
+    editedArgs?: Record<string, unknown>,
   ) => {
-    const next = [
-      ...decisions,
-      { requirement_id: req.requirement_id, action, choice },
-    ];
+    const decision: HITLDecision = { requirement_id: req.requirement_id, action, choice };
+    if (editedArgs) decision.edited_args = editedArgs;
+    const next = [...decisions, decision];
+    stopEdit();
     const nextIdx = nextUndecided(index, next);
     if (nextIdx === -1) {
       onResolve(next);
@@ -183,7 +200,32 @@ export function HitlDialog({
         ) : (
           req.details && <div className="dialog-sub">{req.details}</div>
         )}
-        <HitlArgsView args={req.tool_args} cwd={projectDir} />
+        {req.edit_refused && (
+          <div className="dialog-sub hitl-edit-refused" role="alert">
+            Not allowed with your changes: {req.edit_refused}
+          </div>
+        )}
+        {isEditing ? (
+          // Escape here leaves the edit; the window's Escape (reject all
+          // and stop) is not reached while a field has the key.
+          <div
+            className="hitl-edit"
+            onKeyDown={(e) => {
+              if (e.key !== "Escape") return;
+              e.preventDefault();
+              e.stopPropagation();
+              stopEdit();
+            }}
+          >
+            <HitlArgsEditor
+              key={req.requirement_id}
+              args={req.edit_draft ?? req.tool_args ?? {}}
+              onChange={setEdited}
+            />
+          </div>
+        ) : (
+          <HitlArgsView args={req.tool_args} cwd={projectDir} />
+        )}
         {/* Action rows are indented to align with col-2 of the
             ``.hitl-args`` grid above — that's where the args' value
             "rectangles" (file pill, diff old/new, command block)
@@ -192,7 +234,19 @@ export function HitlDialog({
             col-2 lands at ~86px from the card's left edge. Buttons
             then sit visually beneath the values they're acting on,
             not floating against the card's left wall. */}
-        {showAcceptEditsShortcut ? (
+        {isEditing ? (
+          <div className="dialog-actions" style={{ paddingLeft: 86 }}>
+            <Button
+              variant="primary"
+              disabled={edited === null}
+              onClick={() => edited && decide("confirm", "once", edited)}
+              title="Run the call with the arguments above, this once"
+            >
+              Allow with changes
+            </Button>
+            <Button onClick={stopEdit}>Cancel</Button>
+          </div>
+        ) : showAcceptEditsShortcut ? (
           <div
             style={{
               display: "inline-flex",
@@ -222,6 +276,7 @@ export function HitlDialog({
               >
                 Allow similar
               </Button>
+              {req.editable && <Button onClick={startEdit}>Edit</Button>}
               <Button
                 variant="danger"
                 onClick={() => decide("reject", "")}
@@ -246,6 +301,11 @@ export function HitlDialog({
             >
               Allow similar
             </Button>
+            {req.editable && (
+              <Button onClick={startEdit} title="Change the call's arguments, then allow it once">
+                Edit
+              </Button>
+            )}
             <Button
               variant="danger"
               onClick={() => decide("reject", "")}
@@ -256,7 +316,9 @@ export function HitlDialog({
         )}
         {/* Escape is global (``useHitl``) and does more than close the
             dialog, so it is said where the answer is given. */}
-        <div className="hitl-esc-hint">Esc rejects all and stops</div>
+        <div className="hitl-esc-hint">
+          {isEditing ? "Esc leaves the edit" : "Esc rejects all and stops"}
+        </div>
       </div>
     </div>
   );

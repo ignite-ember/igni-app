@@ -46,3 +46,46 @@ describe("HitlRequests", () => {
     expect(h.open()).toBeNull();
   });
 });
+
+describe("HitlRequests — an answer the backend may refuse", () => {
+  const edit = { requirement_id: "a", action: "confirm", choice: "once", edited_args: { x: 2 } } as const;
+
+  it("answer closes the dialog; a refusal opens every request of it again, the edited one saying why", () => {
+    const h = approvals();
+    h.requests.show([req("a", { tool_args: { x: 1 } }), req("b")]);
+    h.requests.answer([edit, { requirement_id: "b", action: "reject", choice: "" }]);
+    expect(h.open()).toBeNull();
+    expect(h.requests.refused("x must be odd")).toBe(true);
+    expect(h.open()).toEqual([
+      { ...req("a", { tool_args: { x: 1 } }), edit_refused: "x must be odd", edit_draft: { x: 2 } },
+      { ...req("b"), edit_refused: undefined, edit_draft: undefined },
+    ]);
+    // Brought back once: a second refusal has nothing to bring back.
+    expect(h.requests.refused("again")).toBe(false);
+  });
+
+  it("an answer without edits keeps nothing to bring back", () => {
+    const h = approvals();
+    h.requests.show([req("a")]);
+    h.requests.answer([{ requirement_id: "a", action: "confirm", choice: "once" }]);
+    expect(h.requests.refused("x")).toBe(false);
+    expect(h.open()).toBeNull();
+  });
+
+  it("clear forgets the answer", () => {
+    const h = approvals();
+    h.requests.show([req("a")]);
+    h.requests.answer([edit]);
+    h.requests.clear();
+    expect(h.requests.refused("x")).toBe(false);
+  });
+
+  it("answered finds a request open or just answered", () => {
+    const h = approvals();
+    h.requests.show([req("a", { friendly_name: "Update" }), req("b")]);
+    expect(h.requests.answered("b")?.requirement_id).toBe("b");
+    h.requests.answer([edit]);
+    expect(h.requests.answered("a")?.friendly_name).toBe("Update");
+    expect(h.requests.answered("zz")).toBeUndefined();
+  });
+});

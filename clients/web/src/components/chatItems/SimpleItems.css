@@ -39,3 +39,8 @@
 .msg-error.error-line .error-line-text {
   min-width: 0;
 }
+
+/* A note of several lines keeps them. */
+.msg-info--lines {
+  white-space: pre-line;
+}

@@ -56,7 +56,15 @@ describe("SlashCommandRouter", () => {
     await s.router.run("/workflows");
     expect(s.deps.shell.goPage).toHaveBeenCalledWith({ kind: "workflows", label: "Workflows" });
     await s.router.run("/workflows build");
-    expect(s.deps.workflows.start).toHaveBeenCalledWith("build", {});
+    expect(s.deps.workflows.start).toHaveBeenCalledWith("build", {}, undefined);
+    await s.router.run("/workflows build --secrets=GH_TOKEN,JIRA {\"x\":1}");
+    expect(s.deps.workflows.start).toHaveBeenLastCalledWith("build", { x: 1 }, ["GH_TOKEN", "JIRA"]);
+    await s.router.run("/workflows build --secrets=none");
+    expect(s.deps.workflows.start).toHaveBeenLastCalledWith("build", {}, []);
+    const before = s.t.items.length;
+    await s.router.run("/workflows build --secrets=bad-name");
+    expect(s.t.items.at(-1)).toMatchObject({ kind: "error" });
+    expect(s.t.items.length).toBe(before + 1);
     await s.router.run("/workflows build {nope}");
     expect(s.t.items.at(-1)).toMatchObject({ kind: "error" });
     expect(s.deps.client.handleCommand).not.toHaveBeenCalled();

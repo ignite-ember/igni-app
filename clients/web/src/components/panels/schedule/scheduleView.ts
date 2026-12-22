@@ -19,6 +19,15 @@ export interface ScheduledTask {
   time_zone?: string;
   /** When it is due, ISO UTC. */
   due_at?: string;
+  /** How many times a failed run is tried again (0–5). */
+  retries?: number;
+  /** The workflow it starts instead of a prompt; empty for a prompt. */
+  workflow?: string;
+  /** That workflow's input. */
+  workflow_args?: Record<string, unknown>;
+  /** The only secrets its runs' shell commands see; ``null`` or absent:
+   *  every secret the VM holds. */
+  secrets?: string[] | null;
 }
 
 export const isLive = (s?: string) => s === "pending" || s === "running";
