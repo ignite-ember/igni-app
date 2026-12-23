@@ -99,7 +99,7 @@ export function TimeZonePicker({
   const move = (to: number) => {
     const next = Math.max(0, Math.min(matches.length - 1, to));
     setActive(next);
-    list.current?.children[next]?.scrollIntoView({ block: "nearest" });
+    list.current?.children[next]?.scrollIntoView?.({ block: "nearest" });
   };
 
   return (
