@@ -14,7 +14,7 @@ import { WirePayload } from "./wirePayload";
 export const RUN_OUTCOMES = ["running", "succeeded", "failed", "waiting", "gave_up"] as const;
 export type RunOutcome = (typeof RUN_OUTCOMES)[number];
 
-/** How a task's runs treat approvals: Ask, Auto, Strict. */
+/** How a task's runs treat approvals: Execute, Auto, Don't ask. */
 export const RUN_MODES = ["default", "bypassPermissions", "dontAsk"] as const;
 export type RunMode = (typeof RUN_MODES)[number];
 

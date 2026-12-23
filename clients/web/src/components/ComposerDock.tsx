@@ -4,6 +4,7 @@ import type { BackendSnapshot } from "../cloud/backendState";
 import { chipLabel, chipTitle } from "../cloud/backendTexts";
 import { ModeChip } from "./composer/ModeChip";
 import type { PermissionMode } from "./composer/permissionModes";
+import type { PermissionModeState } from "../protocol/permissionModeState";
 import type { PermissionModeName, StatusUpdate } from "../protocol/messages";
 import { BackendSwitch } from "./BackendSwitch";
 import { CheckIcon, ChevronIcon, CloudIcon, FolderIcon } from "./Icons";
@@ -27,6 +28,8 @@ export function ComposerDock({
   status,
   permissionMode,
   onPickMode,
+  modePolicy = null,
+  modeRefusal = "",
   contextActions,
   busy,
 }: {
@@ -37,6 +40,9 @@ export function ComposerDock({
   status: StatusUpdate | null;
   permissionMode?: PermissionModeName;
   onPickMode?: (mode: PermissionMode) => void;
+  /** What the session's policy allows, and why a pick was refused. */
+  modePolicy?: PermissionModeState | null;
+  modeRefusal?: string;
   /** The context operations in the session readout. */
   contextActions?: SessionContextActions;
   /** A reply is running in the open chat. */
@@ -51,6 +57,7 @@ export function ComposerDock({
   const envIcon = backend?.side === "cloud" ? <CloudIcon size={14} /> : <ComputerIcon />;
 
   return (
+    <>
     <div className="composer-dock">
       {/* Where igni runs. A menu to switch when the group offers both
           sides; otherwise a plain, read-only label so the person can
@@ -98,7 +105,7 @@ export function ComposerDock({
         )}
       </DockMenu>
       <span className="composer-dock-end">
-        <ModeChip permissionMode={permissionMode} onPickMode={onPickMode} />
+        <ModeChip permissionMode={permissionMode} onPickMode={onPickMode} policy={modePolicy} />
         {status && (
           <SessionContext
             sessionId={sessionId}
@@ -111,6 +118,14 @@ export function ComposerDock({
         )}
       </span>
     </div>
+    {/* Why the last mode pick was refused: a row of its own under the
+        dock, so it pushes nothing over and covers nothing. */}
+    {modeRefusal && (
+      <div className="composer-dock-note" role="alert">
+        {modeRefusal}
+      </div>
+    )}
+    </>
   );
 }
 

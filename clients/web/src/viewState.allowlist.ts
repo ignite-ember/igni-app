@@ -94,6 +94,12 @@ export const BECAUSE: Record<string, Record<string, string>> = {
   "components/panels/ExtensionsPanel.tsx": {
     draft: "An extension's settings as edited, before they are saved.",
   },
+  "components/panels/schedule/TaskEditor.tsx": {
+    draft: "A scheduled task as entered in its form, before it is created or saved.",
+  },
+  "components/SecretsPicker.tsx": {
+    mode: "Which of All / Only these / None the picker shows while names are ticked: not a permission mode.",
+  },
 };
 
 /** Every view state, by file and category. */
@@ -107,6 +113,10 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   },
   "chat/useHitl.ts": {
     data: ["pending"],
+  },
+  "chat/useModePolicy.ts": {
+    data: ["state"],
+    pending: ["refusal"],
   },
   "chat/useSessionBinding.ts": {
     data: ["conn", "sessionBound"],
@@ -251,7 +261,18 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     pending: ["failures"],
   },
   "components/HitlDialog.tsx": {
-    field: ["index", "decisions"],
+    field: ["index", "decisions", "editing", "edited"],
+  },
+  "components/HitlArgsEditor.tsx": {
+    field: ["fields"],
+  },
+  "components/SecretsPicker.tsx": {
+    data: ["names"],
+    field: ["mode"],
+  },
+  "components/TimeZonePicker.tsx": {
+    field: ["query"],
+    menu: ["active"],
   },
   "components/HostDialog.tsx": {
     field: ["value"],
@@ -415,12 +436,21 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   },
   "components/panels/SchedulePanel.tsx": {
     data: ["tasks"],
-    page: ["filter", "sortBy", "selected"],
+    page: ["filter", "sortBy", "selected", "making"],
     field: ["query"],
   },
   "components/panels/schedule/TaskDetail.tsx": {
     data: ["runs"],
     pending: ["running", "runAnswer", "runError", "cancelling", "modeBusy", "modeError", "modeSet"],
+    page: ["editing"],
+  },
+  "components/panels/schedule/TaskEditor.tsx": {
+    field: ["draft", "tried"],
+    pending: ["busy", "error"],
+    data: ["names"],
+  },
+  "components/pages/workflows/WorkflowDetail.tsx": {
+    field: ["secrets"],
   },
   "components/panels/SkillsPanel.tsx": {
     data: ["skills"],

@@ -11,6 +11,7 @@ import type { IgniClient } from "../protocol/client";
 import type {
   CommandResult,
   ContentDelta,
+  ErrorMessage,
   ReasoningStarted,
   RunCompleted,
   RunPaused,
@@ -47,6 +48,7 @@ export class StreamEventRouter {
     // On the run stream, where the safety check's question was raised.
     requirement_details: (m) => this.deps.hitl.addDetails(m),
     requirement_resolved: (m) => this.onResolved(m),
+    error: (m) => this.onError(m),
     status_update: (m) => this.deps.shell.setStatus(m),
     command_result: (m) => this.onCommandResult(m),
     run_started: (m) => this.onRunStarted(m),
@@ -108,11 +110,28 @@ export class StreamEventRouter {
 
   /** One approval was answered without this dialog (a mode change to
    *  Auto releases the waiting ones): its banner closes, and once none
-   *  is left the run streams on. */
+   *  is left the run streams on. One allowed with the person's own
+   *  arguments says so in the transcript, with what changed. */
   private onResolved(m: RequirementResolved): void {
-    const { hitl, run } = this.deps;
+    const { hitl, run, view } = this.deps;
+    if (m.edited) {
+      const req = hitl.answered(m.requirement_id);
+      view.append(view.chatItems.info(editedNote(req?.friendly_name || req?.tool_name || "", m)));
+    }
     hitl.resolved(m.requirement_id);
     if (!hitl.open && run.runPhaseRef.current === "awaiting_approval") run.setRunPhase("streaming");
+  }
+
+  /** ``edit_refused``: the backend answered nothing of the dialog's
+   *  answer, so its requests wait again, the edited ones saying why.
+   *  Any other error is the transcript's. */
+  private onError(m: ErrorMessage): void {
+    const { hitl, run, view } = this.deps;
+    if (m.code === "edit_refused" && hitl.refused(m.text)) {
+      run.setRunPhase("awaiting_approval");
+      return;
+    }
+    view.apply(m);
   }
 
   /** The backend confirmed the run is live. A top-level run starting
@@ -155,4 +174,31 @@ export class StreamEventRouter {
     // The same RPC latched the count into the backend: show it now.
     void this.deps.shell.refreshStatus();
   }
+}
+
+/** How long one value may read in the note before it is cut. */
+const NOTE_VALUE_CHARS = 80;
+
+/** One argument's value as the note shows it. */
+function noteValue(v: unknown): string {
+  const text = typeof v === "string" ? v : JSON.stringify(v) ?? "";
+  return text.length > NOTE_VALUE_CHARS ? `${text.slice(0, NOTE_VALUE_CHARS - 1)}…` : text;
+}
+
+/** "You allowed Update document with changes: owner: a → b", one line per
+ *  argument that changed (added or removed ones too). */
+export function editedNote(tool: string, m: Pick<RequirementResolved, "original_args" | "edited_args">): string {
+  const before = m.original_args ?? {};
+  const after = m.edited_args ?? {};
+  const names = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
+    (k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]),
+  );
+  const head = `You allowed ${tool || "the call"} with changes`;
+  if (!names.length) return `${head}.`;
+  const lines = names.map((k) => {
+    const was = k in before ? noteValue(before[k]) : "(none)";
+    const now = k in after ? noteValue(after[k]) : "(removed)";
+    return `${k}: ${was} → ${now}`;
+  });
+  return `${head}:\n${lines.join("\n")}`;
 }

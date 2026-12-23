@@ -63,6 +63,7 @@
     "hitl_decision": [
       "action",
       "choice",
+      "edited_args",
       "event_seq",
       "id",
       "requirement_id",
@@ -74,6 +75,7 @@
       "agent_path",
       "details",
       "details_pending",
+      "editable",
       "event_seq",
       "friendly_name",
       "id",
@@ -86,6 +88,7 @@
     "hitl_response": [
       "action",
       "choice",
+      "edited_args",
       "event_seq",
       "id",
       "requirement_id",
@@ -166,8 +169,11 @@
       "type"
     ],
     "requirement_resolved": [
+      "edited",
+      "edited_args",
       "event_seq",
       "id",
+      "original_args",
       "requirement_id",
       "session_id",
       "type"
@@ -483,6 +489,7 @@
       "role"
     ],
     "scheduled_run": [
+      "attempt",
       "clamped",
       "detail",
       "effective_mode",
@@ -494,13 +501,17 @@
       "occurrence_id",
       "outcome",
       "output_tokens",
+      "retry_of",
       "run_id",
+      "secrets",
       "session_deleted",
       "session_id",
       "task_id",
-      "title"
+      "title",
+      "workflow_run_id"
     ],
     "scheduled_task": [
+      "attempt",
       "created_at",
       "description",
       "due_at",
@@ -509,10 +520,15 @@
       "permission_mode",
       "recurrence",
       "result",
+      "retries",
+      "retry_of",
       "scheduled_at",
+      "secrets",
       "series_id",
       "status",
-      "time_zone"
+      "time_zone",
+      "workflow",
+      "workflow_args"
     ]
   }
 }

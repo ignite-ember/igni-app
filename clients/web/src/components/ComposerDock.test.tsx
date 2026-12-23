@@ -125,3 +125,19 @@ describe("the composer dock's mode chip", () => {
     expect(container.querySelector('[role="menu"]')).toBeNull();
   });
 });
+
+describe("the composer dock's mode refusal", () => {
+  it("is a row of its own after the dock, said once, and gone with no refusal", () => {
+    const { container, rerender } = render(
+      <ComposerDock backend={null} projectDir="/work" onPickProject={() => {}} sessionId="s1" status={null} modeRefusal="Auto is not allowed in this group." />,
+    );
+    const note = screen.getByRole("alert");
+    expect(note.textContent).toBe("Auto is not allowed in this group.");
+    expect(note.className).toBe("composer-dock-note");
+    // A sibling of the dock row, not inside it or the chip.
+    expect(note.previousElementSibling?.className).toBe("composer-dock");
+    expect(container.querySelector(".composer-dock [role=alert]")).toBeNull();
+    rerender(<ComposerDock backend={null} projectDir="/work" onPickProject={() => {}} sessionId="s1" status={null} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});

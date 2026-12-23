@@ -1,0 +1,85 @@
+/* A time zone field that filters as one types, its list under it. */
+.tz-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.tz-picker-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 40px 7px 12px;
+  border: 1px solid var(--border, #4a4a45);
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset, #1f1f1d);
+  color: var(--fg, #f0efea);
+  font: inherit;
+  font-size: var(--text-md);
+  outline: none;
+}
+
+.tz-picker-field:focus-visible {
+  border-color: var(--igni-orange, #ee6138);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--igni-orange, #ee6138) 25%, transparent);
+}
+
+/* The chevron, inset from the field's edge. */
+.tz-picker-chevron {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--fg-muted, #b8b5ad);
+  border-bottom: 1.5px solid var(--fg-muted, #b8b5ad);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+.tz-picker-list {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+  border: 1px solid var(--border, #4a4a45);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface, #30302e);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+}
+
+.tz-picker-option,
+.tz-picker-none {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-5);
+  min-height: 34px;
+  align-items: center;
+  padding: 0 var(--space-4);
+  border-radius: 6px;
+  font-size: var(--text-sm);
+  color: var(--fg, #f0efea);
+}
+
+.tz-picker-option {
+  cursor: pointer;
+}
+
+.tz-picker-option.is-active {
+  background: var(--bg-raised, #3a3a37);
+}
+
+.tz-picker-option.is-current .tz-picker-name {
+  font-weight: 600;
+}
+
+.tz-picker-offset,
+.tz-picker-none {
+  color: var(--fg-faint, #a5a49e);
+  font-variant-numeric: tabular-nums;
+}

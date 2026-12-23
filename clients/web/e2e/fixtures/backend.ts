@@ -241,7 +241,14 @@ export async function startFixtureBackend(
               }
             } catch (exc) {
               ws.send(
-                JSON.stringify({ type: "rpc_response", id, error: String(exc) }),
+                // A handler's error may carry the backend's ``code`` (an
+                // ``RpcErrorCode``, or a method's own such as ``mode_refused``).
+                JSON.stringify({
+                  type: "rpc_response",
+                  id,
+                  error: exc instanceof Error ? exc.message : String(exc),
+                  ...((exc as { code?: unknown })?.code ? { code: (exc as { code: unknown }).code } : {}),
+                }),
               );
             }
           })();

@@ -1,0 +1,96 @@
+/* A scheduled task made or changed in place: one column of labelled
+   fields, each as wide as the page allows, the segmented choices igni's
+   own, the actions last. */
+.task-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  max-width: 640px;
+}
+
+.task-editor-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.task-editor-label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--fg-faint, #a5a49e);
+}
+
+.task-editor-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--border, #4a4a45);
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset, #1f1f1d);
+  color: var(--fg, #f0efea);
+  font: inherit;
+  font-size: var(--text-md);
+  outline: none;
+}
+
+.task-editor-input:focus-visible {
+  border-color: var(--igni-orange, #ee6138);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--igni-orange, #ee6138) 25%, transparent);
+}
+
+.task-editor-input.is-mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.task-editor-area {
+  resize: vertical;
+  line-height: 1.45;
+}
+
+/* The segmented control sits at its own width, wrapping on a narrow page. */
+.task-editor-choice {
+  align-self: flex-start;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.task-editor-choice .backend-switch-option {
+  flex: 0 0 auto;
+  min-width: 44px;
+}
+
+/* A select drawn like the fields, its chevron inset from the edge. */
+.task-editor-select {
+  position: relative;
+  display: block;
+}
+
+.task-editor-select select {
+  appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+}
+
+.task-editor-select::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--fg-muted, #b8b5ad);
+  border-bottom: 1.5px solid var(--fg-muted, #b8b5ad);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+.task-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}

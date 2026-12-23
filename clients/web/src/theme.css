@@ -6594,6 +6594,44 @@ button.activity-file-chip:focus-visible {
   color: var(--danger-text, #f28376);
 }
 
+/* A mode the organisation's policy locks: offered, faint, with a lock,
+   saying what locks it — never picked. */
+.popup-item.is-locked {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.popup-item.is-locked .cmd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.composer-mode-lock {
+  display: inline-flex;
+  opacity: 0.8;
+}
+
+/* Why the last mode pick was refused: its own row under the dock, at the
+   composer's width, in the danger hue, until the next pick. It takes its
+   space rather than floating over the composer. */
+.composer-dock-note {
+  max-width: var(--col);
+  margin: var(--space-2) auto 0;
+  padding: var(--space-2) var(--space-2) 0;
+  color: var(--danger-text, #f28376);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  animation: item-in 0.18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-dock-note {
+    animation: none;
+  }
+}
+
 /* Model picker: compact dropdown anchored above its chip (bottom
    right of the composer), not the full-width autocomplete strip. */
 .popup-menu.model-menu {

@@ -15,6 +15,9 @@ export interface WorkflowMeta {
   whenToUse?: string;
   phases?: WorkflowPhase[];
   path?: string;
+  /** The only secrets its runs see unless a run names others; ``null``
+   *  or absent: every secret the VM holds. */
+  secrets?: string[] | null;
 }
 
 /** `project` for a file under the project, `user` for one outside it

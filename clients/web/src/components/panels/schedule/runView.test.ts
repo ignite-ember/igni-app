@@ -30,19 +30,19 @@ describe("a run's figures", () => {
   });
 
   it("names the modes, and an unknown one by itself", () => {
-    expect(["default", "bypassPermissions", "dontAsk", "plan"].map(modeLabel)).toEqual(["Ask", "Auto", "Strict", "plan"]);
+    expect(["default", "bypassPermissions", "dontAsk", "plan"].map(modeLabel)).toEqual(["Execute", "Auto", "Don't ask", "plan"]);
   });
 
   it("says what a clamped run was held to", () => {
     expect(clampNote({ clamped: false, effectiveMode: "default" })).toBe("");
-    expect(clampNote({ clamped: true, effectiveMode: "dontAsk" })).toBe("clamped to Strict by your organisation's policy");
-    expect(clampNote({ clamped: true, effectiveMode: "" })).toBe("clamped to Ask by your organisation's policy");
+    expect(clampNote({ clamped: true, effectiveMode: "dontAsk" })).toBe("clamped to Don't ask by your organisation's policy");
+    expect(clampNote({ clamped: true, effectiveMode: "" })).toBe("clamped to Execute by your organisation's policy");
   });
 
   it("states the policy only for the latest run", () => {
     const clamped = { clamped: true, mode: "bypassPermissions" as const, effectiveMode: "default" };
     const free = { clamped: false, mode: "bypassPermissions" as const, effectiveMode: "bypassPermissions" };
-    expect(policyNote([clamped, free])).toBe("Your organisation's policy does not allow Auto now, so the last run ran as Ask.");
+    expect(policyNote([clamped, free])).toBe("Your organisation's policy does not allow Auto now, so the last run ran as Execute.");
     expect(policyNote([free, clamped])).toBe("");
     expect(policyNote([])).toBe("");
   });

@@ -9,6 +9,7 @@
 
 import type { Dispatch, SetStateAction } from "react";
 
+import type { HITLDecision } from "../protocol/clientMessages";
 import type { HITLRequest, RequirementDetails } from "../protocol/messages";
 import { withDetails } from "./hitlDetails";
 
@@ -16,6 +17,9 @@ export type OpenApprovals = HITLRequest[] | null;
 
 export class HitlRequests {
   private current: OpenApprovals = null;
+  /** What the dialog last answered and the requests it changed the
+   *  arguments of, until the backend accepts or refuses the answer. */
+  private lastAnswer: { requests: HITLRequest[]; edited: Map<string, Record<string, unknown>> } | null = null;
 
   constructor(private readonly set: Dispatch<SetStateAction<OpenApprovals>>) {}
 
@@ -51,7 +55,44 @@ export class HitlRequests {
   }
 
   clear(): void {
+    this.lastAnswer = null;
     this.write(null);
+  }
+
+  /** The dialog answered: it closes, and what it answered is kept in
+   *  case the backend refuses the arguments the person gave. */
+  answer(decisions: readonly HITLDecision[]): void {
+    const edited = new Map(
+      decisions.flatMap((d) => (d.edited_args ? [[d.requirement_id, d.edited_args] as const] : [])),
+    );
+    this.lastAnswer = this.current && edited.size ? { requests: this.current, edited } : null;
+    this.write(null);
+  }
+
+  /** The backend refused the arguments given (``edit_refused``): every
+   *  request of that answer waits again, the edited ones saying why.
+   *  ``false`` when there is no edited answer to bring back. */
+  refused(reason: string): boolean {
+    const last = this.lastAnswer;
+    if (!last) return false;
+    this.lastAnswer = null;
+    this.show(
+      last.requests.map((r) => ({
+        ...r,
+        edit_refused: last.edited.has(r.requirement_id) ? reason : undefined,
+        edit_draft: last.edited.get(r.requirement_id),
+      })),
+    );
+    return true;
+  }
+
+  /** The request ``requirementId`` as the dialog last had it, for the
+   *  note a resolved edit leaves; ``undefined`` when it is not known. */
+  answered(requirementId: string): HITLRequest | undefined {
+    return (
+      this.current?.find((r) => r.requirement_id === requirementId) ??
+      this.lastAnswer?.requests.find((r) => r.requirement_id === requirementId)
+    );
   }
 
   private write(next: OpenApprovals): void {

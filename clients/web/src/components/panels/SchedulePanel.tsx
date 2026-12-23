@@ -14,6 +14,7 @@ import { PageHeaderControls } from "../page/PageHeaderControls";
 import { PageLoading } from "../page/PageLoading";
 import { PageTabs } from "../page/PageTabs";
 import { TaskDetail } from "./schedule/TaskDetail";
+import { TaskEditor } from "./schedule/TaskEditor";
 import { modeLabel } from "./schedule/runView";
 import {
   COMPARE,
@@ -85,6 +86,8 @@ export function SchedulePanel({
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<SortKey>("live");
   const [selected, setSelected] = useState<ScheduledTask | null>(null);
+  // A new task being made, a level down like a task's own page.
+  const [making, setMaking] = useState(false);
   // Where the list was scrolled when a task opened, to land there again.
   const anchor = useRef<HTMLDivElement>(null);
   const listScroll = useRef(0);
@@ -92,8 +95,8 @@ export function SchedulePanel({
 
   useLayoutEffect(() => {
     const el = scroller();
-    if (el) el.scrollTop = selected ? 0 : listScroll.current;
-  }, [selected]);
+    if (el) el.scrollTop = selected || making ? 0 : listScroll.current;
+  }, [selected, making]);
 
   const open = (task: ScheduledTask) => {
     listScroll.current = scroller()?.scrollTop ?? 0;
@@ -139,8 +142,18 @@ export function SchedulePanel({
     .sort(COMPARE[sortBy]);
 
   const hasTasks = all.length > 0;
+  const add = {
+    text: "New task",
+    label: "Schedule a new task",
+    onClick: () => {
+      listScroll.current = scroller()?.scrollTop ?? 0;
+      setMaking(true);
+    },
+  };
   // No tabs or search over an empty list.
-  const headerExtras = hasTasks && !current ? (
+  const headerExtras = current || making ? undefined : !hasTasks ? (
+    <PageHeaderControls add={add} />
+  ) : (
     <PageTabs<FilterKey>
       tabs={FILTERS.map((f) => ({
         key: f.key,
@@ -158,25 +171,39 @@ export function SchedulePanel({
             label: "Search tasks",
           }}
           sort={{ options: SORTS, current: sortBy, onPick: setSortBy }}
+          add={add}
         />
       }
     />
-  ) : undefined;
+  );
 
   return (
     <Drawer
       title="Scheduled tasks"
       levels={{
-        labels: current ? [taskName(current)] : [],
-        onTruncate: () => setSelected(null),
+        labels: making ? ["New task"] : current ? [taskName(current)] : [],
+        onTruncate: () => {
+          setSelected(null);
+          setMaking(false);
+        },
       }}
       // The task's page opens with its own name in the hero.
-      titleInBody={current !== null}
+      titleInBody={current !== null && !making}
       headerExtras={headerExtras}
       onClose={onClose}
     >
       <div ref={anchor} className="tasks-page">
-        {current ? (
+        {making ? (
+          <TaskEditor
+            client={client}
+            onCancel={() => setMaking(false)}
+            onSaved={(task) => {
+              setMaking(false);
+              setSelected(task);
+              void refresh();
+            }}
+          />
+        ) : current ? (
           <TaskDetail
             task={current}
             client={client}
@@ -192,7 +219,7 @@ export function SchedulePanel({
                 title="Nothing scheduled"
                 hint={
                   <>
-                    Use <code>/schedule &lt;description&gt; every &lt;time&gt;</code>.
+                    Use <strong>New task</strong>, or <code>/schedule &lt;description&gt; every &lt;time&gt;</code>.
                   </>
                 }
               />

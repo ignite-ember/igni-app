@@ -8,7 +8,7 @@
  * and whose crumb goes back; a failed read says why and can be retried.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { PageContext } from "../PageShell";
 import { WorkflowsPage } from "./WorkflowsPage";
@@ -38,8 +38,13 @@ const WORKFLOWS: WorkflowMeta[] = [
   },
 ];
 
-function mount(answer: unknown, { asPage = false } = {}) {
-  const rpc = vi.fn(async () => {
+function mount(answer: unknown, { asPage = false, secretNames }: { asPage?: boolean; secretNames?: string[] } = {}) {
+  const rpc = vi.fn(async (method: string) => {
+    // A backend before ``list_secret_names`` refuses it: no secrets choice.
+    if (method === "list_secret_names") {
+      if (!secretNames) throw new Error("unknown method");
+      return { names: secretNames };
+    }
     if (answer instanceof Error) throw answer;
     return answer;
   });
@@ -133,6 +138,36 @@ describe("the workflows page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Workflows" }));
     expect(screen.queryByRole("heading", { name: "triage" })).toBeNull();
     expect(names()).toEqual(["audit", "triage"]);
+  });
+
+  it("runs from a workflow's page with the secrets picked for this run only", async () => {
+    const { onRun } = mount(WORKFLOWS, { asPage: true, secretNames: ["GITHUB_TOKEN", "JIRA_TOKEN"] });
+    await screen.findByText("triage");
+    fireEvent.click(screen.getByRole("button", { name: "Open triage" }));
+    const secrets = await screen.findByRole("radiogroup", { name: "Secrets the next run may use" });
+    // Unchanged: the workflow's own choice, so the command names none.
+    fireEvent.click(screen.getByRole("button", { name: /Run/ }));
+    expect(onRun).toHaveBeenLastCalledWith("/workflows triage");
+    fireEvent.click(within(secrets).getByRole("radio", { name: "Only these" }));
+    fireEvent.click(screen.getByRole("button", { name: "JIRA_TOKEN" }));
+    fireEvent.click(screen.getByRole("button", { name: /Run/ }));
+    expect(onRun).toHaveBeenLastCalledWith("/workflows triage --secrets=JIRA_TOKEN");
+    fireEvent.click(within(secrets).getByRole("radio", { name: "None" }));
+    fireEvent.click(screen.getByRole("button", { name: /Run/ }));
+    expect(onRun).toHaveBeenLastCalledWith("/workflows triage --secrets=none");
+  });
+
+  it("offers no All for a workflow that names its own secrets", async () => {
+    const own = [{ ...WORKFLOWS[0], secrets: ["GITHUB_TOKEN"] }];
+    const { onRun } = mount(own, { asPage: true, secretNames: ["GITHUB_TOKEN", "JIRA_TOKEN"] });
+    await screen.findByText("triage");
+    fireEvent.click(screen.getByRole("button", { name: "Open triage" }));
+    const secrets = await screen.findByRole("radiogroup", { name: "Secrets the next run may use" });
+    expect(within(secrets).queryByRole("radio", { name: "All" })).toBeNull();
+    expect(screen.getByText(/The workflow's own: GITHUB_TOKEN/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "GITHUB_TOKEN" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /Run/ }));
+    expect(onRun).toHaveBeenLastCalledWith("/workflows triage");
   });
 
   it("draws a workflow's page in the shared detail layout", async () => {

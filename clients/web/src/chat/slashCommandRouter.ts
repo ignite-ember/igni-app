@@ -133,11 +133,11 @@ export class SlashCommandRouter {
         shell.goPage({ kind: "workflows", label: "Workflows" });
         return true;
       case "invalid":
-        view.error(`/workflows: invalid JSON args: ${command.error}`);
+        view.error(`/workflows: invalid arguments: ${command.error}`);
         return true;
       case "run":
         try {
-          const resp = await workflows.start(command.name, command.args);
+          const resp = await workflows.start(command.name, command.args, command.secrets);
           view.update((t) => t.startWorkflow(resp.name, resp.workflowRunId));
         } catch (err) {
           view.error(`/workflows: run failed: ${err}`);

@@ -34,7 +34,13 @@ const MESSAGE_READS: Record<string, string[]> = {
   stream_end: ["id"],
   run_completed: ["input_tokens", "output_tokens", "reasoning_tokens", "duration", "parent_run_id"],
   run_paused: ["requirements"],
-  requirement_resolved: ["requirement_id"],
+  requirement_resolved: ["requirement_id", "edited", "original_args", "edited_args"],
+  // chat/streamEventRouter.ts (``edit_refused``)
+  error: ["text", "code"],
+  // components/HitlDialog.tsx
+  hitl_request: ["requirement_id", "tool_name", "friendly_name", "tool_args", "details", "agent_path", "editable"],
+  // protocol/clientMessages.ts — what the app sends
+  hitl_decision: ["requirement_id", "action", "choice", "edited_args"],
   status_update: ["model", "context_tokens", "max_context", "permission_mode"],
   session_list_result: ["sessions"],
   rpc_response: ["id", "result"],
@@ -64,7 +70,18 @@ const RPC_READS: Record<string, string[]> = {
     "policy_blocked",
   ],
   agent_info: ["name", "description", "model", "is_ephemeral", "can_orchestrate"],
-  scheduled_task: ["id", "description", "scheduled_at", "status", "recurrence"],
+  scheduled_task: [
+    "id",
+    "description",
+    "scheduled_at",
+    "status",
+    "recurrence",
+    "time_zone",
+    "retries",
+    "workflow",
+    "workflow_args",
+    "secrets",
+  ],
   // components/NotificationsPanel.tsx, components/NotificationList.tsx,
   // notifications/model.ts
   notifications_list: ["notifications", "counts", "server_error"],
