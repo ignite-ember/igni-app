@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use crate::backend::ready_line::ReadyLine;
 use crate::backend::stderr_tail::StderrTail;
-use crate::backend::{BackendVersionInfo, TokenHandoff, WsToken};
+use crate::backend::{BackendVersionInfo, StartingBackend, TokenHandoff, WsToken};
 use crate::error::ShellError;
 use crate::runtime::{self, ProgressFn};
 
@@ -61,13 +61,17 @@ pub(crate) struct BackendProcess {
 impl BackendProcess {
     /// Spawn the backend and block until its ready line reports the WS
     /// port. `progress` receives short status strings during the
-    /// (possibly multi-minute) first-launch bootstrap.
-    pub fn spawn(
+    /// (possibly multi-minute) first-launch bootstrap. `starting` holds the
+    /// child until then, so an exit meanwhile can stop it; `own` receives
+    /// the ready backend before `starting` lets go of it.
+    pub fn spawn<T>(
         project_dir: &str,
         kind: BackendKind,
         token: Option<&WsToken>,
         progress: ProgressFn,
-    ) -> Result<Self, ShellError> {
+        starting: &StartingBackend,
+        own: impl FnOnce(Self) -> T,
+    ) -> Result<T, ShellError> {
         progress("Preparing the igni backend…");
         let install = runtime::ensure_backend_python(progress)?;
         let version = BackendVersionInfo::from(&install);
@@ -77,29 +81,33 @@ impl BackendProcess {
         // A pipe only for an igni-core that reads one; an older one would
         // mint its own token and no window could connect.
         let handoff = TokenHandoff::for_core_version(install.actual_cli_version.as_deref());
-        let mut child = Self::launch(cmd, token, handoff).map_err(|source| ShellError::Spawn {
-            python: install.python.clone(),
-            source,
+        let (stdout, stderr) = starting.launch(|| {
+            let mut child = Self::launch(cmd, token, handoff).map_err(|source| ShellError::Spawn {
+                python: install.python.clone(),
+                source,
+            })?;
+            let pipes = (child.stdout.take(), child.stderr.take());
+            Ok((child, pipes))
         })?;
-
-        let stdout = child
-            .stdout
-            .take()
-            .ok_or(ShellError::PipeUnavailable("stdout"))?;
-        let stderr = child
-            .stderr
-            .take()
-            .ok_or(ShellError::PipeUnavailable("stderr"))?;
+        let stdout = stdout.ok_or(ShellError::PipeUnavailable("stdout"))?;
+        let stderr = stderr.ok_or(ShellError::PipeUnavailable("stderr"))?;
         let tail = StderrTail::drain(stderr);
 
         let mut reader = BufReader::new(stdout);
-        let port = Self::read_ready_port(&mut reader, &tail)?;
+        let port = Self::read_ready_port(&mut reader, &tail).inspect_err(|_| {
+            // Reaped, and stopped if it closed stdout but lives on.
+            if let Some(mut child) = starting.abandon() {
+                Self::kill(&mut child);
+            }
+        })?;
         Self::sink_stdout(reader);
 
-        Ok(BackendProcess {
-            child,
-            port,
-            version,
+        starting.finish(|child| {
+            own(BackendProcess {
+                child,
+                port,
+                version,
+            })
         })
     }
 
@@ -219,39 +227,48 @@ impl BackendProcess {
     /// lockfile naming a dead PID. Escalates to a kill when `grace` lapses,
     /// so a wedged backend can never hold the app open.
     pub fn shutdown(&mut self, grace: Duration) -> ShutdownOutcome {
-        if matches!(self.child.try_wait(), Ok(Some(_))) {
+        Self::stop(&mut self.child, grace)
+    }
+
+    /// [`BackendProcess::shutdown`], for a child that is not ready yet too.
+    pub fn stop(child: &mut Child, grace: Duration) -> ShutdownOutcome {
+        if matches!(child.try_wait(), Ok(Some(_))) {
             return ShutdownOutcome::AlreadyExited;
         }
-        if self.terminate() {
+        if Self::terminate(child) {
             let deadline = Instant::now() + grace;
             while Instant::now() < deadline {
-                if matches!(self.child.try_wait(), Ok(Some(_))) {
+                if matches!(child.try_wait(), Ok(Some(_))) {
                     return ShutdownOutcome::Graceful;
                 }
                 thread::sleep(SHUTDOWN_POLL);
             }
         }
-        self.kill_now();
+        Self::kill(child);
         ShutdownOutcome::Forced
     }
 
     /// Kill and reap without a grace period. A kill that fails means the
     /// process is already gone, which is the outcome wanted.
     pub fn kill_now(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        Self::kill(&mut self.child);
+    }
+
+    fn kill(child: &mut Child) {
+        let _ = child.kill();
+        let _ = child.wait();
     }
 
     #[cfg(unix)]
-    fn terminate(&self) -> bool {
+    fn terminate(child: &Child) -> bool {
         // SAFETY: `kill` with a PID this process spawned and has not reaped.
-        unsafe { libc::kill(self.child.id() as i32, libc::SIGTERM) == 0 }
+        unsafe { libc::kill(child.id() as i32, libc::SIGTERM) == 0 }
     }
 
     /// Nothing on Windows reaches a console-less child the way SIGTERM
     /// does; the backend's parent-PID watchdog is the cleanup there.
     #[cfg(not(unix))]
-    fn terminate(&self) -> bool {
+    fn terminate(_child: &Child) -> bool {
         false
     }
 }
