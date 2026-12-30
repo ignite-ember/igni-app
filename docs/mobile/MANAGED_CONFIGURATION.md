@@ -40,7 +40,7 @@ nothing but locks the setting.
 | `allowUserGatewayChange` | boolean | `true` | Whether people may point igni at another gateway. Always `false` while `gatewayUrl` is set. | Yes |
 | `tenantId` | text | none | Reserved: igni server picks the organization at sign-in. | Not yet |
 | `oidcClientId` | text | none | Reserved: igni server names its own sign-in client. | Not yet |
-| `pushMode` | `relay` or `none` | `relay` | `relay`: a notification for each ask, through igni's push relay. `none`, for air-gapped tenants: igni registers for no pushes and shows asks only while it is open. | Yes. Android needs a build with igni's Firebase project |
+| `pushMode` | `relay` or `none` | `relay` | `relay`: a notification for each ask, through your push relay, in [your own build](OWN_BUILD.md) of igni. igni's own app gets none. `none`, for air-gapped tenants: igni registers for no pushes and shows asks only while it is open. | Yes. Android needs a build with your Firebase project |
 | `allowNotificationApprovals` | boolean | `false` | Adds Allow once and Reject to an ask's notification. Both need the phone unlocked. Allow signs tier 1 asks only; a higher tier needs Face ID or a fingerprint in igni. On Android igni comes to the front for the moment it takes to sign. | Yes |
 | `requireBiometrics` | boolean | `true` | Keeps igni's lock on, so people can't turn it off. igni opens after Face ID, Touch ID, a fingerprint, or the phone's passcode or screen lock. | Yes |
 | `blockScreenshots` | boolean | `false` | Android: blocks screenshots and recordings, and hides igni in recent apps. iOS lets no app stop a screenshot, so igni covers itself in the app switcher and in screen recordings. | Yes |

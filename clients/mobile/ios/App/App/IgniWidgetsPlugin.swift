@@ -22,7 +22,7 @@ public class IgniWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     /// The same as `StatusStore` in the widgets.
-    static let appGroup = "group.sh.igni.mobile"
+    static let appGroup = Bundle.main.object(forInfoDictionaryKey: "IgniAppGroup") as? String ?? ""
     static let key = "igni.status.v1"
     /// A status lists a few items per lane; anything bigger is a mistake.
     static let maxBytes = 64 * 1024

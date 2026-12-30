@@ -48,6 +48,13 @@ adb reverse tcp:5179 tcp:5179
 adb reverse tcp:8765 tcp:8765
 ```
 
+## Which app it is
+
+`app.xcconfig` holds the app's id and its Apple team, and everything reads
+them from there: the iOS and Android projects, Capacitor and the web UI's
+sign-in. An organization that builds igni under its own accounts changes that
+file alone ([docs/mobile/OWN_BUILD.md](../../docs/mobile/OWN_BUILD.md)).
+
 ## Plugins
 
 `@capacitor/app` (the Android back button) and `@capacitor/keyboard` (the
@@ -65,15 +72,13 @@ pages have the origins `capacitor://igni-mobile` (iOS) and
 
 ## What is not here yet
 
-- Connecting to an igni server and a Fleet gateway: the web UI still looks for
-  a local backend. Sign-in (APP-4) and the gateway connection (APP-10) add it.
 - The Android back button is built (APP-3) but not yet tried on a device or an
   emulator; CI only builds it.
 - Signing: the CI workflow (`.github/workflows/mobile.yml`) builds both
   platforms unsigned. Signed builds need the Apple team and the Android upload
   key.
-- igni's own icons: the native projects still carry Capacitor's. The launch
-  screens are igni's background alone, light or dark with the system
-  (`LaunchBackground` on iOS, `launch_background` on Android), and so is the
-  web view until the page draws; the page then opens on the same colour, the
-  cat coming in (`../web/src/mobile/opening.ts`).
+
+The launch screens are igni's background alone, light or dark with the system
+(`LaunchBackground` on iOS, `launch_background` on Android), and so is the
+web view until the page draws; the page then opens on the same colour, the
+cat coming in (`../web/src/mobile/opening.ts`).
