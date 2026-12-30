@@ -64,10 +64,19 @@ describe("HitlRequests — an answer the backend may refuse", () => {
     expect(h.requests.refused("again")).toBe(false);
   });
 
-  it("an answer without edits keeps nothing to bring back", () => {
+  it("an answer without edits is kept too, for a yes only the phone may give", () => {
     const h = approvals();
     h.requests.show([req("a")]);
     h.requests.answer([{ requirement_id: "a", action: "confirm", choice: "once" }]);
+    expect(h.requests.refused("only the phone")).toBe(true);
+    expect(h.open()).toEqual([{ ...req("a"), edit_refused: undefined, edit_draft: undefined }]);
+  });
+
+  it("an answer the backend took is not kept: a stray refusal brings nothing back", () => {
+    const h = approvals();
+    h.requests.show([req("a")]);
+    h.requests.answer([{ requirement_id: "a", action: "confirm", choice: "once" }]);
+    h.requests.resolved("a");
     expect(h.requests.refused("x")).toBe(false);
     expect(h.open()).toBeNull();
   });

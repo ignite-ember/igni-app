@@ -37,7 +37,6 @@ const MESSAGE_READS: Record<string, string[]> = {
   requirement_resolved: ["requirement_id", "edited", "original_args", "edited_args"],
   // chat/streamEventRouter.ts (``edit_refused``)
   error: ["text", "code"],
-  // components/HitlDialog.tsx
   // components/HitlDialog.tsx, chat/phoneSignature.ts (the signing tier),
   // mobile/approvals.ts (the phone finds the ask it signs)
   hitl_request: [

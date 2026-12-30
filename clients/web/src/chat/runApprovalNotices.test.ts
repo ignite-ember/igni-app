@@ -8,11 +8,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, renderHook } from "@testing-library/react";
 
 import type { SessionEntry } from "../components/Sidebar";
+import type { NotifyInput } from "../notifications/notifier";
 import { NotificationActions } from "../notifications/notificationActions";
 import { RunApprovalNotices, useRunApprovalNotices } from "./runApprovalNotices";
 import type { ChatActivity } from "./sessionStates";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const RUN: SessionEntry = { session_id: "run-1", name: "nightly sync · 29 Nov 03:00", scheduled_task_id: "t" };
 const CHAT: SessionEntry = { session_id: "chat-1", name: "CV review" };
@@ -91,7 +95,8 @@ describe("what to raise", () => {
 
 describe("useRunApprovalNotices", () => {
   it("toasts when a run starts waiting, once", () => {
-    const notifier = { toast: vi.fn() };
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const notifier = { toast: vi.fn(), notify: vi.fn(async (_notice: NotifyInput) => {}) };
     let states = statesOf({});
     const { rerender } = renderHook(() => useRunApprovalNotices(notifier, [RUN, CHAT], states, "chat-1"));
     expect(notifier.toast).not.toHaveBeenCalled();
@@ -102,5 +107,22 @@ describe("useRunApprovalNotices", () => {
     states = statesOf({ "run-1": "waiting" });
     rerender();
     expect(notifier.toast).toHaveBeenCalledTimes(1);
+    expect(notifier.notify).not.toHaveBeenCalled();
+  });
+
+  it("tells the OS instead while igni is not in front", () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    const notifier = { toast: vi.fn(), notify: vi.fn(async (_notice: NotifyInput) => {}) };
+    let states = statesOf({});
+    const { rerender } = renderHook(() => useRunApprovalNotices(notifier, [RUN, CHAT], states, "chat-1"));
+    states = statesOf({ "run-1": "waiting" });
+    rerender();
+    expect(notifier.toast).not.toHaveBeenCalled();
+    expect(notifier.notify).toHaveBeenCalledTimes(1);
+    expect(notifier.notify.mock.calls[0]?.[0]).toMatchObject({
+      title: "A scheduled run needs you",
+      category: "approval",
+      data: { session_id: "run-1" },
+    });
   });
 });

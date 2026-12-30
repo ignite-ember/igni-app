@@ -16,6 +16,8 @@
  *     shell).
  *   • Edit prompt while session is already in acceptEdits →
  *     shortcut hidden (redundant).
+ *   • Shell prompt at the signing tier → "Approve on your phone" in
+ *     place of the allow buttons, Reject kept.
  *
  * The shortcut click logs to the on-page console pane so you can
  * confirm it fires both the resolve batch AND the "this run only"
@@ -129,6 +131,25 @@ export const SCENARIOS: Scenario[] = [
       "User explicitly chose plan mode; suggesting acceptEdits mid-flow would override that intent. Row hidden.",
     requirements: [req()],
     currentMode: "plan",
+    withShortcut: false,
+  },
+  {
+    key: "signing-tier",
+    label: "Shell · signing tier",
+    description:
+      "The group pack wants tier 2 and up signed on the person's phone: the window offers Reject alone, and says to approve it on the phone.",
+    requirements: [
+      req({
+        requirement_id: "signed-1",
+        tool_name: "run_shell_command",
+        friendly_name: "Bash",
+        tool_args: { command: "kubectl rollout restart deploy/api -n prod" },
+        details: "Restarts the production API's pods, one at a time.",
+        tier: 2,
+        signed_from_tier: 2,
+      }),
+    ],
+    currentMode: "default",
     withShortcut: false,
   },
 ];

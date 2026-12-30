@@ -11,6 +11,7 @@ import { useRunPhase, useSessionActive } from "./chat/useRunPhase";
 import { useSessionBinding } from "./chat/useSessionBinding";
 import { useSessionStates } from "./chat/sessionStates";
 import { useScheduledRunIndex } from "./chat/scheduledRunIndex";
+import { useAskNotices } from "./chat/askNotices";
 import { useRunApprovalNotices } from "./chat/runApprovalNotices";
 import { useBotAvatarLook } from "./chat/botAvatarLook";
 import { useChatPorts, useSessionStartup, useShellHandlers } from "./chat/useShellCollaborators";
@@ -144,6 +145,7 @@ export default function App() {
   // Scheduled runs: how each ended, and a "Needs you" when one pauses.
   const runIndex = useScheduledRunIndex(client, connected, sessions);
   useRunApprovalNotices(notifier, sessions, sessionStates, sessionId);
+  useAskNotices(notifier, hitl.pending);
 
   const { groupName, groupMark } = useGroupBranding(status?.theme);
   // The organisation's own collector, when its managed settings name one:

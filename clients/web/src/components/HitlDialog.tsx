@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PhoneSignature } from "../chat/phoneSignature";
 import type { HITLDecision } from "../protocol/clientMessages";
 import type { HITLRequest } from "../protocol/messages";
 import { HitlArgsEditor } from "./HitlArgsEditor";
@@ -123,8 +124,11 @@ export function HitlDialog({
   // ``""`` covers older BE messages that didn't ship a mode; we
   // optimistically treat that as default so the shortcut appears.
   const isDefaultMode = currentMode === "" || currentMode === "default";
+  // From the signing tier up only the person's phone may allow the call
+  // (igni-core refuses a window's yes): the window offers Reject alone.
+  const phoneOnly = PhoneSignature.needed(req);
   const showAcceptEditsShortcut =
-    isEditTool && isDefaultMode && onAcceptEditsThisRun !== undefined;
+    !phoneOnly && isEditTool && isDefaultMode && onAcceptEditsThisRun !== undefined;
 
   const approveAllEditsInBatch = () => {
     // Confirm THIS req plus every remaining one in the batch with
@@ -205,6 +209,7 @@ export function HitlDialog({
             Not allowed with your changes: {req.edit_refused}
           </div>
         )}
+        {phoneOnly && <div className="dialog-sub hitl-phone-only">{PhoneSignature.why(req)}</div>}
         {isEditing ? (
           // Escape here leaves the edit; the window's Escape (reject all
           // and stop) is not reached while a field has the key.
@@ -245,6 +250,16 @@ export function HitlDialog({
               Allow with changes
             </Button>
             <Button onClick={stopEdit}>Cancel</Button>
+          </div>
+        ) : phoneOnly ? (
+          <div className="dialog-actions" style={{ paddingLeft: 86 }}>
+            <span className="hitl-on-your-phone">
+              <PhoneGlyph />
+              Approve on your phone
+            </span>
+            <Button variant="danger" onClick={() => decide("reject", "")}>
+              Reject
+            </Button>
           </div>
         ) : showAcceptEditsShortcut ? (
           <div
@@ -321,6 +336,25 @@ export function HitlDialog({
         </div>
       </div>
     </div>
+  );
+}
+
+/** A phone, drawn in the text's colour. */
+function PhoneGlyph() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <rect x="4" y="1.5" width="8" height="13" rx="1.8" />
+      <path d="M7 12.2h2" strokeLinecap="round" />
+    </svg>
   );
 }
 
