@@ -69,8 +69,9 @@ Description, for both stores:
   - the phone's public keys and attestation, to igni server;
   - the push token, to igni server, which hands igni's push relay only the
     organization and the ask's slug.
-  Whether Ignite Ember "collects" any of it depends on who runs those
-  servers: the customer, or Ignite Ember for igni cloud.
+  Ignite Ember collects none of it: each customer runs its own servers, and
+  the push relay keeps nothing. So the App Store answer is **Data Not
+  Collected**.
 - **Screenshots** from the simulators, without demo data that looks like a
   real company.
 
@@ -87,8 +88,8 @@ Description, for both stores:
   service (`sh.igni.mobile.notifications`).
 - The privacy manifests are in the app, the widgets and the notification
   service (`PrivacyInfo.xcprivacy`): no tracking, and why each reads
-  UserDefaults. `NSPrivacyCollectedDataTypes` is left out until the privacy
-  answers below are decided, and must then say the same as they do.
+  UserDefaults. `NSPrivacyCollectedDataTypes` is empty,
+  as the privacy answer above says.
 - A signing team in the Xcode project, which has none yet. Exporting for the
   App Store signs the push entitlement as `production`.
 - iPhone screenshots at the 6.9-inch size, and iPad screenshots at the
@@ -113,7 +114,6 @@ Description, for both stores:
 - Public listing or private distribution?
 - Which reviewer server and account? demo.igni.sh would need phone sign-in
   (SRV-3) and DocChain approvals (DC-2) deployed.
-- The privacy policy and support URLs, and the privacy answers for igni
-  cloud and for self-hosted servers.
+- The privacy policy and support URLs.
 - Does the export compliance exemption apply?
 - The age rating: igni shows text that AI agents write.
