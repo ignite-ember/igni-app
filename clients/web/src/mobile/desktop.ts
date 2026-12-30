@@ -57,7 +57,7 @@ export const NewChatIcon = inert<typeof Mobile.NewChatIcon>(nothing);
 export const PhoneApproval = inert<typeof Mobile.PhoneApproval>(nothing);
 export const PhoneApprovalsInbox = inert<typeof Mobile.PhoneApprovalsInbox>(nothing);
 export const isAskNotice: typeof Mobile.isAskNotice = off;
-export const useAskNotices: typeof Mobile.useAskNotices = noop;
+export const useAskArrivals: typeof Mobile.useAskArrivals = noop;
 export const mobileWsUrl: typeof Mobile.mobileWsUrl = () => "";
 export const mobileWsProtocols: typeof Mobile.mobileWsProtocols = () => undefined;
 export const phoneSignOut: typeof Mobile.phoneSignOut = off;

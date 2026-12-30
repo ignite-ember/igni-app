@@ -68,7 +68,7 @@ export class AskNoticeFollower {
 }
 
 /** On the phone (`on`), follow the window's notification counts for asks arriving. */
-export function useAskNotices(client: Client, counts: NotificationCounts, on: boolean): void {
+export function useAskArrivals(client: Client, counts: NotificationCounts, on: boolean): void {
   const follower = useMemo(() => new AskNoticeFollower(client), [client]);
   useEffect(() => {
     if (on) void follower.counts(counts);

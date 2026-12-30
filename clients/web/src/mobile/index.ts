@@ -47,7 +47,7 @@ export { PhoneSpaces } from "./PhoneSpaces";
 export { NewChatIcon } from "./NewChatIcon";
 export { PhoneApproval } from "./PhoneApproval";
 export { PhoneApprovalsInbox } from "./PhoneApprovals";
-export { isAskNotice, useAskNotices } from "./askNotices";
+export { isAskNotice, useAskArrivals } from "./askNotices";
 export { mobileWsProtocols, mobileWsUrl, phoneSignOut } from "./session";
 export { SignInGate } from "./PhoneSignIn";
 export { PhoneServerChip, PhoneServerRow, PhoneSettingsSheet } from "./PhoneSettings";

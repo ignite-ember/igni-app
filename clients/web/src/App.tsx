@@ -36,7 +36,7 @@ import { useClientTelemetry } from "./telemetry/useClientTelemetry";
 import { useHostBindings } from "./lib/useHostBindings";
 import {
   isMobileApp,
-  useAskNotices,
+  useAskArrivals,
   usePhoneLayout,
   useSplitLayout,
   useSplitPane,
@@ -145,7 +145,8 @@ export default function App() {
   // Scheduled runs: how each ended, and a "Needs you" when one pauses.
   const runIndex = useScheduledRunIndex(client, connected, sessions);
   useRunApprovalNotices(notifier, sessions, sessionStates, sessionId);
-  useAskNotices(notifier, hitl.pending);
+  // The phone is told by its pushes, and signs there.
+  useAskNotices(notifier, isMobileApp() ? null : hitl.pending);
 
   const { groupName, groupMark } = useGroupBranding(status?.theme);
   // The organisation's own collector, when its managed settings name one:
@@ -194,7 +195,7 @@ export default function App() {
   // ``notifications_changed`` and this only listens.
   const [notificationCounts, setNotificationCounts] = useNotificationCounts(client, connected);
   // igni mobile reads its asks again as soon as one arrives (SRV-5).
-  useAskNotices(client, notificationCounts, isMobileApp());
+  useAskArrivals(client, notificationCounts, isMobileApp());
   const { contributions, extensions, setExtensions, extensionNames } = useExtensions(
     client,
     connected,
