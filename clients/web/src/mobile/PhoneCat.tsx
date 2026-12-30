@@ -242,11 +242,15 @@ export function PhoneCat({ look }: { look: AvatarLook }) {
     const room = (here ?? b).closest(".main");
     if (room) resized.observe(room);
     if (composer) resized.observe(composer);
+    // The empty chat centres the spot, so a row that comes or grows under
+    // the chat (the status strip) moves it with neither of those resized.
+    const scroller = here?.closest(".conversation");
+    if (scroller) resized.observe(scroller);
+    if (here?.parentElement) resized.observe(here.parentElement);
     // A page closing over the chat changes none of those sizes: the cat
     // learns of it from `.main--paged` going.
     const paging = new MutationObserver(follow);
     if (room) paging.observe(room, { attributes: true, attributeFilter: ["class"] });
-    const scroller = here?.closest(".conversation");
     scroller?.addEventListener("scroll", follow, { passive: true });
     window.addEventListener("resize", follow);
     window.visualViewport?.addEventListener("resize", follow);
