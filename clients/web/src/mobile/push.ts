@@ -1,5 +1,6 @@
 /**
- * Pushes and their actions (APP-12). igni server's relay (SRV-7, SRV-9)
+ * Pushes and their actions (APP-12), in an organization's own build of igni
+ * (`isOwnBuild`). The organization's relay (SRV-7, SRV-9)
  * pushes each ask that waits on the person, carrying only the organisation
  * and the ask's DocChain slug; the phone reads the ask and shows it.
  *
@@ -42,7 +43,7 @@ import type { LiveRun } from "./liveActivity";
 import { currentManaged } from "./managed";
 import { phonePlatform } from "./mobileApp";
 import { currentSession, http, isNative, subscribeSession } from "./session";
-import { bearer, type Http, type Session } from "./signIn";
+import { bearer, isOwnBuild, type Http, type Session } from "./signIn";
 
 export interface AskRef {
   org: string;
@@ -236,7 +237,8 @@ async function nativePlugin(w: Window): Promise<{ push: PushPlugin } | null> {
   // The checks stand in for the plugin (push.test.ts).
   const standIn = import.meta.env.DEV ? (w as { __igniPush?: PushPlugin }).__igniPush : undefined;
   if (standIn) return { push: standIn };
-  if (!isNative(w)) return null;
+  // igni's own app gets no pushes, so it never asks to notify.
+  if (!isNative(w) || !isOwnBuild()) return null;
   const { registerPlugin } = await import("@capacitor/core");
   return { push: registerPlugin<PushPlugin>("IgniPush") };
 }

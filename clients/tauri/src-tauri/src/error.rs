@@ -34,6 +34,8 @@ pub(crate) enum ShellError {
         running: String,
         ours: String,
     },
+    /// The app is exiting, so the backend it was starting was stopped.
+    Closing,
     /// Reinstall asked of a backend this app does not own.
     AttachedNotOwned,
     /// Restart asked of a backend this app does not own.
@@ -69,6 +71,7 @@ impl ShellError {
             ShellError::StdoutRead(_) => "StdoutRead",
             ShellError::NoSecureRandom => "NoSecureRandom",
             ShellError::VersionRefused { .. } => "VersionRefused",
+            ShellError::Closing => "Closing",
             ShellError::AttachedNotOwned => "AttachedNotOwned",
             ShellError::RestartNotOwned => "RestartNotOwned",
             ShellError::OnCloud => "OnCloud",
@@ -107,6 +110,7 @@ impl fmt::Display for ShellError {
                  but this app is {ours}. Close the other client (or restart it on the \
                  matching version) and reopen igni."
             ),
+            ShellError::Closing => f.write_str("igni is closing"),
             ShellError::AttachedNotOwned => f.write_str(
                 "This window is attached to a backend started by another igni client, so it \
                  can't be reinstalled from here. Close the other client first, then reopen igni.",

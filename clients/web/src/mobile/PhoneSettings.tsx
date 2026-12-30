@@ -6,6 +6,7 @@ import { closeSettingsSheet, openSettingsSheet, READ_OPTIONS, setOwnGateway, use
 import { ownGateway, type ManagedKey, type ManagedSettings } from "./managedConfig";
 import { isIosApp } from "./mobileApp";
 import { signOut, useSession } from "./session";
+import { isOwnBuild } from "./signIn";
 import { LockSettings } from "./PhoneLock";
 import { DeviceSettings } from "./PhoneDevice";
 
@@ -67,7 +68,7 @@ const LABELS: { [K in ManagedKey]?: (s: ManagedSettings) => { title: string; val
   oidcIssuer: (s) => ({ title: "Sign-in issuer", value: s.oidcIssuer, long: true }),
   oidcClientId: (s) => ({ title: "Sign-in client", value: s.oidcClientId, long: true }),
   allowUserGatewayChange: (s) => ({ title: "Choose Another Gateway", value: s.allowUserGatewayChange ? "Allowed" : "Not allowed" }),
-  pushMode: (s) => ({ title: "Notifications", value: s.pushMode === "relay" ? "Through igni’s relay" : "Only while open" }),
+  pushMode: (s) => ({ title: "Notifications", value: s.pushMode === "relay" && isOwnBuild() ? "For each ask" : "Only while open" }),
   allowNotificationApprovals: (s) => ({ title: "Approve from Notifications", value: s.allowNotificationApprovals ? "On" : "Off" }),
   // Both igni's lock (appLock.ts) and the approvals that need the strong key.
   requireBiometrics: (s) => ({

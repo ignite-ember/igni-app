@@ -44,7 +44,7 @@ struct RunAttributes: ActivityAttributes {
 /// takes it as it comes to the front (`IgniWidgetsPlugin.takeAnswer`),
 /// opens the chat and answers what it waits on there.
 enum AnswerStore {
-    static let appGroup = "group.sh.igni.mobile"
+    static let appGroup = Bundle.main.object(forInfoDictionaryKey: "IgniAppGroup") as? String ?? ""
     static let key = "igni.answer.v1"
 
     static func save(chat: String, choice: String) {

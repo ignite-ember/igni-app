@@ -3,7 +3,7 @@
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use crate::backend::{BackendConn, BackendKind, BackendProcess, BackendVersionInfo, WsToken, SHUTDOWN_GRACE};
+use crate::backend::{BackendConn, BackendKind, BackendProcess, BackendVersionInfo, StartingBackend, WsToken, SHUTDOWN_GRACE};
 use crate::discovery::{self, Decision};
 use crate::error::ShellError;
 use crate::runtime::{self, ProgressFn};
@@ -79,6 +79,9 @@ pub(crate) fn wait_port_closed(port: u16, timeout: Duration) -> bool {
 
 /// Managed once in `setup`, before any window or bootstrap thread.
 pub(crate) struct BackendSupervisor {
+    /// The backend being spawned, until `slot` owns it. Where both are
+    /// locked, this one is first.
+    starting: StartingBackend,
     slot: Mutex<BackendSlot>,
     conn: Mutex<Option<BackendConn>>,
     /// Counts the backends this app has spawned; a crash watcher holds the
@@ -93,6 +96,7 @@ pub(crate) struct BackendSupervisor {
 impl Default for BackendSupervisor {
     fn default() -> Self {
         BackendSupervisor {
+            starting: StartingBackend::default(),
             slot: Mutex::new(BackendSlot::Starting),
             conn: Mutex::new(None),
             generation: Mutex::new(0),
@@ -152,12 +156,15 @@ impl BackendSupervisor {
 
     fn spawn(&self, project_dir: &str, kind: BackendKind, progress: ProgressFn) -> Result<BackendConn, ShellError> {
         let token = WsToken::for_spawn(std::env::var(WsToken::DEV_DISABLE_ENV).ok().as_deref())?;
-        let process = BackendProcess::spawn(project_dir, kind, token.as_ref(), progress)?;
-        let conn = BackendConn::new(process.port(), token, process.version().clone());
-        let mut slot = Self::lock(&self.slot);
-        *Self::lock(&self.generation) += 1;
-        *slot = BackendSlot::Owned(process);
-        Ok(conn)
+        let (port, version) =
+            BackendProcess::spawn(project_dir, kind, token.as_ref(), progress, &self.starting, |process| {
+                let ready = (process.port(), process.version().clone());
+                let mut slot = Self::lock(&self.slot);
+                *Self::lock(&self.generation) += 1;
+                *slot = BackendSlot::Owned(process);
+                ready
+            })?;
+        Ok(BackendConn::new(port, token, version))
     }
 
     /// Stop the backend this app owns, whichever it is, so the other kind
@@ -297,8 +304,12 @@ impl BackendSupervisor {
         Ok(())
     }
 
-    /// Stop the backend on app exit, but only one this app spawned.
+    /// Stop the backend on app exit, but only one this app spawned: the
+    /// one it runs, or the one it is still starting.
     pub fn shutdown_on_exit(&self) {
+        if let Some(mut child) = self.starting.close() {
+            BackendProcess::stop(&mut child, SHUTDOWN_GRACE);
+        }
         let slot = std::mem::replace(&mut *Self::lock(&self.slot), BackendSlot::Released);
         match slot {
             BackendSlot::Owned(mut process) => {
@@ -318,6 +329,7 @@ impl BackendSupervisor {
     fn with_slot(slot: BackendSlot) -> Self {
         let generation = u64::from(matches!(slot, BackendSlot::Owned(_)));
         BackendSupervisor {
+            starting: StartingBackend::default(),
             slot: Mutex::new(slot),
             conn: Mutex::new(None),
             generation: Mutex::new(generation),
@@ -407,6 +419,51 @@ mod tests {
         s.shutdown_on_exit();
         assert!(is_released(&s));
         assert!(!discovery::pid_alive(pid as i32));
+    }
+
+    /// Closing the app before the backend's ready line stops it: nothing
+    /// else would, for as long as its startup takes.
+    #[cfg(unix)]
+    #[test]
+    fn exit_stops_a_backend_that_is_still_starting() {
+        let s = BackendSupervisor::default();
+        let pid = s
+            .starting
+            .launch(|| {
+                let child = Command::new("sleep").arg("30").spawn().unwrap();
+                let pid = child.id();
+                Ok((child, pid))
+            })
+            .unwrap();
+        assert!(discovery::pid_alive(pid as i32));
+
+        s.shutdown_on_exit();
+
+        assert!(!discovery::pid_alive(pid as i32));
+        // Its bootstrap thread, still running, gets no backend to own.
+        assert!(matches!(s.starting.finish(|_| ()), Err(ShellError::Closing)));
+        assert!(s.owned_generation().is_none());
+    }
+
+    #[test]
+    fn nothing_is_spawned_once_the_app_is_exiting() {
+        let s = BackendSupervisor::default();
+        s.shutdown_on_exit();
+        let refused = s
+            .starting
+            .launch::<()>(|| panic!("spawned a backend while exiting"));
+        assert!(matches!(refused, Err(ShellError::Closing)));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_failed_start_does_not_refuse_the_next_one() {
+        let start = || Ok((Command::new("true").spawn().unwrap(), ()));
+        let s = BackendSupervisor::default();
+        s.starting.launch(start).unwrap();
+        s.starting.abandon().unwrap().wait().unwrap();
+        s.starting.launch(start).unwrap();
+        s.starting.finish(|mut child| child.wait().unwrap()).unwrap();
     }
 
     #[test]

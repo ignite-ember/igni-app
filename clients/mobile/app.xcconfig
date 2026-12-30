@@ -1,0 +1,12 @@
+// Which app this build is. The web UI, the iOS project, the Android project
+// and Capacitor all read this file; nothing else names the app.
+//
+// An organization that builds igni mobile under its own Apple and Google
+// developer accounts changes the id here, and sets the same one as
+// MOBILE_APP_ID on its igni server (docs/mobile/OWN_BUILD.md). Lower-case
+// letters and digits, in dotted parts, each starting with a letter.
+IGNI_APP_ID = sh.igni.mobile
+
+// The Apple Team ID that signs the iOS app, such as ABCDE12345. Empty, only
+// a simulator build works.
+DEVELOPMENT_TEAM =

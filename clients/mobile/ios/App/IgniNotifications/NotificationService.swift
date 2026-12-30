@@ -242,7 +242,7 @@ enum Lookup {
 /// Whether igni's Live Activity waits on an approval in a chat
 /// (`RunActivities` in `IgniWidgetsPlugin.swift` keeps this up to date).
 enum LiveRun {
-    static let appGroup = "group.sh.igni.mobile"
+    static let appGroup = Bundle.main.object(forInfoDictionaryKey: "IgniAppGroup") as? String ?? ""
     static let key = "igni.waitingChat.v1"
 
     static func covers(_ chat: String) -> Bool {

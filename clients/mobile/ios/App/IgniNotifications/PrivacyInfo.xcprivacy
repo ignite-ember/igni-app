@@ -2,9 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- What is collected, and by whom, is still to be decided with the store's
-	     privacy answers (docs/mobile/STORE_LISTINGS.md); then
-	     NSPrivacyCollectedDataTypes says the same here. -->
+	<!-- Ignite Ember collects nothing: customers run igni's servers themselves
+	     (docs/mobile/STORE_LISTINGS.md). -->
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
 	<key>NSPrivacyTracking</key>
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>

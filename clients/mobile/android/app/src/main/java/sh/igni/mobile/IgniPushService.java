@@ -7,7 +7,7 @@ import java.util.Map;
 /**
  * igni mobile's pushes on Android (APP-12), through Firebase Cloud Messaging.
  *
- * <p>igni's relay (SRV-9) sends a data message, {@code org} and {@code slug}
+ * <p>The organization's relay (SRV-9) sends a data message, {@code org} and {@code slug}
  * and nothing else, which Android hands to igni rather than showing it
  * itself. So igni reads the ask on the phone ({@link AskLookup}) and names
  * its tool, as the iPhone's notification service does. The relay and Google

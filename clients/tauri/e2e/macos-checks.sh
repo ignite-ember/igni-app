@@ -129,6 +129,10 @@ CURRENT="ENT-032 quitting the app stops its backend"
 osascript -e 'tell application id "sh.ignite-ember.desktop" to quit' || kill -TERM "$APP_PID"
 for _ in $(seq 1 30); do [ -z "$(backend_pids)" ] && break; sleep 1; done
 [ -z "$(backend_pids)" ] || fail "backend still running 30 s after quit"
+# The app too, before the next launch: igni runs one copy, so a second one
+# started while this one is still closing hands itself over and exits.
+for _ in $(seq 1 75); do pgrep -f "$BIN" > /dev/null || break; sleep 0.2; done
+if pgrep -f "$BIN" > /dev/null; then fail "the app still running 15 s after its backend stopped"; fi
 pass
 
 CURRENT="ENT-032 a crashed app (SIGKILL) takes its backend down through the parent-PID watchdog"

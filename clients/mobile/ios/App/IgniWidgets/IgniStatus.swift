@@ -142,7 +142,7 @@ extension IgniStatus.Item: Decodable {
 /// The app group both the app and its widgets read, and the key the
 /// status is kept under. `IgniWidgetsPlugin` writes the same.
 enum StatusStore {
-    static let appGroup = "group.sh.igni.mobile"
+    static let appGroup = Bundle.main.object(forInfoDictionaryKey: "IgniAppGroup") as? String ?? ""
     static let key = "igni.status.v1"
 
     static func load() -> IgniStatus? {

@@ -9,11 +9,16 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// The app's id, from the one file every build of igni mobile reads it from.
+def igniApp = new Properties()
+file('../../app.xcconfig').withReader('UTF-8') { igniApp.load(it) }
+def igniAppId = igniApp.getProperty('IGNI_APP_ID').trim()
+
 android {
     namespace = "sh.igni.mobile"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "sh.igni.mobile"
+        applicationId igniAppId
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0"

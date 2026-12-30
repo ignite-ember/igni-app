@@ -29,8 +29,15 @@
  */
 
 export const CLIENT_ID = "igni-mobile";
+/** The app's id, from `clients/mobile/app.xcconfig` (`build.ts`). */
+declare const __IGNI_APP_ID__: string;
 /** The scheme igni mobile answers: its app id, reversed domain style. */
-export const CALLBACK_SCHEME = "sh.igni.mobile";
+export const CALLBACK_SCHEME = __IGNI_APP_ID__;
+
+/** Whether an organization built this app under its own id. Only such a
+ *  build can be pushed to: Apple and Google push for whoever signed the app,
+ *  and Ignite Ember hosts no relay (docs/mobile/OWN_BUILD.md). */
+export const isOwnBuild = (appId: string = __IGNI_APP_ID__): boolean => appId !== "sh.igni.mobile";
 /** Registered at igni server for `igni-mobile`, character for character. */
 export const REDIRECT_URI = `${CALLBACK_SCHEME}:/auth/callback`;
 

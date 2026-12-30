@@ -2,6 +2,4 @@
 <resources>
     <string name="app_name">igni</string>
     <string name="title_activity_main">igni</string>
-    <string name="package_name">sh.igni.mobile</string>
-    <string name="custom_url_scheme">sh.igni.mobile</string>
 </resources>

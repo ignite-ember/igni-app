@@ -34,7 +34,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="sh.igni.mobile" />
+                <data android:scheme="${applicationId}" />
             </intent-filter>
 
         </activity>
@@ -70,7 +70,7 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
 
-        <!-- igni's pushes, by way of igni's relay (IgniPushService). -->
+        <!-- igni's pushes, by way of the organization's relay (IgniPushService). -->
         <service
             android:name=".IgniPushService"
             android:exported="false">

@@ -1,4 +1,10 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import type { CapacitorConfig } from "@capacitor/cli";
+
+/** The app's id, from the one file every build reads it from. */
+const appId = /^IGNI_APP_ID\s*=\s*(\S+)/m.exec(readFileSync(resolve(__dirname, "app.xcconfig"), "utf8"))![1];
 
 /**
  * igni mobile's shell. It serves the web client's mobile build
@@ -19,7 +25,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const devUrl = process.env.IGNI_MOBILE_DEV_URL;
 
 const config: CapacitorConfig = {
-  appId: "sh.igni.mobile",
+  appId,
   appName: "igni",
   webDir: "../web/dist-mobile",
   server: {

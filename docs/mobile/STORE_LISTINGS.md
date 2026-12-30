@@ -20,6 +20,10 @@ an organization's igni server, and each new customer needs no step from
 Ignite Ember. App Store Connect offers private distribution only before an
 app is first approved, so this is decided before the first submission.
 
+Either way igni's own app gets no notifications: Ignite Ember hosts no push
+relay, and Apple and Google push only for whoever signed the app. An
+organization that wants them publishes [its own build](OWN_BUILD.md).
+
 ## Listing text
 
 | Field | Text | Limit |
@@ -41,8 +45,6 @@ Description, for both stores:
 > so your organization's ledger records who decided.
 >
 > - Approve or reject agents' asks, signed with your phone's hardware key
-> - A notification for each ask, with Allow once and Reject where your
->   organization allows it
 > - Your chats, tasks and artifacts from your igni workspace
 > - Locked behind Face ID or your fingerprint
 > - A Home Screen widget with what needs you; on iPhone, Lock Screen widgets
@@ -67,10 +69,9 @@ Description, for both stores:
   - chats, tasks and files, to their organization's Fleet gateway;
   - decisions and their signatures, to their organization's DocChain;
   - the phone's public keys and attestation, to igni server;
-  - the push token, to igni server, which hands igni's push relay only the
-    organization and the ask's slug.
-  Whether Ignite Ember "collects" any of it depends on who runs those
-  servers: the customer, or Ignite Ember for igni cloud.
+  Ignite Ember collects none of it: each customer runs its own servers, and
+  igni's own app gets no pushes. So the App Store answer is **Data Not
+  Collected**.
 - **Screenshots** from the simulators, without demo data that looks like a
   real company.
 
@@ -87,9 +88,10 @@ Description, for both stores:
   service (`sh.igni.mobile.notifications`).
 - The privacy manifests are in the app, the widgets and the notification
   service (`PrivacyInfo.xcprivacy`): no tracking, and why each reads
-  UserDefaults. `NSPrivacyCollectedDataTypes` is left out until the privacy
-  answers below are decided, and must then say the same as they do.
-- A signing team in the Xcode project, which has none yet. Exporting for the
+  UserDefaults. `NSPrivacyCollectedDataTypes` is empty,
+  as the privacy answer above says.
+- A signing team: `DEVELOPMENT_TEAM` in `clients/mobile/app.xcconfig`, empty
+  today. Exporting for the
   App Store signs the push entitlement as `production`.
 - iPhone screenshots at the 6.9-inch size, and iPad screenshots at the
   13-inch size, since igni runs on iPad. Check App Store Connect's current
@@ -101,11 +103,8 @@ Description, for both stores:
 - A 512 × 512 icon and a 1024 × 500 feature graphic.
 - The content rating questionnaire and the target audience (adults).
 - A signed release bundle (version 1.0, code 1 today).
-- A Firebase project for igni's pushes: its `google-services.json` goes in
-  `clients/mobile/android/app/`, and its service account key in igni's push
-  relay. Without the file igni builds and runs, and gets no pushes.
-- Data safety also names what Firebase Cloud Messaging handles: the push
-  token, and each push's organization and ask ids.
+- No Firebase project: without a `google-services.json` igni builds and runs,
+  and gets no pushes.
 
 ## Open questions
 
@@ -113,7 +112,6 @@ Description, for both stores:
 - Public listing or private distribution?
 - Which reviewer server and account? demo.igni.sh would need phone sign-in
   (SRV-3) and DocChain approvals (DC-2) deployed.
-- The privacy policy and support URLs, and the privacy answers for igni
-  cloud and for self-hosted servers.
+- The privacy policy and support URLs.
 - Does the export compliance exemption apply?
 - The age rating: igni shows text that AI agents write.

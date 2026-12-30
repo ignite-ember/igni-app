@@ -9,6 +9,7 @@
  * it; the shared components' tests still see the desktop, as
  * `isMobileApp()` is false there.
  */
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Plugin } from "vite";
 
@@ -41,4 +42,18 @@ export function mobileBuild(mode: string, mobileDir: string): Plugin {
       return resolved && resolved.id.split("?")[0] === entry ? stand : null;
     },
   };
+}
+
+/** The id an app store and a URL scheme both take, as igni server's
+ *  `MOBILE_APP_ID` checks it too. */
+const APP_ID = /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/;
+
+/** igni mobile's app id from `clients/mobile/app.xcconfig`, the one file
+ *  every build of the app reads it from; its sign-in comes back on it. */
+export function readAppId(xcconfig: string): string {
+  const id = /^IGNI_APP_ID\s*=\s*(\S+)/m.exec(readFileSync(xcconfig, "utf8"))?.[1] ?? "";
+  if (!APP_ID.test(id)) {
+    throw new Error(`${xcconfig}: IGNI_APP_ID "${id}" is not an app id, such as com.example.igni`);
+  }
+  return id;
 }
