@@ -620,3 +620,57 @@ describe("HitlDialog — batch step-through", () => {
     ]);
   });
 });
+
+describe("HitlDialog — at the signing tier only the phone may allow it", () => {
+  const signing = (overrides: Partial<HITLRequest> = {}) => req({ tier: 2, signed_from_tier: 2, ...overrides });
+
+  it("says to approve it on the phone in place of every way to allow it, and keeps Reject", () => {
+    render(<HitlDialog requirements={[signing({ editable: true })]} onResolve={vi.fn()} />);
+    expect(screen.getByText("Approve on your phone")).toBeTruthy();
+    expect(screen.getByText(/your organisation wants it approved on your phone/)).toBeTruthy();
+    for (const allow of ["Allow once", "Always allow", "Allow similar", "Edit"]) {
+      expect(screen.queryByRole("button", { name: allow })).toBeNull();
+    }
+    expect(screen.getByRole("button", { name: "Reject" })).toBeTruthy();
+  });
+
+  it("Reject still answers", () => {
+    const onResolve = vi.fn();
+    render(<HitlDialog requirements={[signing()]} onResolve={onResolve} />);
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    expect(onResolve).toHaveBeenCalledWith([{ requirement_id: "req-1", action: "reject", choice: "" }]);
+  });
+
+  it("an edit tool there offers no accept-all-edits shortcut", () => {
+    render(
+      <HitlDialog requirements={[signing({ tool_name: "Edit" })]} onResolve={vi.fn()} onAcceptEditsThisRun={vi.fn()} />,
+    );
+    expect(screen.queryByText("Accept all edits during this session")).toBeNull();
+    expect(screen.getByText("Approve on your phone")).toBeTruthy();
+  });
+
+  it("below the signing tier, and with none, it asks as before", () => {
+    render(<HitlDialog requirements={[req({ tier: 2, signed_from_tier: 3 })]} onResolve={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Allow once" })).toBeTruthy();
+    expect(screen.queryByText("Approve on your phone")).toBeNull();
+    cleanup();
+    render(<HitlDialog requirements={[req({ tier: 3, signed_from_tier: null })]} onResolve={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Allow once" })).toBeTruthy();
+  });
+
+  it("in a batch, the ask after it is asked as before", () => {
+    const onResolve = vi.fn();
+    render(
+      <HitlDialog
+        requirements={[signing(), req({ requirement_id: "req-2", tier: 1, signed_from_tier: 2 })]}
+        onResolve={onResolve}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    fireEvent.click(screen.getByRole("button", { name: "Allow once" }));
+    expect(onResolve).toHaveBeenCalledWith([
+      { requirement_id: "req-1", action: "reject", choice: "" },
+      { requirement_id: "req-2", action: "confirm", choice: "once" },
+    ]);
+  });
+});

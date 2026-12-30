@@ -38,7 +38,18 @@ const MESSAGE_READS: Record<string, string[]> = {
   // chat/streamEventRouter.ts (``edit_refused``)
   error: ["text", "code"],
   // components/HitlDialog.tsx
-  hitl_request: ["requirement_id", "tool_name", "friendly_name", "tool_args", "details", "agent_path", "editable"],
+  // components/HitlDialog.tsx, chat/phoneSignature.ts (the signing tier)
+  hitl_request: [
+    "requirement_id",
+    "tool_name",
+    "friendly_name",
+    "tool_args",
+    "details",
+    "agent_path",
+    "editable",
+    "tier",
+    "signed_from_tier",
+  ],
   // protocol/clientMessages.ts — what the app sends
   hitl_decision: ["requirement_id", "action", "choice", "edited_args"],
   status_update: ["model", "context_tokens", "max_context", "permission_mode"],
