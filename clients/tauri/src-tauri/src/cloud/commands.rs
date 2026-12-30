@@ -57,6 +57,46 @@ pub(crate) fn cloud_retry(controller: State<'_, CloudController>, traceparent: O
     controller.retry();
 }
 
+/// Open one of the person's spaces: every window goes to it.
+#[tauri::command]
+pub(crate) fn open_space(
+    controller: State<'_, CloudController>,
+    space: String,
+    traceparent: Option<String>,
+    tracestate: Option<String>,
+) -> Result<(), String> {
+    controller.begin_connect(TraceContext::from_window(traceparent.as_deref(), tracestate.as_deref()));
+    controller.open_space(&space)
+}
+
+/// Make a space of the person's own; answers its id. Refused in igni
+/// server's own words.
+#[tauri::command]
+pub(crate) async fn make_space(controller: State<'_, CloudController>, name: String, profile_id: String) -> Result<String, String> {
+    let controller = controller.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || controller.make_space(&name, &profile_id))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Rename one of the person's spaces.
+#[tauri::command]
+pub(crate) async fn rename_space(controller: State<'_, CloudController>, space: String, name: String) -> Result<(), String> {
+    let controller = controller.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || controller.rename_space(&space, &name))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Delete one of the person's further spaces, its machine and chats with it.
+#[tauri::command]
+pub(crate) async fn delete_space(controller: State<'_, CloudController>, space: String) -> Result<(), String> {
+    let controller = controller.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || controller.delete_space(&space))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 /// Dismiss a notice, or a refusal already handled.
 #[tauri::command]
 pub(crate) fn dismiss_backend_notice(controller: State<'_, CloudController>) {

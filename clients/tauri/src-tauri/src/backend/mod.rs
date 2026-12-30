@@ -8,7 +8,7 @@ mod stderr_tail;
 mod supervisor;
 mod ws_token;
 
-pub(crate) use conn::{cloud_app_url, BackendConn, BackendVersionInfo};
+pub(crate) use conn::{cloud_app_url, percent_encode, BackendConn, BackendVersionInfo};
 pub(crate) use process::BackendKind;
 pub(crate) use process::{BackendProcess, SHUTDOWN_GRACE};
 pub(crate) use supervisor::{BackendSupervisor, Liveness};

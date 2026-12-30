@@ -177,14 +177,17 @@ impl CloudController {
         let session = Session::read(&home);
         let account = session.as_ref().map(account_of);
         let choices = ChoiceStore::in_dir(&state_dir);
-        let remembered = account.as_ref().and_then(|a| choices.get(&a.key)).map(|r| (r.side, r.gateway_url));
-        let board = Switchboard::launch(
+        let kept = account.as_ref().and_then(|a| choices.get(&a.key));
+        let kept_space = kept.as_ref().and_then(|r| r.space.clone());
+        let remembered = kept.map(|r| (r.side, r.gateway_url));
+        let mut board = Switchboard::launch(
             settings.pack_mode,
             account,
             remembered,
             allow_insecure,
             settings.gateway_pin.clone(),
         );
+        board.keep_space(kept_space);
         CloudController {
             inner: Arc::new(Inner {
                 home,
@@ -262,11 +265,21 @@ impl CloudController {
                 let _ = tx.send(me.discover(None));
             });
             if let Ok((answer, vm)) = rx.recv_timeout(LAUNCH_DISCOVERY_WAIT) {
-                let mut board = lock(&self.inner.board);
-                board.discovered(answer, Instant::now());
-                if board.side == Side::Cloud {
-                    board.vm_status(vm);
+                let effects = {
+                    let mut board = lock(&self.inner.board);
+                    let effects = board.discovered(answer, Instant::now());
+                    if board.side == Side::Cloud {
+                        board.vm_status(vm);
+                    }
+                    effects
+                };
+                // No window is open yet, so only what is kept is run.
+                for effect in effects {
+                    if matches!(effect, Effect::RememberSpace(_)) {
+                        self.run(effect);
+                    }
                 }
+                self.ask_offer();
             } else {
                 log::line("cloud", "igni server did not answer in time; deciding the side without it");
             }
@@ -381,6 +394,70 @@ impl CloudController {
         Ok(())
     }
 
+    // ── The person's spaces ───────────────────────────────────────
+
+    /// The person opened one of their spaces: every window goes to it.
+    pub fn open_space(&self, id: &str) -> Result<(), String> {
+        let mut outcome = Ok(());
+        self.apply(|board| match board.open_space(id) {
+            Ok(effects) => effects,
+            Err(why) => {
+                outcome = Err(why);
+                Vec::new()
+            }
+        });
+        outcome
+    }
+
+    /// Make a space on `profile_id`; its id. The windows stay where they are.
+    pub fn make_space(&self, name: &str, profile_id: &str) -> Result<String, String> {
+        let (client, session) = self.server()?;
+        let made = client.make_space(&session, name, profile_id).map_err(|e| e.to_string());
+        // Asked again after a refusal too: the list or the limit changed elsewhere.
+        self.recheck_discovery();
+        made
+    }
+
+    pub fn rename_space(&self, id: &str, name: &str) -> Result<(), String> {
+        let (client, session) = self.server()?;
+        let renamed = client.rename_space(&session, id, name).map_err(|e| e.to_string());
+        self.recheck_discovery();
+        renamed
+    }
+
+    /// Delete a space, its machine and chats with it. If it was the open
+    /// one, the person's own VM opens instead.
+    pub fn delete_space(&self, id: &str) -> Result<(), String> {
+        let (client, session) = self.server()?;
+        lock(&self.inner.board).deleting(Some(id));
+        let deleted = client.delete_space(&session, id).map_err(|e| e.to_string());
+        if deleted.is_ok() {
+            self.apply(|board| board.space_deleted(id));
+        }
+        self.recheck_discovery();
+        lock(&self.inner.board).deleting(None);
+        deleted
+    }
+
+    /// Ask igni server, in the background, what it offers for a new space,
+    /// for a person whose server lists spaces.
+    fn ask_offer(&self) {
+        if lock(&self.inner.board).spaces.is_empty() {
+            return;
+        }
+        let me = self.clone();
+        std::thread::spawn(move || {
+            let Ok((client, session)) = me.server() else { return };
+            match client.space_offer(&session) {
+                Ok(offer) => me.apply(|board| {
+                    board.offered(Some(offer));
+                    Vec::new()
+                }),
+                Err(e) => log::line("cloud", format!("asking what a new space may run on failed: {e}")),
+            }
+        });
+    }
+
     /// **Sign in** on the needs-sign-in banner: the gateway hands igni in
     /// the VM the desktop's session again. The banner clears when igni
     /// pushes `ready`; while igni in the VM retries the session itself the
@@ -393,7 +470,11 @@ impl CloudController {
 
     pub(crate) fn cloud_sign_in_with(&self, sleep: impl Fn(Duration)) -> Result<(), String> {
         let session = Session::read(&self.inner.home).ok_or_else(|| DiscoveryError::NoSession.to_string())?;
-        let gateway = lock(&self.inner.board).gateway.clone().ok_or("igni server has not named your cloud's gateway yet.")?;
+        let gateway = {
+            let board = lock(&self.inner.board);
+            let gateway = board.gateway.as_ref().ok_or("igni server has not named your cloud's gateway yet.")?;
+            gateway.in_space(board.space.as_deref())
+        };
         let trace = self.connect_trace();
         let outcome = sign_in_with_retry(
             || DiscoveryClient::vm_sign_in(&gateway, &session, trace.as_ref()),
@@ -525,8 +606,17 @@ impl CloudController {
         self.recheck_pack((self.inner.load_settings)());
         let session = Session::read(&self.inner.home);
         let account = session.as_ref().map(account_of);
-        let remembered = account.as_ref().and_then(|a| self.inner.choices.get(&a.key)).map(|r| r.side);
-        self.apply(|board| board.credentials(account, remembered));
+        let kept = account.as_ref().and_then(|a| self.inner.choices.get(&a.key));
+        let (side, space) = (kept.as_ref().map(|r| r.side), kept.and_then(|r| r.space));
+        self.apply(|board| {
+            let was = board.account.as_ref().map(|a| a.key.clone());
+            let new_account = account.as_ref().is_some_and(|a| was.as_ref() != Some(&a.key));
+            let effects = board.credentials(account, side);
+            if new_account {
+                board.keep_space(space);
+            }
+            effects
+        });
     }
 
     /// The settings read again: the verified pack's mode, which pack it
@@ -563,6 +653,7 @@ impl CloudController {
             }
             board.discovered(answer, Instant::now())
         });
+        self.ask_offer();
     }
 
     /// Ask the local backend whether the runs the badge counts are over.
@@ -676,6 +767,14 @@ impl CloudController {
                 if let Some(account) = account {
                     if let Err(e) = self.inner.choices.set(&account.key, side, gateway) {
                         log::line("cloud", format!("remembering the side failed: {e}"));
+                    }
+                }
+            }
+            Effect::RememberSpace(space) => {
+                let account = lock(&self.inner.board).account.clone();
+                if let Some(account) = account {
+                    if let Err(e) = self.inner.choices.set_space(&account.key, space) {
+                        log::line("cloud", format!("remembering the space failed: {e}"));
                     }
                 }
             }

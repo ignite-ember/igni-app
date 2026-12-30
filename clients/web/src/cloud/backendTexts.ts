@@ -4,7 +4,7 @@
  */
 
 import { countOf } from "../lib/plural";
-import type { BackendNotice, BackendSnapshot, QueueReason, QueueState, SignInRetry } from "./backendState";
+import type { BackendNotice, BackendSnapshot, QueueReason, QueueState, SignInRetry, SpaceProfile } from "./backendState";
 
 /** The chip in the status line: the active side, and the cloud's state. */
 export function chipLabel(s: BackendSnapshot): string {
@@ -21,7 +21,7 @@ export function chipLabel(s: BackendSnapshot): string {
     case "refused":
       return "Cloud · refused";
     default:
-      return "Cloud";
+      return s.furtherSpace ? `Cloud · ${s.furtherSpace.name}` : "Cloud";
   }
 }
 
@@ -46,6 +46,7 @@ export function chipTitle(s: BackendSnapshot): string {
     return "Your cloud igni can't reach igni server right now. Runs that need it will fail until it can.";
   }
   if (s.connecting && s.queue) return queueReasonText(s.queue.reason);
+  if (s.furtherSpace) return `igni is running in your cloud space ${s.furtherSpace.name}`;
   if (s.mode === "cloud") return "Your organisation runs igni for you in the cloud";
   return "igni is running in your cloud";
 }
@@ -197,7 +198,21 @@ export function noticeText(n: BackendNotice): string {
       );
     case "moved_to_local":
       return "Your organisation now runs igni on this computer.";
+    case "space_gone":
+      return n.spaceName
+        ? `Your cloud space ${n.spaceName} is no longer available, so your default space is open instead.`
+        : "The cloud space you had open is no longer available, so your default space is open instead.";
   }
+}
+
+/** A profile in the new-space form: its name, and the machine it gives. */
+export function profileText(p: SpaceProfile): string {
+  const machine = [
+    p.vcpus > 0 ? countOf(p.vcpus, "CPU") : "",
+    p.memoryMib > 0 ? `${Number((p.memoryMib / 1024).toFixed(1))} GB` : "",
+    p.docker ? "Docker" : "",
+  ].filter(Boolean);
+  return machine.length > 0 ? `${p.name} (${machine.join(", ")})` : p.name;
 }
 
 /** The badge on the switch: what still waits on this computer. */

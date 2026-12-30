@@ -309,7 +309,7 @@ async fn fetch(window: &mut TcpStream, id: &str, path: &str, shared: &Shared) ->
     tokio::spawn(async move {
         let _ = connection.await;
     });
-    let request = hyper::Request::get(gateway.target(&format!("/v1/pages/{id}{path}")))
+    let request = hyper::Request::get(gateway.page_target(id, path))
         .header("host", gateway.authority())
         .header("authorization", session.token.bearer())
         .header("user-agent", concat!("igni-desktop/", env!("CARGO_PKG_VERSION")))
