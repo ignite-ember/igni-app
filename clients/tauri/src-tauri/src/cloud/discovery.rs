@@ -22,6 +22,7 @@ use super::mode::{CloudAvailability, GroupMode};
 use super::net;
 use super::relay::dial::{busy_that_queued, retry_after as retry_after_of};
 use super::session::Session;
+use super::spaces::{refused_change, Space};
 use super::trace::TraceContext;
 
 /// Who pulls this person's service events (§7).
@@ -57,6 +58,9 @@ pub(crate) struct CloudDiscovery {
     pub events_owner: EventsOwner,
     pub group: Option<GroupRef>,
     pub producer: Option<String>,
+    /// The person's cloud machines, their own VM first; empty from a
+    /// server older than spaces.
+    pub spaces: Vec<Space>,
 }
 
 impl CloudDiscovery {
@@ -87,6 +91,7 @@ impl CloudDiscovery {
             events_owner,
             group,
             producer: string("producer"),
+            spaces: Space::list(map.get("spaces")),
         })
     }
 }
@@ -142,6 +147,9 @@ pub(crate) enum DiscoveryError {
     /// The gateway's 503 `busy` for a wake that queued (contract §C4.4):
     /// no room yet; ask again after `retry_after`.
     Busy { retry_after: Duration },
+    /// igni server refused a change of the person's spaces, in a sentence
+    /// for them.
+    Told(String),
 }
 
 /// What igni in the VM made of the session `POST /v1/sign-in` handed it
@@ -183,6 +191,7 @@ impl std::fmt::Display for DiscoveryError {
             DiscoveryError::BadAnswer => f.write_str("igni server's answer could not be read."),
             DiscoveryError::SignInRefused(why) => write!(f, "igni server refused the sign-in: {why}."),
             DiscoveryError::Busy { .. } => f.write_str("Your cloud is waiting for room."),
+            DiscoveryError::Told(sentence) => f.write_str(sentence),
         }
     }
 }
@@ -201,7 +210,7 @@ fn reason_in(body: &str) -> String {
         .unwrap_or_default()
 }
 
-fn from_ureq(error: ureq::Error) -> DiscoveryError {
+pub(super) fn from_ureq(error: ureq::Error) -> DiscoveryError {
     match error {
         ureq::Error::Status(status, response) => {
             let retry_after = response.header("retry-after").map(str::to_string);
@@ -307,6 +316,22 @@ impl DiscoveryClient {
         CloudDiscovery::parse(&response.into_string().map_err(|_| DiscoveryError::BadAnswer)?)
     }
 
+    /// One call to igni server as the person, its answer's text.
+    pub(super) fn person_call(&self, method: &str, route: &str, session: &Session, body: Option<&Value>) -> Result<String, DiscoveryError> {
+        let url = format!("{}{route}", self.api_url);
+        let request = Self::agent_for(&url)?
+            .request(method, &url)
+            .set("Authorization", &session.token.bearer())
+            .set("Accept", "application/json");
+        let request = TraceContext::on(self.trace.as_ref(), request);
+        let response = match body {
+            Some(body) => request.set("Content-Type", "application/json").send_string(&body.to_string()),
+            None => request.call(),
+        }
+        .map_err(refused_change)?;
+        response.into_string().map_err(|_| DiscoveryError::BadAnswer)
+    }
+
     /// The gateway's `GET /v1/me`. Never wakes the VM.
     pub fn vm_status(gateway: &GatewayUrl, session: &Session, trace: Option<&TraceContext>) -> Result<VmStatus, DiscoveryError> {
         let url = gateway.http("/v1/me");
@@ -320,9 +345,9 @@ impl DiscoveryClient {
     }
 
     /// The gateway's `POST /v1/sign-in`: igni in the VM is handed the
-    /// session to exchange for its credential again.
+    /// session to exchange for its credential again, in the space `gateway` opens.
     pub fn vm_sign_in(gateway: &GatewayUrl, session: &Session, trace: Option<&TraceContext>) -> Result<SignInAnswer, DiscoveryError> {
-        let url = gateway.http("/v1/sign-in");
+        let url = gateway.sign_in_url();
         let request = Self::agent(gateway.host(), gateway.tls())?
             .post(&url)
             .set("Authorization", &session.token.bearer());

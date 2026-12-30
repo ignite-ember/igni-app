@@ -30,7 +30,7 @@
  * rather than by being trusted.
  */
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   BRIDGE_VERSION,
@@ -40,6 +40,12 @@ import {
   methodAllowed,
 } from "@ignite-ember/extension-bridge/protocol";
 import { readThemeTokens, type ThemeTokens } from "@ignite-ember/extension-bridge/tokens";
+
+import { isMobileApp } from "../mobile";
+
+/** On igni mobile, how long after its greeting a page that has not
+ *  spoken is kept out of sight before it is shown regardless. */
+export const WAKE_BY_MS = 300;
 
 /**
  * The token that tells a page how far down its content has to start.
@@ -290,6 +296,9 @@ export function ExtensionFrame({
       if (!isGuestMessage(event.data)) return;
       const message: GuestMessage = event.data;
       if (message.nonce !== nonce) return;
+      // Speaking with the nonce, the page has had its greeting, and so
+      // the theme in it: it is drawn in igni's colours from here on.
+      wake.current();
 
       const {
         onCall: call,
@@ -466,6 +475,21 @@ export function ExtensionFrame({
   const sentTokens = useRef<string | null>(null);
   queuedSignals.current = signals ?? [];
 
+  // On igni mobile a page is not shown until it is in igni's colours.
+  // It paints its stylesheet's own (dark) defaults first and is
+  // greeted with the theme a moment later, which flashed a dark frame
+  // across a light phone as DocChain opened. It shows once it first
+  // speaks (it has the greeting, theme and all), or soon after the
+  // greeting if it never does. The desktop and web draw it at once.
+  const [asleep, setAsleep] = useState(isMobileApp);
+  const wake = useRef(() => {});
+  wake.current = asleep
+    ? () => {
+        wake.current = () => {};
+        requestAnimationFrame(() => setAsleep(false));
+      }
+    : () => {};
+
   // The frame cannot be spoken to until it has loaded, and it cannot
   // do anything until it has the nonce, so `hello` goes on load.
   const onLoad = useCallback(() => {
@@ -489,12 +513,19 @@ export function ExtensionFrame({
       // Only a version: the bridge drops a hello whose schemaVersion is
       // anything but a string, and would wait for another one.
       ...(schemaVersion ? { schemaVersion } : {}),
+      // A page with a phone layout draws it in igni mobile only; the
+      // desktop and web never send this, so a page keeps its desktop
+      // look there (`bridge.surface`, igni-sdk's ui-phone).
+      ...(isMobileApp() ? { surface: "phone" as const } : {}),
       theme,
       // Read at send time, not at render time: a token defined in a
       // media query resolves to what the user is actually looking at
       // only once the document has settled.
       tokens,
     });
+    // A page that never speaks is shown anyway, once it has had time to
+    // take the theme in.
+    setTimeout(() => wake.current(), WAKE_BY_MS);
   }, [extensionId, nonce, params, post, schemaVersion, serviceUrl, settings, theme]);
 
   // Parameters that change under a mounted frame.
@@ -579,6 +610,7 @@ export function ExtensionFrame({
     <iframe
       ref={frameRef}
       className="extension-frame"
+      data-asleep={asleep ? "" : undefined}
       title={title ?? extensionId}
       src={src}
       sandbox={SANDBOX}

@@ -377,6 +377,17 @@ describe("StreamEventRouter — a call allowed with changes", () => {
     expect(s.t.items).toEqual([]);
   });
 
+  it("signature_required opens the answered approval again, and the run waits for the phone", () => {
+    const s = setup();
+    const signing = { ...(asked as object), tier: 2, signed_from_tier: 2 } as never;
+    s.hitl.requests.show([signing]);
+    s.hitl.requests.answer([{ requirement_id: "a", action: "confirm", choice: "once" }]);
+    s.router.route({ type: "error", code: "signature_required", text: "needs a phone" } as ServerMessage);
+    expect(s.hitl.open()?.[0]).toMatchObject({ requirement_id: "a", tier: 2, signed_from_tier: 2 });
+    expect(s.run.runPhaseRef.current).toBe("awaiting_approval");
+    expect(s.t.items).toEqual([]);
+  });
+
   it("any other error, or an edit_refused with nothing answered, is the transcript's", () => {
     const s = setup();
     s.router.route({ type: "error", text: "boom" } as ServerMessage);

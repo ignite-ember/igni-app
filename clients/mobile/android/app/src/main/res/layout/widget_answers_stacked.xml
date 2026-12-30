@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <TextView android:id="@+id/allow" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="34dp" android:gravity="center" android:background="@drawable/widget_button_filled" android:text="Allow once" android:textColor="@color/widget_background" android:textSize="14sp" android:maxLines="1" android:fontFamily="sans-serif-medium" android:paddingStart="8dp" android:paddingEnd="8dp" />
+    <TextView android:id="@+id/reject" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:minHeight="34dp" android:gravity="center" android:background="@drawable/widget_button" android:text="Reject" android:textColor="@color/widget_red" android:textSize="14sp" android:maxLines="1" android:fontFamily="sans-serif-medium" android:paddingStart="8dp" android:paddingEnd="8dp" />
+</LinearLayout>

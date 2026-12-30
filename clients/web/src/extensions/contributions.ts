@@ -29,6 +29,9 @@ export interface SidebarLink {
   label: string;
   /** The extension that contributed it, or `null` for igni's own. */
   owner?: string | null;
+  /** Its picture as igni sent it (a `data:image/svg+xml` URL), when its
+   *  manifest names one. Only igni mobile draws it (sidebarLinks.tsx). */
+  icon?: string;
 }
 
 /** An entry in the header tools menu. */
@@ -49,7 +52,7 @@ export interface ToolsEntry {
  */
 export interface UiContribution {
   /** Pages it adds, by kind. */
-  pages?: { kind: string; label: string; sidebar?: boolean }[];
+  pages?: { kind: string; label: string; sidebar?: boolean; icon?: string }[];
   /**
    * Header-menu entries it adds.
    *
@@ -116,7 +119,7 @@ export class Contributions {
         continue;
       }
       if (page.sidebar)
-        sidebar.push({ kind: page.kind, label: page.label, owner });
+        sidebar.push({ kind: page.kind, label: page.label, owner, ...(page.icon ? { icon: page.icon } : {}) });
     }
 
     for (const entry of contribution.menu ?? []) {
@@ -146,6 +149,11 @@ export class Contributions {
   /** The sidebar, igni's own links first. */
   sidebar(): SidebarLink[] {
     return [...this.baseSidebar, ...flatten(this.extraSidebar)];
+  }
+
+  /** The picture of the sidebar page `kind`, or empty. */
+  iconOf(kind: PageKind): string {
+    return this.sidebar().find((link) => link.kind === kind)?.icon ?? "";
   }
 
   /** Each sidebar entry's unread count: the floor's count for the

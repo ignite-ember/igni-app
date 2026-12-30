@@ -669,6 +669,9 @@ jobs:
           cd igni-app/clients/web
           npm ci
           npm run build
+          # igni mobile (src/mobile) is built on its own; the desktop's
+          # bundle must hold none of it.
+          node scripts/check-desktop-bundle.mjs dist
 
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10-16
         with:

@@ -16,6 +16,7 @@ import type { SessionContextActions } from "./StatusBits";
 import { Composer } from "./composer/Composer";
 import type { ComposerActions, ComposerCatalog, ComposerHandle } from "./composer/composerContract";
 import { HitlDialog } from "./HitlDialog";
+import { isMobileApp, PhoneApproval } from "../mobile";
 import { useModePolicy } from "../chat/useModePolicy";
 
 export interface AppComposerProps {
@@ -113,7 +114,17 @@ export function AppComposer({
     <Composer
       brandName={brandName}
       hitlSlot={
-        hitl.pending ? (
+        hitl.pending && isMobileApp() ? (
+          <PhoneApproval
+            key={hitl.pending[0]?.requirement_id}
+            requirements={hitl.pending}
+            onResolve={onResolveHitl}
+            currentMode={permissionMode}
+            onAcceptEditsThisRun={controls.acceptEditsForThisRun}
+            projectDir={projectDir}
+            onStop={stop}
+          />
+        ) : hitl.pending ? (
           <HitlDialog
             requirements={hitl.pending}
             onResolve={onResolveHitl}

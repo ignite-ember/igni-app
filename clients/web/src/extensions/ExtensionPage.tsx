@@ -18,6 +18,7 @@ import { BackendStateContext } from "../cloud/backendContext";
 import { windowSide } from "../cloud/backendState";
 import { ExtensionFrame, type ExtensionFrameProps } from "./ExtensionFrame";
 import { OpenOnWeb } from "./OpenOnWeb";
+import { phoneLinkLabel } from "../mobile";
 
 /** One extension, as `list_extensions` describes it. */
 export interface ExtensionSummary {
@@ -28,7 +29,8 @@ export interface ExtensionSummary {
   reason: string;
   origin: string;
   allow: string[];
-  pages: { kind: string; label: string; sidebar: boolean; entry: string }[];
+  /** `icon`: the page's picture as a `data:image/svg+xml` URL, or empty. */
+  pages: { kind: string; label: string; sidebar: boolean; entry: string; icon?: string }[];
   menu: { label: string; command: string; desc: string }[];
   /** Status chips this extension puts in the host's own chrome. */
   indicators: {
@@ -224,7 +226,9 @@ export function ExtensionPage({
       // shape `contributes.settings` describes.
       settings={extension.values}
       theme={theme}
-      title={page.label}
+      // What the frame is called aloud: the phone's name for it on igni
+      // mobile, as its tile and title say it (phoneLinkLabel).
+      title={phoneLinkLabel(page)}
     />
   );
   if (!extension.web_url || !showWebLink) return frame;

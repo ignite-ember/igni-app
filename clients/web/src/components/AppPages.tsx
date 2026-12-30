@@ -89,6 +89,7 @@ export function AppPages({
   theme,
   signals,
   onRoute,
+  parked,
 }: {
   page: PageRoute;
   trail: PageRoute[];
@@ -102,9 +103,13 @@ export function AppPages({
   /** Write the window's route: where an extension page's `navigate`
    *  and `setLocation` land. */
   onRoute: (route: PageRoute[]) => void;
+  /** igni mobile: the docked extension's page, kept out of sight under
+   *  the chat or another tab (App). It writes no route meanwhile, so it
+   *  cannot bring itself back on screen. Never set elsewhere. */
+  parked?: boolean;
 }) {
   return (
-    <PageContext.Provider value={{ trail, onCrumb, onBack, onClose: services.close }}>
+    <PageContext.Provider value={{ trail, onCrumb, onBack, onClose: services.close, parked }}>
       {isBasePage(page.kind) ? BASE_PAGES[page.kind](services) : extensionPage()}
     </PageContext.Provider>
   );
@@ -124,10 +129,12 @@ export function AppPages({
         signals={signals[extension.id]}
         onClose={services.close}
         onNavigate={(to) => {
+          if (parked) return;
           const route = routeForNavigate(to, registry, services.extensions);
           if (route) onRoute(route);
         }}
         onLocation={(state) => {
+          if (parked) return;
           const route = routeWithLocation(trail, state);
           if (route) onRoute(route);
         }}

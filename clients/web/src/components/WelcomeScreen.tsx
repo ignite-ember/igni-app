@@ -1,6 +1,8 @@
 import { onCloud } from "../cloud/backendState";
 import type { StatusUpdate } from "../protocol/messages";
+import { usePhoneLayout, WelcomeCatSpot } from "../mobile";
 import { BrandMark } from "./BrandMark";
+import { useCatShown } from "./catSetting";
 import { FirstRunSetup } from "./FirstRunSetup";
 import { CardGrid } from "./page/CardGrid";
 import { EntityCard } from "./page/EntityCard";
@@ -38,13 +40,21 @@ export function WelcomeScreen({
   onLogin: () => void;
   onCommand: (command: string) => void;
 }) {
+  // igni mobile puts its cat here, big, in place of the mark; the cat
+  // goes to the bar's corner with the first message (src/mobile/PhoneCat).
+  const phone = usePhoneLayout();
+  const [catShown] = useCatShown();
   return (
     <div className="conversation">
       <div className="col">
         <div className="welcome">
-          <div className="welcome-mark">
-            <BrandMark mark={groupMark} size={56} />
-          </div>
+          {phone && catShown ? (
+            <WelcomeCatSpot />
+          ) : (
+            <div className="welcome-mark">
+              <BrandMark mark={groupMark} size={56} />
+            </div>
+          )}
           <h1>{groupName}</h1>
           <p>Your AI agent, in this project.</p>
           {status && !status.model_configured ? (

@@ -1,0 +1,3665 @@
+/* ── igni mobile ──────────────────────────────────────────────────────
+ * igni mobile's own stylesheet, after theme.css. Only the mobile build
+ * has it (`index.ts` adds it at boot; `build.ts` keeps this folder out of
+ * the desktop and web builds), and every rule is under
+ * `:root[data-app="mobile"]` besides, so that it could style nothing
+ * else even if it were loaded.
+ *
+ * Safe areas: keep clear of a notch, rounded corners, a home indicator
+ * and system bars drawn over the page. Capacitor's Android shell gives
+ * the insets as `--safe-area-inset-*`, because its web view's `env()` can
+ * be wrong; on iOS `env()` gives them, with `viewport-fit=cover`
+ * (stampMobileApp). */
+
+:root[data-app="mobile"] {
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  /* A status strip's width on its side, and how far down it runs. */
+  --strip-left: 0px;
+  --strip-right: 0px;
+  --strip-h: 0px;
+}
+
+/* Status strip (safeStrip.ts): a side inset on one side only is a strip in
+   the top corner, the iPhone Duo's clock and camera. The sides keep equal
+   margins; only the top corner keeps clear of it, under the system
+   material, as the status bar's band does on an iPhone. --strip-h is the
+   strip's length: iOS gives an inset's width, not its length, and the
+   Duo's runs about 155 pt closed and 100 pt open. */
+:root[data-app="mobile"][data-safe-strip="right"] {
+  --strip-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --safe-right: 0px;
+  --strip-h: 160px;
+}
+
+:root[data-app="mobile"][data-safe-strip="left"] {
+  --strip-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --safe-left: 0px;
+  --strip-h: 160px;
+}
+
+/* Open, the Duo's inner screen lies on its side and its strip is shorter:
+   about 100 pt from the top, against 155 closed. */
+@media (orientation: landscape) {
+  :root[data-app="mobile"][data-safe-strip] {
+    --strip-h: 112px;
+  }
+}
+
+:root[data-app="mobile"][data-safe-strip] .shell::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  /* Over the content (the dock and tab bar go up to 49, and this comes
+     after them), under every dim, sheet and menu (50 up): a sheet's dim
+     covers the strip as it covers the rest. */
+  z-index: 49;
+  /* The strip itself, its soft edge inside it, so nothing that rests
+     beside or below it is hazed. */
+  width: calc(var(--strip-left) + var(--strip-right));
+  height: var(--strip-h);
+  pointer-events: none;
+  background: var(--ios-material);
+  -webkit-backdrop-filter: var(--ios-blur);
+  backdrop-filter: var(--ios-blur);
+}
+
+:root[data-app="mobile"][data-safe-strip="right"] .shell::after {
+  right: 0;
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 20px), transparent), linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to left, #000 calc(100% - 20px), transparent), linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+  mask-composite: intersect;
+}
+
+:root[data-app="mobile"][data-safe-strip="left"] .shell::after {
+  left: 0;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent), linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent), linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+  mask-composite: intersect;
+}
+
+/* The window is as tall as what shows of it. */
+@supports (height: 100dvh) {
+  :root[data-app="mobile"],
+  :root[data-app="mobile"] body,
+  :root[data-app="mobile"] #root {
+    height: 100dvh;
+  }
+}
+
+:root[data-app="mobile"] .shell {
+  padding: var(--safe-top) var(--safe-right) max(var(--safe-bottom), var(--keyboard-inset, 0px)) var(--safe-left);
+}
+
+/* igni mobile is laid out for touch at every width (phoneLayout.ts), and
+   that layout stands on the web UI's own narrow rules (theme.css, at or
+   below 700 px, cards one to a row at or below 760 px): here they hold
+   at any width, the open Duo's and an iPad's too. */
+:root[data-app="mobile"] .sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 60;
+  box-shadow: var(--shadow-pop);
+}
+
+:root[data-app="mobile"] .col {
+  padding: var(--space-5) var(--space-6) var(--space-8);
+}
+
+:root[data-app="mobile"] .composer-zone {
+  padding: 0 var(--space-5) var(--space-6);
+}
+
+:root[data-app="mobile"] .statusline {
+  gap: var(--space-4);
+}
+
+:root[data-app="mobile"] .brand span {
+  display: none;
+}
+
+:root[data-app="mobile"] .drawer {
+  top: 0;
+  left: auto;
+  right: 0;
+  bottom: 0;
+  transform: none;
+  width: min(420px, 94vw);
+  height: 100vh;
+  max-height: none;
+  border-radius: 0;
+  border: none;
+  border-left: 1px solid var(--border, #4a4a45);
+  animation: drawer-in 0.22s cubic-bezier(0.25, 0.8, 0.3, 1);
+}
+
+:root[data-app="mobile"] .drawer-backdrop {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+:root[data-app="mobile"] :is(.card-grid, .demo-page-grid) {
+  grid-template-columns: 1fr;
+}
+
+:root[data-app="mobile"] .notify-panel {
+  top: calc(var(--space-4) + var(--safe-top));
+  right: calc(var(--space-4) + var(--safe-right));
+  bottom: calc(var(--space-4) + var(--safe-bottom));
+}
+
+:root[data-app="mobile"] .sidebar {
+  top: var(--safe-top);
+}
+
+:root[data-app="mobile"] .drawer {
+  top: var(--safe-top);
+  height: auto;
+  padding-bottom: var(--safe-bottom);
+}
+
+/* ── igni mobile's layout (phoneLayout.ts) ─────────────────────────
+ * A bottom tab bar (PhoneTabBar) holds the chat, the files, the terminal
+ * and the inbox, moved from the header to within thumb reach. The list
+ * of chats lies under the chat, which slides most of the way across to
+ * show it (chatsSwipe.ts, or the header's chats button). The
+ * notifications, the files and the terminal open as full-screen sheets
+ * above the bar. Nothing is wider than the screen. The bar's height is a
+ * token so each sheet can stop above it. Over 600 px and on its side the
+ * screen splits, the chat beside its work (the end of this file). */
+
+:root[data-app="mobile"] {
+  /* The room under the chat: the tab bar's, or the keyboard's once it
+     is taller, which it reaches as it slides over the bar. */
+  --phone-tabbar-h: max(calc(56px + var(--safe-bottom)), var(--keyboard-inset, 0px));
+  /* How far the chat slides to show the chats: REVEAL_FRACTION. */
+  --phone-reveal: 75vw;
+  --phone-card-radius: 32px;
+}
+
+/* The chat runs the full height, under the status bar: its own top
+   keeps clear of it, so that it can slide aside as one card. */
+:root[data-app="mobile"] .shell {
+  padding-top: 0;
+  padding-bottom: var(--phone-tabbar-h);
+}
+
+:root[data-app="mobile"] .main {
+  padding-top: var(--safe-top);
+}
+
+:root[data-app="mobile"] .main > .app-header {
+  top: var(--safe-top);
+}
+
+/* A page clears the header, as on a desktop, below the status bar. */
+:root[data-app="mobile"] .main > .page {
+  top: calc(64px + var(--safe-top));
+}
+
+:root[data-app="mobile"] .app-header-cat {
+  display: inline-flex;
+  align-items: center;
+}
+
+
+:root[data-app="mobile"] .phone-tabbar {
+  display: flex;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* Under a dialog's backdrop (.overlay, 50), over the sheets it switches. */
+  z-index: 48;
+  height: calc(56px + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  background: var(--bg, #262624);
+  border-top: 1px solid var(--border-soft, #3d3d39);
+}
+
+:root[data-app="mobile"] .phone-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--fg-muted, #b8b5ad);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+:root[data-app="mobile"] .phone-tab--active {
+  color: var(--fg, #f0efea);
+}
+
+:root[data-app="mobile"] .phone-tab--active .phone-tab-label {
+  font-weight: 600;
+}
+
+:root[data-app="mobile"] .phone-tab-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+/* An open extension's tab (dock.ts): it grows into the bar beside Chat
+   with a little spring, the other tabs closing up to make room rather
+   than jumping, and shrinks back out when the extension is closed. Its
+   picture is the chats panel's tile for it, at the tab's size, outlined
+   in the tab's own colour so it dims and lights as the others do. */
+:root[data-app="mobile"] .phone-tab--extension {
+  min-width: 0;
+  overflow: hidden;
+  animation: phone-tab-in 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+:root[data-app="mobile"] .phone-tab--leaving {
+  pointer-events: none;
+  animation: phone-tab-out 0.26s cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+
+@keyframes phone-tab-in {
+  from {
+    flex-grow: 0.0001;
+    opacity: 0;
+    transform: translateY(10px) scale(0.5);
+  }
+  55% {
+    opacity: 1;
+  }
+  to {
+    flex-grow: 1;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes phone-tab-out {
+  from {
+    flex-grow: 1;
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    flex-grow: 0.0001;
+    opacity: 0;
+    transform: translateY(10px) scale(0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-app="mobile"] :is(.phone-tab--extension, .phone-tab--leaving) {
+    animation: none;
+  }
+}
+
+:root[data-app="mobile"] .phone-tab-icon--extension .phone-link-glyph {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: none;
+  box-shadow: inset 0 0 0 1.6px currentColor;
+  color: inherit;
+  font-size: 9px;
+}
+
+/* In the tab bar, as large as Chat's and Files' icons. */
+:root[data-app="mobile"] .phone-tab-icon--extension .phone-link-icon {
+  width: 26px;
+  height: 26px;
+}
+
+:root[data-app="mobile"] .phone-tab--extension .phone-tab-label {
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+:root[data-app="mobile"] .phone-tab-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+:root[data-app="mobile"] .phone-tab-badge {
+  position: absolute;
+  top: -4px;
+  left: 12px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 0 0 2px var(--bg, #262624);
+  background: var(--accent, #ee6138);
+  color: #fff;
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The tab bar has the bell, the files and the terminal. */
+:root[data-app="mobile"] .app-header .chip-bell,
+:root[data-app="mobile"] .app-header .chip-bell + .chip-divider,
+:root[data-app="mobile"] .app-header .chip-files,
+:root[data-app="mobile"] .app-header .chip-terminal {
+  display: none;
+}
+
+/* New chat at the foot of the chats, beside the account (Sidebar). */
+:root[data-app="mobile"] .sidebar-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+:root[data-app="mobile"] .sidebar-footer > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+:root[data-app="mobile"] .sidebar-foot-new-chat {
+  flex-shrink: 0;
+  width: var(--tap);
+  height: var(--tap);
+}
+
+/* The chats start at the top: no New chat above them. */
+:root[data-app="mobile"] .sidebar-list {
+  padding-top: var(--space-4);
+}
+
+/* The person's spaces, above the open one's chats (PhoneSpaces.tsx): an
+   inset list, its check in the text colour as iOS tints a picked row. */
+:root[data-app="mobile"] .phone-spaces .ios-section {
+  margin-bottom: var(--space-5);
+}
+
+:root[data-app="mobile"] .phone-space-check {
+  display: inline-flex;
+  color: var(--ios-tint);
+}
+
+/* The chats lie under the chat, painted first, and are hidden while it
+   covers them so they take no focus; a drag shows them as it goes. */
+:root[data-app="mobile"] .sidebar {
+  bottom: 0;
+  padding-bottom: var(--safe-bottom);
+  width: var(--phone-reveal);
+  z-index: auto;
+  margin-left: 0;
+  border-right: none;
+  box-shadow: none;
+  visibility: visible;
+  transition: visibility 0s;
+}
+
+:root[data-app="mobile"] .sidebar.closed {
+  margin-left: 0;
+  visibility: hidden;
+  transition: visibility 0s linear 0.25s;
+}
+
+:root[data-app="mobile"].phone-chats-dragging .sidebar {
+  visibility: visible;
+  transition: none;
+}
+
+/* The chat and its tab bar slide aside as one card, over the chats:
+   rounded on the side that shows. */
+:root[data-app="mobile"] .main,
+:root[data-app="mobile"] .phone-tabbar {
+  background: var(--bg, #262624);
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-radius 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+:root[data-app="mobile"] .shell--sidebar-open .main,
+:root[data-app="mobile"].phone-chats-dragging .main {
+  overflow: hidden;
+  border-top-left-radius: var(--phone-card-radius);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.22);
+}
+
+:root[data-app="mobile"] .shell--sidebar-open .phone-tabbar,
+:root[data-app="mobile"].phone-chats-dragging .phone-tabbar {
+  border-bottom-left-radius: var(--phone-card-radius);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.22);
+}
+
+:root[data-app="mobile"] .shell--sidebar-open .main,
+:root[data-app="mobile"] .shell--sidebar-open .phone-tabbar {
+  transform: translateX(var(--phone-reveal));
+}
+
+/* A swipe back from a page moves the same card, header and tab bar
+   with it, off a still copy of the level beneath (chatsSwipe.ts). */
+:root[data-app="mobile"].phone-back-dragging .main:not(.phone-level-under) {
+  z-index: 2;
+  overflow: hidden;
+  border-top-left-radius: var(--phone-card-radius);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.22);
+}
+
+:root[data-app="mobile"].phone-back-dragging .phone-tabbar:not(.phone-level-under) {
+  border-bottom-left-radius: var(--phone-card-radius);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.22);
+}
+
+:root[data-app="mobile"] .main.phone-level-under {
+  position: fixed;
+  z-index: 1;
+  pointer-events: none;
+}
+
+:root[data-app="mobile"] .phone-tabbar.phone-level-under {
+  z-index: 47;
+  pointer-events: none;
+}
+
+/* What still shows of the card: a tap there covers the chats again. */
+:root[data-app="mobile"] .sidebar-backdrop {
+  left: var(--phone-reveal) !important;
+  z-index: 49 !important;
+  background: transparent !important;
+}
+
+/* The sheets: the whole screen above the tab bar. */
+:root[data-app="mobile"] .notify-panel {
+  inset: var(--safe-top) 0 var(--phone-tabbar-h) 0;
+  width: auto;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root[data-app="mobile"] .files-dock {
+  position: fixed;
+  inset: var(--safe-top) 0 var(--phone-tabbar-h) 0;
+  z-index: 46;
+}
+
+:root[data-app="mobile"] .files-dock-resize {
+  display: none;
+}
+
+:root[data-app="mobile"] .drawer {
+  width: 100vw;
+  border-left: none;
+}
+
+/* The permission-mode menu hangs from its own button on a desktop and
+   ran off the left edge here; on a phone it spans the composer dock. */
+:root[data-app="mobile"] .composer-dock {
+  position: relative;
+}
+
+:root[data-app="mobile"] .composer-mode-wrap {
+  position: static;
+}
+
+:root[data-app="mobile"] .popup-menu.send-mode-menu {
+  top: auto;
+  bottom: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  width: auto;
+  max-width: none;
+}
+
+/* The model menu: as wide as its longest name, up to the composer's
+   width, hanging over the model chip at the composer's right. Names in
+   the system font, as the chip shows them (they are names, not
+   commands), and never cut: a name too long for the screen wraps. */
+:root[data-app="mobile"] .popup-menu.model-menu {
+  left: auto;
+  right: 8px;
+  width: max-content;
+  min-width: 200px;
+  max-width: calc(100% - 16px);
+}
+
+:root[data-app="mobile"] .model-menu .popup-item .cmd {
+  min-width: 0;
+  flex-shrink: 1;
+  font-family: inherit;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* Popovers anchored in the composer fit the screen they open on. */
+:root[data-app="mobile"] .mention-chip-panel {
+  min-width: 0;
+  width: calc(100vw - 2 * var(--space-5));
+}
+
+/* A page's title and its controls share one row only while both fit. */
+:root[data-app="mobile"] .page-head {
+  flex-wrap: wrap;
+}
+
+:root[data-app="mobile"] .page-controls {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+/* A phone's own keyboard (a touch screen, so not a laptop window made
+   narrow). It slides up over the tab bar, which stays where it is, and
+   lifts the composer once its top edge reaches it (--phone-tabbar-h);
+   nothing moves before the keyboard does. And iOS zooms into a field
+   under 16 px as it takes focus. */
+@media (pointer: coarse) {
+  /* Typing in the terminal, which a tap does not leave, the bar rides
+     above the keyboard instead, so the chat stays one tap away. */
+  :root[data-app="mobile"] body:has(.terminal-pane :is(textarea, [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"], [type="range"], [type="color"])):focus) {
+    --phone-tabbar-h: calc(56px + var(--keyboard-inset, 0px));
+  }
+
+  :root[data-app="mobile"] body:has(.terminal-pane :is(textarea, [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"], [type="range"], [type="color"])):focus) .phone-tabbar {
+    display: flex;
+    bottom: var(--keyboard-inset, 0px);
+    height: 56px;
+    padding-bottom: 0;
+  }
+
+  :root[data-app="mobile"] :is(select, textarea, [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"], [type="range"], [type="color"])) {
+    font-size: 16px !important;
+  }
+}
+
+/* ── igni mobile: iOS sizes and touch ───────────────────────────────
+ * The desktop's type is set for a mouse and a screen at arm's length; a
+ * phone reads at iOS's own sizes. Every size in the UI is one of the
+ * `--text-*` steps, so the steps move here, to iOS's text styles:
+ * caption 2 (11), footnote (13), subheadline (15), body (17), title 3
+ * (20), title 2 (22), title 1 (28), large title (34). Touch has no hover
+ * and no right-click, so a press shows the way iOS shows it, nothing a
+ * finger holds selects text or opens a callout, and scrolling stays in
+ * the list it started in. */
+
+/* iOS's text sizes and colours (`--text-*`, `--ios-*`) and the tap size
+   (`--tap`) are igni-sdk's phone tokens (ui-phone/src/phone.css), loaded
+   ahead of this sheet. igni mobile's own touch rules follow. */
+
+/* A finger's press: buttons dim, rows light up (below), and holding one
+   never selects its words or opens the copy callout. */
+:root[data-app="mobile"] :is(button, a, [role="button"], [role="tab"], [role="switch"], summary, .popup-item, .session-row) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+:root[data-app="mobile"] :is(button, a, [role="button"], [role="tab"]):not(:disabled, .ios-row, .ios-segment, .phone-tab):active {
+  opacity: 0.45;
+}
+
+:root[data-app="mobile"] :is(.conversation, .fade-scroll-body, .sidebar-list, .notify-body, .files-code, .files-md, .drawer) {
+  overscroll-behavior: contain;
+}
+
+/* The keyboard hints are a keyboard's: a phone has none of those keys. */
+:root[data-app="mobile"] :is(.composer-hint, .welcome-hint) {
+  display: none;
+}
+
+/* A finger is 44 points across: every icon button is at least that. */
+:root[data-app="mobile"] :is(.button--icon, .icon-btn) {
+  min-width: var(--tap);
+  min-height: var(--tap);
+}
+
+:root[data-app="mobile"] :is(.button--icon, .icon-btn) svg {
+  width: 22px;
+  height: 22px;
+}
+
+:root[data-app="mobile"] .button--md {
+  min-height: var(--tap);
+}
+
+:root[data-app="mobile"] .button--sm {
+  min-height: 36px;
+  padding-inline: var(--space-6);
+}
+
+/* Tab bar: iOS's sizes, a 25-point glyph over a 10-point label. Every
+   glyph sits in the same box, so the four share one centre line and the
+   labels one baseline, and draws at the bell's weight. */
+:root[data-app="mobile"] .phone-tab {
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+}
+
+:root[data-app="mobile"] .phone-tab--active {
+  color: var(--ios-tint);
+}
+
+:root[data-app="mobile"] .phone-tab--active .phone-tab-label {
+  font-weight: 600;
+}
+
+:root[data-app="mobile"] .phone-tab-icon svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.3;
+}
+
+:root[data-app="mobile"] .phone-tab-badge {
+  top: -3px;
+  left: 16px;
+  min-width: 18px;
+  height: 18px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+:root[data-app="mobile"] .phone-tabbar {
+  background: var(--ios-material);
+  -webkit-backdrop-filter: var(--ios-blur);
+  backdrop-filter: var(--ios-blur);
+  border-top: 0.5px solid var(--ios-separator);
+}
+
+/* A page's tabs read as iOS's segmented control. */
+:root[data-app="mobile"] .page-tabs {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  flex: 1 1 100%;
+  height: 32px;
+  padding: 2px;
+  gap: 0;
+  border-radius: 9px;
+  background: var(--ios-fill);
+}
+
+:root[data-app="mobile"] .page-tab {
+  height: 28px;
+  justify-content: center;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+:root[data-app="mobile"] .page-tab.active {
+  background: var(--ios-thumb);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+  font-weight: 600;
+}
+
+/* A page's head as an iOS screen's: the title (title 1) with its icon
+   buttons on one line, then the tabs as a segmented control across
+   the width, then the search bar, always there. The wrappers the
+   desktop lays out in one row step aside so their pieces can wrap. */
+:root[data-app="mobile"] .page-head {
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 2px;
+  row-gap: 10px;
+}
+
+:root[data-app="mobile"] .page-head :is(.page-head-extras, .page-headerbar, .page-controls) {
+  display: contents;
+}
+
+/* One title, no trail. Windows Phone's way of using it: a page's name
+   large, on one line that runs on past the screen's right edge rather
+   than wrapping or shortening. iOS's look: SF Pro, bold, tracked
+   tight, as a large title is drawn. The chrome clips it at the
+   edge (``overflow-x: clip`` makes no scroller); a swipe right is the
+   way back (chatsSwipe.ts), so the trail had nothing left to do. */
+:root[data-app="mobile"] .header-crumbs {
+  display: none;
+}
+
+:root[data-app="mobile"] .fade-scroll-chrome {
+  overflow-x: clip;
+}
+
+:root[data-app="mobile"] .page-head .page-title {
+  flex: 1 0 100%;
+  min-width: 0;
+  margin: 0 calc(-1 * var(--space-6, 24px)) 0 -1px;
+  overflow: visible;
+  white-space: nowrap;
+  text-overflow: clip;
+  font-family: var(--font-ui);
+  font-size: 36px;
+  line-height: 42px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* A field with its button (add a marketplace, install from a URL):
+   the field across the width, the button under it, both full width. */
+:root[data-app="mobile"] :is(.plugins-add-market, .plugins-install-row) {
+  flex-wrap: wrap;
+}
+
+:root[data-app="mobile"] :is(.plugins-add-market, .plugins-install-row) > :is(.panel-input, .button) {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+/* A touch leaves iOS's emulated hover on what was tapped until the
+   next tap elsewhere, so an icon button kept its hover circle after
+   doing its job. Pressing dims it (above); an open menu still lights
+   its button (``.is-active``). */
+:root[data-app="mobile"] .button.button--icon:hover:not(:disabled):not(.is-active) {
+  background: none;
+}
+
+/* One card a row, no wider than the screen: a bare ``1fr`` let a
+   card's longest unbroken word set the column (576 px on Plugins). */
+:root[data-app="mobile"] .card-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A menu's checkmark in the tint, as iOS draws a picked item. */
+:root[data-app="mobile"] .control-menu-item > svg {
+  color: var(--ios-tint);
+}
+
+/* A page's top row: its title where the chats button was, then its
+   actions at the trailing end. No chats button: a swipe right shows
+   the chats. The title is iOS's large title (SF Pro bold,
+   34 pt) on one line; a long one runs on behind the trailing items,
+   fading out as it reaches them. */
+:root[data-app="mobile"] .header-title:empty {
+  display: none;
+}
+
+:root[data-app="mobile"] .header-title {
+  flex: 1 1 0;
+  min-width: 0;
+  /* On the content's left edge (18 px), under the header's own 10. */
+  padding-left: 8px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+
+:root[data-app="mobile"] .header-title .page-title {
+  margin: 0;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: 34px;
+  line-height: 41px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+
+:root[data-app="mobile"] .app-header:has(.header-title:not(:empty)) .header-spacer {
+  display: none;
+}
+
+/* Over a page neither the chats button (a swipe right is the way out)
+   nor the cat, which belongs to the chat: the bar holds the page's
+   title and actions, or nothing over a page that draws its own heading
+   (a plugin's), as an iOS bar is over a detail. */
+:root[data-app="mobile"] .main--paged > .app-header .app-header-chats {
+  display: none;
+}
+
+/* The cat keeps its size and its picture over a page, hidden off the
+   screen, where it pauses: after display: none its fur would redraw
+   from nothing as the chat comes back, and a swipe back to the chat
+   could not show it in the chat's copy (chatsSwipe.ts). */
+:root[data-app="mobile"] .main--paged > .app-header .app-header-cat {
+  position: absolute;
+  visibility: hidden;
+  transform: translateX(-300vw);
+  pointer-events: none;
+}
+
+/* The page's actions at the header's trailing end (AppHeader). */
+:root[data-app="mobile"] .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: -6px;
+}
+
+:root[data-app="mobile"] .header-actions:empty {
+  display: none;
+}
+
+:root[data-app="mobile"] .page-head .page-tabs {
+  order: 2;
+}
+
+:root[data-app="mobile"] .page-search-ios {
+  order: 3;
+  flex: 1 1 100%;
+}
+
+/* ── igni mobile: the system's blur at the top ──────────────────────
+ * The desktop draws its own fade and layered blur under the header,
+ * because a desktop web view pays for `backdrop-filter` in frames. iOS
+ * does not: WebKit there hands it to the same backdrop layer iOS's own
+ * bars use. So the header is iOS's bar material, from the top of the
+ * screen to the header's foot, and the chat and pages scroll under it
+ * unmasked, as under a navigation bar. */
+
+:root[data-app="mobile"] .top-blur-layer {
+  display: none;
+}
+
+:root[data-app="mobile"] .conversation,
+:root[data-app="mobile"] .fade-scroll[data-scrolled] > .fade-scroll-body {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* The chat runs up under the status bar, so the bar has something to blur. */
+:root[data-app="mobile"] .main {
+  padding-top: 0;
+}
+
+:root[data-app="mobile"] {
+  --conversation-head-space: calc(98px + var(--safe-top));
+}
+
+:root[data-app="mobile"] .conversation > .col {
+  padding-top: var(--conversation-head-space);
+}
+
+/* A path or a link longer than the line breaks where it must, rather
+   than pushing the chat wider than the phone (it then panned sideways).
+   Code keeps its lines: a <pre> does not wrap. */
+:root[data-app="mobile"] .conversation {
+  overflow-wrap: break-word;
+}
+
+:root[data-app="mobile"] .app-header-blur {
+  top: calc(-1 * var(--safe-top));
+  height: calc(100% + var(--safe-top));
+  background: var(--ios-material);
+  -webkit-backdrop-filter: var(--ios-blur);
+  backdrop-filter: var(--ios-blur);
+  box-shadow: 0 0.5px 0 var(--ios-separator);
+}
+
+/* A page's blur is exactly its fixed rows (tabs, search), from the
+   header's foot down, so the header's material and the page's meet
+   without overlapping and nothing scrolls by uncovered between them.
+   The phone's header is 64 px, not the desktop's 58. */
+:root[data-app="mobile"] .main--paged .page {
+  --page-under-header: 64px;
+}
+
+:root[data-app="mobile"] .main--paged .app-header-blur {
+  box-shadow: none;
+}
+
+/* Over a page the desktop hides the bar's material and lets the
+   page's own blur reach up behind the bar; here the page's blur starts
+   at the bar's foot, so the bar keeps its material on a page too. It
+   is the bar's first layer, at z-index 0, with the bar's contents
+   lifted over it. */
+:root[data-app="mobile"] .app-header-blur {
+  z-index: 0;
+}
+
+:root[data-app="mobile"] .main--paged .app-header-blur {
+  visibility: visible;
+}
+
+/* The bar keeps its 64 px when nothing shows in it (a plugin's page),
+   so its material still covers what scrolls under it, and a page sits
+   where it expects (``.main > .page``, ``--page-under-header``). */
+:root[data-app="mobile"] .main > .app-header {
+  box-sizing: border-box;
+  min-height: 64px;
+}
+
+:root[data-app="mobile"] .app-header > :not(.app-header-blur, .header-search),
+:root[data-app="mobile"] .header-search:not([data-open]) {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-app="mobile"] .header-search[data-open] .header-search-pill {
+  z-index: 1;
+}
+
+/* The chat has no bar, as an iOS 26 conversation has none: what
+   scrolls runs on up under the cat and the status bar to the screen's
+   top edge, and shows there. Under the status bar it gets iOS 26's
+   soft scroll edge: the same system material as the pages' bars, full
+   at the top edge so the time stays legible and gone by the foot of
+   the status bar, so the text fades into it rather than stopping at a
+   line. No hairline. */
+:root[data-app="mobile"] .main:not(.main--paged) > .app-header .app-header-blur {
+  height: var(--safe-top);
+  box-shadow: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 20%, transparent);
+  mask-image: linear-gradient(to bottom, #000 20%, transparent);
+}
+
+/* No chats button on the chat either: a swipe right shows the chats.
+   It stays for VoiceOver, unseen, so the list is still a button away
+   for someone who does not swipe. The cat takes its place, on the
+   content's left edge. */
+:root[data-app="mobile"] .app-header > .app-header-chats {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The cat is no longer seen in the bar: it sits over the empty chat's
+   spot, or on the composer's top edge (PhoneCat.tsx). Its box, which its
+   fur is placed from, stays in the bar but out of the row, so the
+   watcher and the other status chips start on the composer's left edge
+   (both 10 px in), as they do with the cat turned off, rather than after
+   an empty slot. */
+:root[data-app="mobile"] .main:not(.main--paged) > .app-header .app-header-cat {
+  position: absolute;
+  top: calc(50% - 19px);
+  left: 18px;
+}
+
+/* In an iPadOS window the top inset holds the window's controls
+   (CapacitorView.swift), and large titles start below them; the chat's
+   bar row, with its search, sits level with them, as a window's bar
+   does, and the conversation starts as far under it as on full screen. */
+:root[data-app="mobile"][data-window-controls] .main:not(.main--paged) > .app-header {
+  top: calc(var(--window-controls-mid) - 32px);
+  /* Level with the controls, the row's chips start after them, about as
+     far clear of them (the inset ends some 4 pt past them) as they keep
+     from the screen's edge on full screen. */
+  padding-left: max(10px, calc(var(--window-controls-left, 0px) + 6px));
+}
+
+/* The status chips (the watcher's, extensions') float over the chat,
+   which has no bar and scrolls up under them: each carries the system
+   material, so what passes behind shows through blurred rather than
+   running into the chip's text. */
+:root[data-app="mobile"] .app-header .header-status-chips > :is(.chip-status, .btn) {
+  background: var(--ios-material);
+  -webkit-backdrop-filter: var(--ios-blur);
+  backdrop-filter: var(--ios-blur);
+}
+
+:root[data-app="mobile"][data-window-controls] {
+  --conversation-head-space: calc(var(--window-controls-mid) + 66px);
+}
+
+/* The cat (PhoneCat.tsx): its box keeps the bar's size; the fur, drawn
+   big, is scaled into it, or moved over the empty chat's spot. */
+:root[data-app="mobile"] .phone-cat {
+  position: relative;
+  display: block;
+  width: 38px;
+  height: 38px;
+}
+
+:root[data-app="mobile"] .phone-cat-fur {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  transition: transform 0.6s cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+}
+
+:root[data-app="mobile"] .welcome-cat-spot {
+  flex: none;
+  align-self: center;
+  width: 136px;
+  height: 136px;
+  margin-top: auto;
+}
+
+:root[data-app="mobile"] .welcome-cat-spot + h1 {
+  margin-top: 6px;
+}
+
+/* Keys a phone does not have: "Esc to cancel" beside a reply (the stop
+   button is the way), "Esc rejects all and stops" under a question
+   (Reject is). */
+:root[data-app="mobile"] :is(.typing-hint, .hitl-esc-hint) {
+  display: none;
+}
+
+/* No orange on the composer: its edge darkens a step as it takes the
+   caret, and the caret is the tint, as an iOS field's is. */
+:root[data-app="mobile"] .composer:focus-within {
+  border-color: color-mix(in srgb, var(--fg) 28%, var(--border, #4a4a45));
+}
+
+:root[data-app="mobile"] .composer textarea {
+  caret-color: var(--ios-tint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-app="mobile"] .phone-cat-fur {
+    transition: none;
+  }
+}
+
+/* ── igni mobile: the opening (opening.ts) ──────────────────────────
+ * The page comes up on igni's background, the launch screen's colour,
+ * with only the cat on it: it pops in in the middle of the screen, then
+ * glides to its place (PhoneCat.tsx) as the rest fades in a beat
+ * behind it. The cat's ancestors stay; all beside them is hidden. */
+:root[data-app="mobile"]:is([data-opening="cover"], [data-opening="cat"]) :is(#root > :not(.shell), .shell > :not(.main), .main > :not(.app-header), .main > .app-header > :not(.app-header-cat)),
+:root[data-app="mobile"]:is([data-opening="cover"], [data-opening="cat"]) .shell::after {
+  opacity: 0;
+}
+
+/* The rest fades in as the cat lands, once its dots have crossed the
+   screen (GLIDE_IN_MS, DOTS_MS in opening.ts): dots over text fading in
+   would be noise. */
+:root[data-app="mobile"][data-opening="in"] :is(#root > :not(.shell), .shell > :not(.main), .main > :not(.app-header), .main > .app-header > :not(.app-header-cat)),
+:root[data-app="mobile"][data-opening="in"] .shell::after {
+  transition: opacity 0.45s ease 0.5s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-app="mobile"][data-opening="in"] :is(#root > :not(.shell), .shell > :not(.main), .main > :not(.app-header), .main > .app-header > :not(.app-header-cat)),
+  :root[data-app="mobile"][data-opening="in"] .shell::after {
+    transition-delay: 0.14s;
+  }
+}
+
+:root[data-app="mobile"][data-opening="cover"] .phone-cat-fur > * {
+  opacity: 0;
+}
+
+/* The glide in is slower than the cat's other moves, and eases in as
+   well as out, so the three dots it turns into on the way (opening.ts,
+   DOTS_MS) are seen crossing the screen (GLIDE_IN_MS). */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-app="mobile"][data-opening="in"] .phone-cat-fur {
+    transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+}
+
+/* With the cat off, igni's mark (OpeningMark.tsx): it pops in in the
+   middle as the cat does, then glides onto the empty chat's mark and
+   fades into it as the rest fades in, or grows a little as it fades. */
+:root[data-app="mobile"] .opening-mark {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 88px;
+  height: 88px;
+  margin: auto;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+}
+
+:root[data-app="mobile"][data-opening="cover"] .opening-mark > * {
+  opacity: 0;
+}
+
+:root[data-app="mobile"][data-opening="cat"] .opening-mark > * {
+  animation: phone-cat-pop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+:root[data-app="mobile"][data-opening="in"] .opening-mark {
+  opacity: 0;
+  transition:
+    transform 0.7s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.3s ease 0.55s;
+}
+
+/* A spring: it grows past its size and settles back (POP_MS). */
+:root[data-app="mobile"][data-opening="cat"] .phone-cat-fur > * {
+  animation: phone-cat-pop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes phone-cat-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* The empty chat: the mark in the middle of the room left, and what it
+   offers as one row of command chips just over the composer, under
+   the thumb, scrolled sideways, not eight full-width cards filling
+   the screen. A chip is its command; the words that explain it stay
+   for VoiceOver, and "/" still lists every command with them. */
+:root[data-app="mobile"] .conversation > .col:has(> .welcome) {
+  box-sizing: border-box;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 12px;
+  /* The empty chat centres itself (margin-top: auto), so it keeps
+     only the status bar's room on top, not the transcript's: over the
+     keyboard the chips then stay above the composer. */
+  padding-top: calc(var(--safe-top) + 8px);
+}
+
+:root[data-app="mobile"] .welcome {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+}
+
+:root[data-app="mobile"] .welcome-mark {
+  margin-top: auto;
+  justify-content: center;
+}
+
+:root[data-app="mobile"] .welcome-caps.card-grid {
+  /* The cards' descriptions are positioned out of sight; without this
+     they escape the row and the whole conversation pans sideways. */
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin: auto calc(-1 * var(--space-6, 24px)) 0;
+  padding: 16px var(--space-6, 24px) 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--space-6, 24px);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+:root[data-app="mobile"] .welcome-caps::-webkit-scrollbar {
+  display: none;
+}
+
+:root[data-app="mobile"] .welcome-caps .welcome-cap {
+  flex: none;
+  min-height: var(--tap);
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  border-radius: 22px;
+  scroll-snap-align: start;
+}
+
+:root[data-app="mobile"] .welcome-cap .entity-card-top {
+  margin: 0;
+}
+
+:root[data-app="mobile"] .welcome-cap code {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+/* A touch leaves no hover behind: a card lights only while pressed,
+   as an iOS row does, not until the next touch lands elsewhere. */
+:root[data-app="mobile"] .entity-card:hover:not(:focus-visible) {
+  border-color: transparent;
+  background: var(--bg-surface, #30302e);
+}
+
+:root[data-app="mobile"] .entity-card:active {
+  background: var(--bg-raised, #3a3a37);
+}
+
+:root[data-app="mobile"] .welcome-cap .entity-card-desc {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A page scrolls on up under the status bar too, so the material over
+   it blurs the page rather than covering a strip of plain colour. */
+:root[data-app="mobile"] .main--paged .fade-scroll-body {
+  margin-top: calc(-1 * (var(--safe-top) + var(--page-under-header, 0px) + var(--fade-chrome-h, 0px)));
+  padding-top: calc(var(--safe-top) + var(--page-under-header, 0px) + var(--fade-chrome-h, 0px));
+}
+
+/* An extension's page is a screen of its own, like Files: its frame
+   reaches up under the status bar, and the page is told the status
+   bar's height (``--inset-top``), so its own bar and large title sit
+   where igni's sit. Its bar is its own; igni draws none over it. */
+:root[data-app="mobile"] .main--paged .fade-scroll[data-self-scrolling] {
+  --fade-inset-top: var(--safe-top);
+}
+
+:root[data-app="mobile"] .main--paged .fade-scroll[data-self-scrolling] > .fade-scroll-body {
+  padding-top: 0;
+}
+
+/* The docked extension's page, kept while the chat or another tab shows
+   (App's parked page): out of sight and out of reach, but drawn where it
+   shows, as an extension's page sits on a page with nothing in the bar
+   (below), so its frame is neither loaded again nor resized, and the
+   page is told no new inset. Its tab brings it back as it was. */
+/* An extension's page not yet in igni's colours (ExtensionFrame): kept
+   out of sight rather than flash its own dark defaults. Opacity, not
+   visibility, so WebKit keeps running it as a page on screen. */
+:root[data-app="mobile"] .extension-frame[data-asleep] {
+  opacity: 0;
+}
+
+:root[data-app="mobile"] .main > .page[data-parked] {
+  --page-under-header: 0px;
+  top: var(--safe-top);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+:root[data-app="mobile"] .page[data-parked] .fade-scroll[data-self-scrolling] {
+  --fade-inset-top: var(--safe-top);
+}
+
+:root[data-app="mobile"] .page[data-parked] .fade-scroll[data-self-scrolling] > .fade-scroll-body {
+  margin-top: calc(-1 * var(--safe-top));
+  padding-top: 0;
+}
+
+:root[data-app="mobile"] .fade-scroll-blur {
+  top: 0;
+  height: var(--fade-chrome-h, 0px);
+  background: var(--ios-material);
+  -webkit-backdrop-filter: var(--ios-blur);
+  backdrop-filter: var(--ios-blur);
+  box-shadow: 0 0.5px 0 var(--ios-separator);
+}
+
+/* ── igni mobile: full-screen tabs ──────────────────────────────────
+ * Files and the inbox are tabs, so each is a whole screen from the top
+ * edge to the tab bar, under the status bar like the chat, with no
+ * close button: the tab bar is the way out. */
+
+:root[data-app="mobile"] .files-dock {
+  inset: 0 0 var(--phone-tabbar-h) 0;
+  border-left: none;
+}
+
+:root[data-app="mobile"] .files-dock .dock-section--files {
+  min-height: 0;
+}
+
+/* The terminal is a tab too: its row of shells and its New terminal
+   button keep clear of the status bar, and, as on Files, the tab bar is
+   the way out and it is already the whole screen, so no Hide or Full
+   screen. */
+:root[data-app="mobile"] .files-dock .dock-section--terminal {
+  padding-top: var(--safe-top);
+}
+
+:root[data-app="mobile"] .terminal-head :is(.files-dock-close, .files-dock-expand[aria-label="Full screen"]) {
+  display: none;
+}
+
+:root[data-app="mobile"] .terminal-head .files-dock-expand {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  justify-content: center;
+}
+
+/* The shells' tabs centre on the line Files' and the inbox's titles and
+   the chat's buttons centre on, 32 px under the status bar; the New
+   terminal button keeps its 44 px reach but lays out at 36. */
+:root[data-app="mobile"] .terminal-head {
+  padding-top: 12px;
+}
+
+:root[data-app="mobile"] .terminal-head .files-dock-expand {
+  margin-block: -4px;
+}
+
+/* That button makes the row taller than a tab, and the row centres
+   what it holds: the shells' tabs stand on its foot instead, and the
+   open one over the row's hairline, so it runs on into its terminal. */
+:root[data-app="mobile"] .terminal-head .files-tabs {
+  align-self: flex-end;
+  margin-bottom: -1px;
+}
+
+/* Android's code, commands, file names and terminal in Roboto Mono, which
+   igni brings (androidFont.ts): the system's own is Droid Sans Mono. Its
+   text is Roboto, Android's, as iOS's is SF Pro. */
+:root[data-app="mobile"][data-platform="android"] {
+  --font-mono: "Roboto Mono", monospace;
+  --mono: var(--font-mono);
+}
+
+:root[data-app="mobile"][data-platform="android"] .kb-share-link-row input {
+  font-family: var(--font-mono);
+}
+
+:root[data-app="mobile"] .phone-files {
+  height: 100%;
+}
+
+/* A file the chat opened (`PhoneArtifact`): a page over the chat, down
+   to the tab bar, above Files' sheet. Its first layer only holds the
+   chat's place, so it lets the chat show through as the page goes. */
+:root[data-app="mobile"] .phone-artifact {
+  position: fixed;
+  inset: 0 0 var(--phone-tabbar-h) 0;
+  z-index: 47;
+}
+
+:root[data-app="mobile"] .phone-artifact .ios-page:first-child {
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-app="mobile"] .notify-panel.notify-panel--ios {
+  inset: 0 0 var(--phone-tabbar-h) 0;
+  display: block;
+  padding: 0;
+  background: var(--bg);
+  animation: none;
+}
+
+:root[data-app="mobile"] .notify-panel--ios .category-chips {
+  padding: 0 16px 12px;
+}
+
+:root[data-app="mobile"] .notify-panel--ios .notify-error {
+  margin: 0 16px 12px;
+}
+
+/* The inbox is a tab, a page as Files is: its title on the header's
+   64 px row under the status bar, where Files' title and the chat's
+   buttons are, in the same type at the same inset, so switching tabs
+   moves no title; Mark All Read sits at that row's end. Scrolled, the
+   row is its bar. (The folder picker, a sheet, keeps iOS's bar.) */
+:root[data-app="mobile"] .notify-panel--ios .ios-screen {
+  --ios-nav-h: 64px;
+}
+
+:root[data-app="mobile"] .notify-panel--ios .ios-scroll {
+  padding-top: var(--ios-nav-top);
+}
+
+:root[data-app="mobile"] .notify-panel--ios .ios-nav-trailing {
+  padding-right: 8px;
+}
+
+:root[data-app="mobile"] .notify-panel--ios .ios-large-title {
+  margin: 10px 18px 8px;
+  letter-spacing: -0.01em;
+}
+
+/* A file reads full width under its title, scrolling on its own. */
+:root[data-app="mobile"] .phone-files-screen--file .phone-files-scroll {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+:root[data-app="mobile"] .phone-file-viewer {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+:root[data-app="mobile"] .phone-file-viewer > * {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* A file Quick Look shows (quickLook.ts): its card, under the viewer
+   while it is open, and what is left after: the file's icon, name, kind
+   and size, and Open, a plain capsule as iOS draws one. */
+:root[data-app="mobile"] .phone-file-viewer > .phone-quicklook {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px var(--space-6, 24px) 48px;
+  overflow: hidden;
+  text-align: center;
+}
+
+:root[data-app="mobile"] .phone-quicklook-icon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 8px;
+  border-radius: 18px;
+  background: var(--ios-fill);
+  color: var(--fg-muted, var(--fg));
+}
+
+:root[data-app="mobile"] .phone-quicklook-name {
+  margin: 0;
+  max-width: 100%;
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"] .phone-quicklook-note {
+  margin: 0;
+  min-height: 20px;
+  color: var(--fg-faint, #a5a49e);
+  font-size: 15px;
+}
+
+:root[data-app="mobile"] .phone-quicklook-note.is-error {
+  color: var(--danger-text, #c4483a);
+}
+
+:root[data-app="mobile"] .phone-quicklook-open {
+  margin-top: 14px;
+  min-width: 120px;
+  min-height: var(--tap);
+  padding: 0 22px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ios-fill-strong);
+  color: var(--fg);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+:root[data-app="mobile"] .phone-quicklook-open:active {
+  background: var(--ios-pressed);
+}
+
+/* ── igni mobile: Files in igni's look (PhoneFiles.tsx) ──────────────
+ * Laid out as igni's pages are on the phone: the title in bold on the
+ * header's 64 px row under the status bar, the search under it, both on
+ * the system material with the list passing under; the folders and
+ * files on one of igni's cards, each with the desktop's icon on the
+ * cards' neutral tile (`.entity-glyph`). No back button to see: a swipe
+ * right goes back. */
+
+:root[data-app="mobile"] .phone-files-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 32px;
+}
+
+:root[data-app="mobile"] .phone-files-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin-bottom: 4px;
+  padding-top: var(--safe-top);
+  background: var(--ios-material);
+  -webkit-backdrop-filter: var(--ios-blur);
+  backdrop-filter: var(--ios-blur);
+}
+
+/* The pages' title (.header-title .page-title): one line, a long one
+   fading out at the right edge. */
+:root[data-app="mobile"] .phone-files-title {
+  margin: 0;
+  padding: 10px 18px 13px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: 34px;
+  line-height: 41px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+
+:root[data-app="mobile"] .phone-files-search {
+  padding: 0 16px 12px;
+}
+
+:root[data-app="mobile"] .phone-files-screen .ios-list {
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+:root[data-app="mobile"] .phone-files-screen button.ios-row:active {
+  background: var(--bg-raised);
+}
+
+:root[data-app="mobile"] .phone-files-screen .ios-row-icon {
+  width: 36px;
+}
+
+:root[data-app="mobile"] .phone-files-glyph {
+  width: 36px;
+  height: 36px;
+}
+
+:root[data-app="mobile"] .phone-files-glyph svg {
+  width: 17px;
+  height: 17px;
+}
+
+:root[data-app="mobile"] .phone-files-screen .ios-list--icons .ios-row + .ios-row::before {
+  left: 64px;
+  border-top: 1px solid var(--border-soft);
+}
+
+/* For VoiceOver and a keyboard only, until it takes the focus. */
+:root[data-app="mobile"] .phone-files-back {
+  position: absolute;
+  top: var(--safe-top);
+  left: 8px;
+  z-index: 3;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: none;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  background: var(--bg-surface);
+  color: var(--fg);
+  font: inherit;
+}
+
+:root[data-app="mobile"] .phone-files-back:focus-visible {
+  width: auto;
+  height: var(--tap);
+  padding: 0 14px;
+  border-radius: 22px;
+  clip-path: none;
+}
+
+/* ── igni mobile: iOS controls ──────────────────────────────────────
+ * The controls themselves (screen, bar, search, segmented, list,
+ * switch, stack, sheet) are igni-sdk's (`@ignite-ember/ui-phone`),
+ * styled by its phone.css. What follows is igni mobile's own screens
+ * built from them. */
+
+/* The chat's search, iOS's way: the bar with Cancel across the header,
+   the scope and the match arrows on a line under it. */
+:root[data-app="mobile"] .chat-search-ios-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+:root[data-app="mobile"] .chat-search-ios-row .ios-segmented {
+  flex: 0 1 210px;
+}
+
+:root[data-app="mobile"] .chat-search-ios-row .chat-search-status {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--fg-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+:root[data-app="mobile"] .chat-search-ios-row .chat-search-nav {
+  flex: none;
+  width: var(--tap);
+  height: 36px;
+}
+
+/* The inbox's notifications as an inset grouped list, a day to a group. */
+:root[data-app="mobile"] .phone-tab-icon {
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+}
+
+:root[data-app="mobile"] .notify-panel--ios .notify-chips {
+  margin: 0;
+  padding: 0 16px 14px;
+}
+
+:root[data-app="mobile"] .notify-panel--ios .notify-days {
+  gap: 22px;
+  padding: 0 16px;
+}
+
+:root[data-app="mobile"] .notify-panel--ios .notify-day-label {
+  padding: 0 16px 6px;
+  font-size: 13px;
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+:root[data-app="mobile"] .notify-panel--ios .notify-rows {
+  gap: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--ios-cell);
+}
+
+:root[data-app="mobile"] .notify-panel--ios .notify-row + .notify-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 60px;
+  z-index: 1;
+  border-top: 0.5px solid var(--ios-separator);
+}
+
+:root[data-app="mobile"] .notify-panel--ios .ncard--row {
+  border: none;
+  border-radius: 0;
+  padding: 12px 12px 12px 14px;
+}
+
+/* One line ending in an ellipsis: the label is the button's own text,
+   which only a block can cut short. */
+:root[data-app="mobile"] .notify-panel--ios .button.ncard-action {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+  text-align: left;
+  line-height: 20px;
+}
+
+/* The chat's search on a phone: the magnifier is a 44-point button, and
+   open, the search is the header's own bar across the whole row, the
+   field with Cancel over the scope and the match arrows, on the bar's
+   material; matches across chats hang under it as an inset list. */
+:root[data-app="mobile"] .header-search,
+:root[data-app="mobile"] .header-search-pill {
+  width: var(--tap);
+  height: var(--tap);
+}
+
+:root[data-app="mobile"] .header-search-pill {
+  border: none;
+}
+
+:root[data-app="mobile"] .header-search-icon {
+  width: var(--tap);
+  height: var(--tap);
+  justify-content: center;
+}
+
+:root[data-app="mobile"] .header-search-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+:root[data-app="mobile"] .header-search[data-open] {
+  position: static;
+}
+
+:root[data-app="mobile"] .header-search[data-open] .header-search-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: auto;
+  height: auto;
+  padding: 7px 16px 10px;
+  border: none;
+  border-radius: 0;
+  background: var(--ios-material);
+  -webkit-backdrop-filter: var(--ios-blur);
+  backdrop-filter: var(--ios-blur);
+  box-shadow: 0 0.5px 0 var(--ios-separator);
+  transition: none;
+}
+
+:root[data-app="mobile"] .header-search[data-open] .header-search-icon {
+  display: none;
+}
+
+:root[data-app="mobile"] .header-search .chat-search-bar {
+  height: auto;
+}
+
+/* While the search is open nothing else on the chat shows: the plain
+   background covers the transcript, the composer and the cat from the
+   top edge down (the tab bar stays, as under iOS's own search), and the
+   matches get the room. A match tapped closes the search and lands on
+   it in the transcript. The bar loses its blur, with nothing under it
+   to blur, so the cover is fixed to the screen, not to the bar. */
+:root[data-app="mobile"] .header-search[data-open] .header-search-pill {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+:root[data-app="mobile"] .header-search[data-open] .header-search-pill::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg);
+}
+
+/* What floats over the transcript above the header's layer goes too. */
+:root[data-app="mobile"] .main:has(.header-search[data-open]) .scroll-to-bottom {
+  visibility: hidden;
+}
+
+:root[data-app="mobile"] .header-search .chat-search-results {
+  position: static;
+  width: auto;
+  max-height: calc(100dvh - var(--safe-top) - 110px - var(--phone-tabbar-h, 0px));
+  margin-top: 10px;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: var(--ios-cell);
+  box-shadow: none;
+  overscroll-behavior: contain;
+}
+
+:root[data-app="mobile"] .header-search .chat-search-result {
+  padding: 10px 14px;
+  font-size: 15px;
+}
+
+:root[data-app="mobile"] .header-search .chat-search-result + .chat-search-result {
+  border-top: 0.5px solid var(--ios-separator);
+}
+
+/* ── igni mobile: search highlights without orange ──────────────────
+ * The desktop marks a match in igni orange, and the message a match
+ * lands on with an orange bar and glow. The phone keeps orange off
+ * everything but the unread count and the logo: a match is the text
+ * colour, on a quiet wash and in bold, and the message it lands on gets
+ * the bar and the ring in the text colour, without the glow. */
+
+:root[data-app="mobile"] .chat-search-snippet mark {
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+:root[data-app="mobile"] .chat-row.search-target::before {
+  background: var(--fg);
+  box-shadow: none;
+}
+
+:root[data-app="mobile"] .chat-row.search-target > .msg-user,
+:root[data-app="mobile"] .chat-row.search-target > .msg-user-group > .msg-user {
+  animation-name: igni-mobile-search-target;
+}
+
+@keyframes igni-mobile-search-target {
+  0% {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--fg) 55%, transparent);
+    transform: scale(1.012);
+  }
+  18% {
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--fg) 35%, transparent);
+    transform: scale(1);
+  }
+  45% {
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--fg) 40%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    transform: scale(1);
+  }
+}
+
+/* ── igni mobile: a page level with nothing in its bar ──────────────
+ * Below a page's top level the desktop puts breadcrumbs in the header,
+ * which the phone drops (a swipe right goes back), and the level's own
+ * name heads its body (an MCP server's tile and name). With no title and
+ * no actions, the bar would only hide what scrolls under it, so it goes,
+ * as on the chat: the body starts under the status bar, what scrolls
+ * runs on up to the top edge, and the status bar alone keeps the
+ * system material with the soft scroll edge. */
+
+:root[data-app="mobile"] .main--paged:not(:has(> .app-header :is(.header-title, .header-actions):not(:empty))) > .app-header {
+  pointer-events: none;
+}
+
+:root[data-app="mobile"] .main--paged:not(:has(> .app-header :is(.header-title, .header-actions):not(:empty))) > .app-header .app-header-blur {
+  height: var(--safe-top);
+  -webkit-mask-image: linear-gradient(to bottom, #000 20%, transparent);
+  mask-image: linear-gradient(to bottom, #000 20%, transparent);
+}
+
+:root[data-app="mobile"] .main--paged:not(:has(> .app-header :is(.header-title, .header-actions):not(:empty))) > .page {
+  --page-under-header: 0px;
+  top: var(--safe-top);
+}
+
+/* ── igni mobile: the shared switch as iOS's ────────────────────────
+ * The desktop's switch (`.ui-switch`: an MCP tool, a setting) is 30 by
+ * 17 and orange when on. On the phone it is the same switch as the
+ * phone's own (`.ios-switch`): iOS's size, a full tap target, and iOS's
+ * green, never orange. */
+
+:root[data-app="mobile"] .ui-switch {
+  flex: none;
+  width: 51px;
+  height: 31px;
+  border-radius: 16px;
+  background: var(--ios-fill-strong);
+  transition: background-color 0.25s ease;
+}
+
+:root[data-app="mobile"] .ui-switch[aria-checked="true"] {
+  background: #34c759;
+}
+
+:root[data-app="mobile"] .ui-switch::after {
+  width: 27px;
+  height: 27px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 3px 1px rgba(0, 0, 0, 0.06);
+  transition: transform 0.28s cubic-bezier(0.3, 0.7, 0.4, 1.2);
+}
+
+:root[data-app="mobile"] .ui-switch[aria-checked="true"]::after {
+  transform: translateX(20px);
+}
+
+/* An MCP tool's name over what it does, as an iOS subtitle cell: side by
+   side, the description was a narrow column between the name and its
+   switch. */
+:root[data-app="mobile"] .mcp-tool-body {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 2px;
+}
+
+:root[data-app="mobile"] .mcp-tool-row .ui-switch {
+  align-self: center;
+  margin-top: 0;
+}
+
+/* igni mobile: the composer's context ring. The chat's id is in the popup
+   it opens, not beside the ring, so the row ends inside the screen and
+   so does the popup, which hangs from the ring's right edge. */
+:root[data-app="mobile"] .session-ctx-id {
+  display: none;
+}
+
+:root[data-app="mobile"] .session-ctx {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  margin-block: -8px;
+  justify-content: center;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* The tap area is wider than the ring; only the ring shows, dimming
+   while pressed, as an iOS bar button does. */
+:root[data-app="mobile"] .session-ctx:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: transparent;
+}
+
+:root[data-app="mobile"] .session-ctx:active {
+  opacity: 0.4;
+}
+
+:root[data-app="mobile"] .ctx-pop {
+  max-width: calc(100vw - 32px);
+}
+
+:root[data-app="mobile"] .ctx-pop :is(.ctx-pop-action, .session-ctx-copy) {
+  min-height: var(--tap);
+}
+
+/* igni mobile: the chats panel. It runs up under the status bar, where
+   the system material covers it on a soft edge, as over the chat. The
+   section links stay at its foot, above the account, however far the
+   chats are scrolled; the chats fade out under them (Sidebar.tsx). */
+:root[data-app="mobile"] .sidebar {
+  top: 0;
+}
+
+:root[data-app="mobile"] .sidebar-list {
+  padding-top: calc(var(--safe-top) + var(--space-2));
+  padding-bottom: var(--space-5);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+
+:root[data-app="mobile"] .sidebar-blur {
+  height: var(--safe-top);
+  background: var(--ios-material);
+  -webkit-backdrop-filter: var(--ios-blur);
+  backdrop-filter: var(--ios-blur);
+  -webkit-mask-image: linear-gradient(to bottom, #000 20%, transparent);
+  mask-image: linear-gradient(to bottom, #000 20%, transparent);
+}
+
+/* Four tiles at most share the row equally (sidebarLinks.tsx turns a
+   fifth link and on into More): nothing scrolls sideways. */
+:root[data-app="mobile"] .sidebar > .sidebar-links {
+  flex-shrink: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+}
+
+:root[data-app="mobile"] .sidebar > .sidebar-links .sidebar-link {
+  position: relative;
+  flex-direction: column;
+  /* From the top, so the icons line up when a neighbour's name wraps. */
+  justify-content: flex-start;
+  gap: 5px;
+  min-height: 60px;
+  padding: 9px 3px 7px;
+  border-radius: 14px;
+  background: var(--ios-cell);
+  color: var(--fg);
+  font-size: 11px;
+  font-weight: 500;
+  text-align: center;
+}
+
+:root[data-app="mobile"] .sidebar > .sidebar-links .sidebar-link:active {
+  background: var(--bg-raised);
+}
+
+:root[data-app="mobile"] .sidebar > .sidebar-links .sidebar-link.active {
+  background: var(--ios-cell);
+  font-weight: 600;
+}
+
+/* A long name wraps onto a second line rather than being cut short;
+   the tiles of a row grow to the tallest. */
+:root[data-app="mobile"] .sidebar > .sidebar-links .sidebar-link-label {
+  flex: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: normal;
+  line-height: 1.2;
+  text-overflow: clip;
+}
+
+:root[data-app="mobile"] .sidebar > .sidebar-links .sidebar-link-icon {
+  width: auto;
+  height: 26px;
+  align-items: center;
+  color: var(--fg);
+}
+
+/* An extension's link with an icon from its manifest: the SVG's shape,
+   in the colour around it, sized as igni's own icons are. */
+:root[data-app="mobile"] .phone-link-icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  -webkit-mask: var(--phone-link-icon) center / contain no-repeat;
+  mask: var(--phone-link-icon) center / contain no-repeat;
+}
+
+/* An extension's link, which has no icon: its initials. */
+:root[data-app="mobile"] .phone-link-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--ios-fill-strong);
+  color: var(--fg);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+:root[data-app="mobile"] .sidebar > .sidebar-links .sidebar-link-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+:root[data-app="mobile"] .sidebar > .sidebar-links .extension-badge {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+}
+
+:root[data-app="mobile"] .sidebar > .sidebar-links + .sidebar-footer {
+  border-top: none;
+  padding-top: 0;
+}
+
+/* igni mobile: menus and popups at a finger's size (the dialogs and
+   popups pass). A destructive choice is iOS's red, not the theme's
+   coral, which reads as the retired orange on a phone. */
+:root[data-app="mobile"] :is(.popup-item.is-danger, .popup-item.is-danger .cmd, .button--danger) {
+  color: var(--ios-red);
+}
+
+/* Deleting a message: the question and its two answers inside the
+   message, under its words, not a hover strip that runs off the
+   screen (and shows only on hover). */
+:root[data-app="mobile"] .msg-user-actions:has(.msg-user-confirm-text) {
+  position: static;
+  opacity: 1;
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--border-soft);
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-app="mobile"] .msg-user-confirm-text {
+  flex: 1 1 100%;
+  font-size: 15px;
+  color: var(--fg-muted);
+}
+
+:root[data-app="mobile"] .msg-user-actions:has(.msg-user-confirm-text) .button {
+  min-height: var(--tap);
+  padding: 0 18px;
+  border-radius: 22px;
+  font-size: 16px;
+}
+
+/* The account menu: rows a finger can hit, words in the UI font
+   rather than the command font, and the cat's switch as iOS's. */
+:root[data-app="mobile"] .account-menu .account-menu-theme {
+  min-height: var(--tap);
+}
+
+:root[data-app="mobile"] .account-menu .account-menu-theme .cmd {
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: 16px;
+}
+
+:root[data-app="mobile"] .account-menu .theme-toggle {
+  width: var(--tap);
+  height: var(--tap);
+  margin: -6px -6px -6px auto;
+  border: none;
+}
+
+:root[data-app="mobile"] .account-menu .button {
+  min-height: var(--tap);
+  font-size: 16px;
+}
+
+:root[data-app="mobile"] .cat-switch {
+  min-height: var(--tap);
+  align-items: center;
+}
+
+:root[data-app="mobile"] .cat-switch-track {
+  width: 51px;
+  height: 31px;
+  border-radius: 16px;
+  background: var(--ios-fill-strong);
+}
+
+:root[data-app="mobile"] .cat-switch-thumb {
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  background: #fff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16);
+}
+
+:root[data-app="mobile"] .cat-switch[aria-checked="true"] .cat-switch-track {
+  background: #34c759;
+}
+
+:root[data-app="mobile"] .cat-switch[aria-checked="true"] .cat-switch-thumb {
+  transform: translateX(20px);
+}
+
+:root[data-app="mobile"] .cat-switch:focus-visible {
+  outline-color: var(--ios-tint);
+}
+
+/* A chat's long-press menu in the chats. */
+:root[data-app="mobile"] .control-menu-item {
+  min-height: var(--tap);
+  font-size: 16px;
+}
+
+/* ---- Sections sheet (More in the chats panel's links) ----
+   A sheet from the bottom, as iOS 26 floats one: inset from the screen's
+   edges, its corners following the screen's, the system material behind a
+   grouped list. A grabber to drag it down, Done, a tap outside. */
+:root[data-app="mobile"] .phone-sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0);
+  transition: background-color 0.32s ease;
+}
+
+:root[data-app="mobile"] .phone-sheet-layer.is-shown {
+  background: rgba(0, 0, 0, 0.32);
+}
+
+:root[data-app="mobile"] .phone-sheet {
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - 16px);
+  max-height: calc(100% - var(--safe-top) - 24px);
+  margin: 0 8px calc(var(--safe-bottom) * 0.25 + 8px);
+  padding-bottom: calc(var(--safe-bottom) * 0.75);
+  border-radius: var(--phone-card-radius);
+  background: var(--ios-material);
+  -webkit-backdrop-filter: var(--ios-blur);
+  backdrop-filter: var(--ios-blur);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+  outline: none;
+  transform: translateY(calc(100% + 16px));
+  transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+  touch-action: none;
+}
+
+:root[data-app="mobile"] .phone-sheet-layer.is-shown .phone-sheet {
+  transform: translateY(0);
+}
+
+:root[data-app="mobile"] .phone-sheet-grabber {
+  flex: none;
+  width: 36px;
+  height: 5px;
+  margin: 6px auto 0;
+  border-radius: 3px;
+  background: var(--ios-fill-strong);
+}
+
+:root[data-app="mobile"] .phone-sheet-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-height: var(--tap);
+  padding: 4px 16px 8px;
+}
+
+:root[data-app="mobile"] .phone-sheet-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+:root[data-app="mobile"] .phone-sheet-done {
+  position: absolute;
+  right: 8px;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 10px;
+  border: none;
+  background: transparent;
+  color: var(--ios-tint);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+:root[data-app="mobile"] .phone-sheet-done:active {
+  opacity: 0.4;
+}
+
+:root[data-app="mobile"] .phone-sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding-top: 4px;
+}
+
+:root[data-app="mobile"] .phone-sheet-body .ios-section {
+  margin-bottom: 12px;
+}
+
+:root[data-app="mobile"] .phone-sheet-body button.ios-row:active {
+  background: var(--bg-raised);
+}
+
+:root[data-app="mobile"] .phone-sheet-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  color: var(--fg);
+}
+
+:root[data-app="mobile"] .phone-sheet-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+:root[data-app="mobile"] .phone-sheet-badge {
+  flex: none;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--ios-fill-strong);
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+:root[data-app="mobile"] .phone-sheet-current {
+  flex: none;
+  color: var(--fg-muted);
+  font-size: 15px;
+}
+
+/* ── Status strip: what sits at the top keeps clear of it ────────────
+ * (safeStrip.ts, and the tokens at the top of this file.) The strip is in
+ * the top corner only, so the sides keep equal margins and only the top
+ * of each screen gives way: a header's controls stop short of it, and
+ * what scrolls starts below it. Over a scrolling body that is a float the
+ * strip's size at its top: a title's text and a search field or switch
+ * (each its own formatting context) narrow beside it, and a list clears
+ * it, starting below the strip at full width. */
+:root[data-app="mobile"][data-safe-strip] .main > .app-header {
+  padding-right: calc(16px + var(--strip-right));
+  padding-left: calc(10px + var(--strip-left));
+}
+
+:root[data-app="mobile"][data-safe-strip] .ios-nav {
+  padding-right: calc(8px + var(--strip-right));
+  padding-left: calc(8px + var(--strip-left));
+}
+
+:root[data-app="mobile"][data-safe-strip] :is(.ios-scroll, .phone-files-scroll)::before {
+  content: "";
+  float: right;
+  width: var(--strip-right);
+}
+
+:root[data-app="mobile"][data-safe-strip="left"] :is(.ios-scroll, .phone-files-scroll)::before {
+  float: left;
+  width: var(--strip-left);
+}
+
+/* The float starts where the body's content does: under the bar on an
+   iOS screen, at the top on Files. */
+:root[data-app="mobile"][data-safe-strip] .ios-scroll::before {
+  height: max(0px, calc(var(--strip-h) - var(--ios-nav-top) - var(--ios-nav-h)));
+}
+
+/* The inbox's title is on the bar's row, so its body starts at the top. */
+:root[data-app="mobile"][data-safe-strip] .notify-panel--ios .ios-scroll::before {
+  height: max(0px, calc(var(--strip-h) - var(--ios-nav-top)));
+}
+
+:root[data-app="mobile"][data-safe-strip] .phone-files-scroll::before {
+  height: var(--strip-h);
+}
+
+:root[data-app="mobile"][data-safe-strip] :is(.ios-search-slot, .ios-control-slot) {
+  display: flow-root;
+}
+
+:root[data-app="mobile"][data-safe-strip] .ios-scroll > :not(.ios-large-title, .ios-large-subtitle, .ios-prompt, .ios-search-slot, .ios-control-slot),
+:root[data-app="mobile"][data-safe-strip] .phone-files-scroll > :not(.phone-files-head) {
+  clear: both;
+}
+
+/* Files' header stays at the top as the list scrolls under it, after the
+   float has gone by, so it keeps clear of the strip itself. */
+:root[data-app="mobile"][data-safe-strip] .phone-files-head {
+  padding-right: var(--strip-right);
+  padding-left: var(--strip-left);
+}
+
+/* A file's screen is a column, where the float would stand as a block
+   and push the title down: its title stays at the top beside the strip,
+   as a folder's does, and its header reaches below the strip, so the
+   file starts under it. */
+:root[data-app="mobile"][data-safe-strip] .phone-files-screen--file .phone-files-scroll::before {
+  content: none;
+}
+
+:root[data-app="mobile"][data-safe-strip] .phone-files-screen--file .phone-files-head {
+  min-height: var(--strip-h);
+}
+
+/* A page: its title row and the tabs or search under it narrow beside the
+   strip, and its content starts below it. */
+:root[data-app="mobile"][data-safe-strip] .main--paged .fade-scroll-chrome {
+  padding-right: var(--strip-right);
+  padding-left: var(--strip-left);
+}
+
+:root[data-app="mobile"][data-safe-strip] .main--paged .fade-scroll-body {
+  padding-top: max(calc(var(--safe-top) + var(--page-under-header, 0px) + var(--fade-chrome-h, 0px)), var(--strip-h));
+}
+
+/* The chat: its first message starts below the strip. Declared on the
+   chat itself, where the split screen sets the strip to nothing, so the
+   chat's half of the open Duo keeps its own start. */
+:root[data-app="mobile"][data-safe-strip] .main {
+  --conversation-head-space: max(calc(98px + var(--safe-top)), var(--strip-h));
+}
+
+/* And what scrolls up past it fades out short of the strip, in its
+   corner only, so no message lies half under the clock and the clock
+   stands on the page, not on a message: the rest of the width reads to
+   the top as before. Full width and to the screen's top, the chat lines
+   up with the strip. */
+@media (max-width: 600px), (orientation: portrait) {
+  :root[data-app="mobile"][data-safe-strip] .conversation {
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+    -webkit-mask-size: 100% 100%, 100% var(--strip-h);
+    mask-size: 100% 100%, 100% var(--strip-h);
+  }
+
+  :root[data-app="mobile"][data-safe-strip="right"] .conversation {
+    -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--strip-h) - 24px), #000 var(--strip-h)), linear-gradient(to left, transparent var(--strip-right), #000 calc(var(--strip-right) + 24px));
+    mask-image: linear-gradient(to bottom, transparent calc(var(--strip-h) - 24px), #000 var(--strip-h)), linear-gradient(to left, transparent var(--strip-right), #000 calc(var(--strip-right) + 24px));
+  }
+
+  :root[data-app="mobile"][data-safe-strip="left"] .conversation {
+    -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--strip-h) - 24px), #000 var(--strip-h)), linear-gradient(to right, transparent var(--strip-left), #000 calc(var(--strip-left) + 24px));
+    mask-image: linear-gradient(to bottom, transparent calc(var(--strip-h) - 24px), #000 var(--strip-h)), linear-gradient(to right, transparent var(--strip-left), #000 calc(var(--strip-left) + 24px));
+  }
+}
+
+/* The terminal: its row of shells sits at the very top, its buttons
+   beside the strip. Closed, the strip runs a third of the way across and
+   155 pt down, over the end of the first seven lines, so there the
+   terminal starts below it, the row of shells standing on its top edge.
+   Open, the strip is short and the terminal opens to the very top. */
+@media (orientation: portrait) {
+  :root[data-app="mobile"][data-safe-strip] .terminal-head {
+    min-height: calc(var(--strip-h) - var(--safe-top));
+    align-items: flex-end;
+  }
+}
+
+:root[data-app="mobile"][data-safe-strip] .terminal-head::after {
+  content: "";
+  flex: none;
+  width: var(--strip-right);
+}
+
+:root[data-app="mobile"][data-safe-strip="left"] .terminal-head::before {
+  content: "";
+  flex: none;
+  width: var(--strip-left);
+}
+
+/* Under Files, the terminal is nowhere near the strip: its head as ever. */
+:root[data-app="mobile"][data-safe-strip] .dock-split + .dock-section--terminal .terminal-head {
+  min-height: 0;
+  align-items: center;
+}
+
+:root[data-app="mobile"][data-safe-strip] .dock-split + .dock-section--terminal .terminal-head::before,
+:root[data-app="mobile"][data-safe-strip] .dock-split + .dock-section--terminal .terminal-head::after {
+  content: none;
+}
+
+/* Files: the tabs (with Full screen and Close Files) and the row under them
+   (with the file tree's toggle and More options) narrow beside the strip,
+   their buttons at the trailing end in reach; so does the tree's search
+   when the tree stands on that side. */
+:root[data-app="mobile"][data-safe-strip] .files-dock-head {
+  padding-right: calc(8px + var(--strip-right));
+  padding-left: calc(12px + var(--strip-left));
+}
+
+/* The terminal's head keeps clear of the strip with its own spacers
+   (.terminal-head::before, ::after), which it drops under Files: no
+   padding as well, or New terminal stops a strip short of the end. */
+:root[data-app="mobile"][data-safe-strip] .files-dock-head.terminal-head {
+  padding-right: 8px;
+  padding-left: 12px;
+}
+
+:root[data-app="mobile"][data-safe-strip] .files-subhead {
+  padding-right: calc(12px + var(--strip-right));
+  padding-left: calc(12px + var(--strip-left));
+}
+
+:root[data-app="mobile"][data-safe-strip="right"] .files-layout[data-side="right"] .files-search,
+:root[data-app="mobile"][data-safe-strip="left"] .files-layout[data-side="left"] .files-search {
+  padding-right: calc(12px + var(--strip-right));
+  padding-left: calc(12px + var(--strip-left));
+}
+
+/* ── igni mobile, split: the chat beside its work ───────────────────
+ * Over 600 px and on its side (the open iPhone Duo, an iPad in landscape;
+ * phoneLayout.ts) the screen splits at its middle, on the Duo its fold.
+ * Upright it keeps the phone's one screen: half is too narrow for a chat. The chat keeps the left
+ * half, its list of chats under it as on a phone; slid aside to show
+ * them, it goes under the right half and no further. The right half holds
+ * Files, the terminal or the inbox, one at a time (splitPane.ts), with
+ * the tab bar under them and no Chat tab: the chat is always there. What
+ * opens from the chat (its sheets, drawers and popovers) opens over the
+ * chat's half. Last in the file: it narrows the phone's whole-screen rules. */
+@media (min-width: 601px) and (orientation: landscape) {
+  :root[data-app="mobile"] {
+    --split-w: 50vw;
+    --phone-reveal: calc(var(--split-w) * 0.75);
+  }
+
+  /* The chat's half runs to the foot of the screen, no tab bar under it;
+     the keyboard lifts its composer as on a phone. The row under the
+     composer sits on the home indicator's edge (the bottom safe area), as
+     iOS's own bars do, not the composer's 12 px above it; with no home
+     indicator, and over the keyboard, it keeps those 12 px. */
+  :root[data-app="mobile"] .shell {
+    padding-bottom: 0;
+  }
+
+  :root[data-app="mobile"] .main {
+    flex: none;
+    width: var(--split-w);
+    padding-bottom: max(var(--safe-bottom), calc(var(--keyboard-inset, 0px) + var(--space-6)));
+  }
+
+  :root[data-app="mobile"] .composer-zone {
+    padding-bottom: 0;
+  }
+
+  :root[data-app="mobile"] .shell--sidebar-open .main,
+  :root[data-app="mobile"].phone-chats-dragging .main,
+  :root[data-app="mobile"].phone-back-dragging .main:not(.phone-level-under) {
+    border-bottom-left-radius: var(--phone-card-radius);
+  }
+
+  /* The right half, over the chat as it slides, a hairline at the split. */
+  :root[data-app="mobile"] :is(.files-dock, .notify-panel.notify-panel--ios) {
+    left: var(--split-w);
+    z-index: 46;
+    border-left: 1px solid var(--border-soft, #3d3d39);
+  }
+
+  /* The tab bar is the right half's. */
+  :root[data-app="mobile"] .phone-tabbar {
+    left: var(--split-w);
+    border-left: 1px solid var(--border-soft, #3d3d39);
+  }
+
+  /* An ask opens over the inbox's half, as a page of Files does; the chat
+     stays beside it. */
+  :root[data-app="mobile"] .phone-ask:not(.phone-ask--full) {
+    left: var(--split-w);
+    border-left: 1px solid var(--border-soft, #3d3d39);
+  }
+
+  /* To show the chats the whole screen slides aside as one card, the
+     chat's half leading, rounded on the side that shows; a page's swipe
+     back moves the chat's half alone. */
+  :root[data-app="mobile"] :is(.files-dock, .notify-panel.notify-panel--ios, .phone-ask) {
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  :root[data-app="mobile"]:has(.shell--sidebar-open) :is(.files-dock, .notify-panel.notify-panel--ios, .phone-tabbar, .phone-ask) {
+    transform: translateX(var(--phone-reveal));
+  }
+
+  :root[data-app="mobile"] .shell--sidebar-open .phone-tabbar,
+  :root[data-app="mobile"].phone-chats-dragging .phone-tabbar,
+  :root[data-app="mobile"].phone-back-dragging .phone-tabbar {
+    border-bottom-left-radius: 0;
+    box-shadow: none;
+  }
+
+  /* The More sheet opens from the chats list and keeps to its width. */
+  :root[data-app="mobile"] .phone-sheet {
+    width: calc(var(--phone-reveal) - 16px);
+  }
+
+  /* What opens from the chat opens over its half. */
+  :root[data-app="mobile"] .ios-sheet {
+    right: calc(100vw - var(--split-w));
+  }
+
+  :root[data-app="mobile"] .drawer {
+    left: 0;
+    right: auto;
+    width: var(--split-w);
+  }
+
+  :root[data-app="mobile"] .mention-chip-panel {
+    width: calc(var(--split-w) - 2 * var(--space-5));
+  }
+
+  :root[data-app="mobile"] .ctx-pop {
+    max-width: calc(var(--split-w) - 32px);
+  }
+
+  :root[data-app="mobile"] .ios-nav-title {
+    max-width: calc(var(--split-w) * 0.56);
+  }
+
+  /* The status strip is in the right half's corner: the chat's half
+     keeps clear of nothing (and on a screen with the strip on its left,
+     the right half). */
+  :root[data-app="mobile"][data-safe-strip="right"] :is(.main, .sidebar, .phone-sheet-layer, .ios-sheet-overlay) {
+    --strip-right: 0px;
+    --strip-h: 0px;
+  }
+
+  :root[data-app="mobile"][data-safe-strip="left"] :is(.files-dock, .notify-panel, .phone-tabbar) {
+    --strip-left: 0px;
+    --strip-h: 0px;
+  }
+}
+
+/* ── The approval screen (PhoneApproval.tsx) ─────────────────────────── */
+
+/* While igni waits on an approval, the composer becomes the approval: the
+   field and its buttons step aside, so the answer sits at the bottom,
+   under the thumb. They come back once it is given. */
+:root[data-app="mobile"] .composer:has(> .composer-hitl > .phone-approval) {
+  padding: 0;
+}
+
+:root[data-app="mobile"] .composer:has(> .composer-hitl > .phone-approval) > :not(.composer-hitl) {
+  display: none;
+}
+
+:root[data-app="mobile"] .composer-hitl:has(> .phone-approval) {
+  max-height: none;
+  overflow: visible;
+  animation: none;
+}
+
+/* As tall as the call needs, up to most of the screen, with the chat
+   still showing above it. */
+:root[data-app="mobile"] .phone-approval {
+  display: flex;
+  flex-direction: column;
+  timeline-scope: --phone-approval-body;
+  max-height: min(64dvh, calc(100dvh - var(--keyboard-inset, 0px) - var(--safe-top, 0px) - 180px));
+  animation: phone-approval-in 0.32s var(--ios-ease);
+}
+
+@keyframes phone-approval-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+:root[data-app="mobile"] .phone-approval-head {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  padding: 16px 18px 8px;
+}
+
+/* A hairline under the title once the call scrolls up beneath it, as an
+   iOS bar's. */
+@supports (animation-timeline: scroll()) {
+  :root[data-app="mobile"] .phone-approval-head {
+    animation: phone-approval-edge linear both;
+    animation-timeline: --phone-approval-body;
+    animation-range: 0 12px;
+  }
+}
+
+@keyframes phone-approval-edge {
+  from {
+    box-shadow: 0 0.5px 0 transparent;
+  }
+  to {
+    box-shadow: 0 0.5px 0 var(--ios-separator);
+  }
+}
+
+:root[data-app="mobile"] .phone-approval-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+:root[data-app="mobile"] .phone-approval-title {
+  margin: 0;
+  min-width: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"] .phone-approval-count {
+  flex: none;
+  color: var(--fg-faint);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-app="mobile"] .phone-approval-by {
+  margin: 2px 0 0;
+  color: var(--fg-faint);
+  font-size: 13px;
+}
+
+/* The part that scrolls: what the call does, then the call itself. */
+:root[data-app="mobile"] .phone-approval-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 18px 14px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-timeline: --phone-approval-body block;
+}
+
+:root[data-app="mobile"] .phone-approval-summary {
+  margin: 0 0 14px;
+  color: var(--fg-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+:root[data-app="mobile"] .phone-approval-refused {
+  margin: 0 0 14px;
+  color: var(--danger);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+:root[data-app="mobile"] .phone-approval-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 7px;
+  vertical-align: -1px;
+  border: 2px solid var(--ios-fill-strong);
+  border-top-color: var(--fg-faint);
+  border-radius: 50%;
+  animation: phone-approval-spin 0.8s linear infinite;
+}
+
+@keyframes phone-approval-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Each argument named above its value, never beside it: a phone has no
+   width to spare for a column of names. */
+:root[data-app="mobile"] .phone-args {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+:root[data-app="mobile"] .phone-arg {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+:root[data-app="mobile"] .phone-arg-key {
+  color: var(--fg-faint);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:root[data-app="mobile"] .phone-arg-key::first-letter {
+  text-transform: uppercase;
+}
+
+:root[data-app="mobile"] .phone-arg-none,
+:root[data-app="mobile"] .phone-arg-faint {
+  margin: 0;
+  color: var(--fg-faint);
+  font-size: 15px;
+}
+
+/* Long words and paths wrap where they must: nothing here scrolls
+   sideways. */
+:root[data-app="mobile"] :is(.phone-pre, .phone-arg-code, .phone-arg-tag, .phone-arg-file-path, .phone-arg-dir, .phone-diff-text) {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+:root[data-app="mobile"] .phone-arg-code {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--ios-fill);
+  font-size: 14px;
+  white-space: pre-wrap;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+:root[data-app="mobile"] .phone-fold {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+:root[data-app="mobile"] .phone-pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ios-fill);
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+:root[data-app="mobile"] .phone-fold-toggle {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: var(--ios-tint);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:root[data-app="mobile"] .phone-arg-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+:root[data-app="mobile"] .phone-arg-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ios-fill);
+  font-size: 13px;
+}
+
+:root[data-app="mobile"] .phone-arg-file {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+:root[data-app="mobile"] .phone-arg-file-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"] .phone-arg-file-name svg {
+  flex: none;
+}
+
+:root[data-app="mobile"] .phone-arg-file-path {
+  color: var(--fg-faint);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+:root[data-app="mobile"] .phone-arg-command {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+:root[data-app="mobile"] .phone-arg-dir {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  color: var(--fg-faint);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+:root[data-app="mobile"] .phone-arg-dir svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* An edit: a line out in the danger hue, a line in in the success hue,
+   each wrapping in its own row under its sign. */
+:root[data-app="mobile"] .phone-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+:root[data-app="mobile"] .phone-diff-summary {
+  color: var(--fg-faint);
+  font-size: 13px;
+}
+
+:root[data-app="mobile"] .phone-diff-lines {
+  overflow: hidden;
+  padding: 6px 0;
+  border-radius: 10px;
+  background: var(--ios-fill);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+:root[data-app="mobile"] .phone-diff-line {
+  display: flex;
+  gap: 6px;
+  padding: 0 10px 0 7px;
+}
+
+:root[data-app="mobile"] .phone-diff-line.is-del {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+:root[data-app="mobile"] .phone-diff-line.is-add {
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+}
+
+:root[data-app="mobile"] .phone-diff-sign {
+  flex: none;
+  width: 1ch;
+  color: var(--fg-faint);
+  font-family: var(--font-mono);
+}
+
+:root[data-app="mobile"] .phone-diff-line.is-del .phone-diff-sign {
+  color: var(--danger);
+}
+
+:root[data-app="mobile"] .phone-diff-line.is-add .phone-diff-sign {
+  color: var(--success);
+}
+
+:root[data-app="mobile"] .phone-diff-text {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+}
+
+:root[data-app="mobile"] .phone-diff-gap {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 12px;
+  border: none;
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+  color: var(--fg-faint);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* An ask waiting in DocChain (`PhoneApprovals.tsx`): a page over the
+   Inbox, down to the tab bar, as a file the chat opened is. Its first
+   layer only holds the Inbox's place, so the Inbox shows as it goes. */
+:root[data-app="mobile"] .phone-ask {
+  position: fixed;
+  inset: 0 0 var(--phone-tabbar-h) 0;
+  z-index: 47;
+}
+
+:root[data-app="mobile"] .phone-ask.phone-ask--full {
+  inset: 0;
+}
+
+:root[data-app="mobile"] .phone-ask--full .phone-approval-actions {
+  padding-bottom: max(8px, var(--safe-bottom));
+}
+
+:root[data-app="mobile"] .phone-ask .ios-page:first-child {
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-app="mobile"] .phone-ask-screen {
+  height: 100%;
+  padding-top: var(--safe-top, 0px);
+  background: var(--bg);
+}
+
+/* On an iPad, the sign-in screens' readable column, so the page lines up
+   with the list it opened from; a phone is narrower. */
+:root[data-app="mobile"] .phone-ask .phone-approval.phone-approval--page {
+  max-width: 540px;
+  margin-inline: auto;
+}
+
+/* The approval screen, as a page of its own: the whole height, and in
+   with the page rather than up from the composer. */
+:root[data-app="mobile"] .phone-approval.phone-approval--page {
+  height: 100%;
+  max-height: none;
+  animation: none;
+}
+
+:root[data-app="mobile"] .phone-approval-needs {
+  margin: 0 4px 2px;
+  color: var(--fg-faint);
+  font-size: 13px;
+  text-align: center;
+}
+
+:root[data-app="mobile"] .phone-approval-reject:disabled {
+  opacity: 0.4;
+}
+
+:root[data-app="mobile"] .phone-approvals-problem {
+  margin: 0 20px 12px;
+  color: var(--fg-faint);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* The answer: full width, at the bottom, under the thumb. */
+:root[data-app="mobile"] .phone-approval-actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 8px;
+  border-top: 0.5px solid var(--ios-separator);
+}
+
+:root[data-app="mobile"] :is(.phone-approval-allow, .phone-approval-reject) {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 25px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+:root[data-app="mobile"] .phone-approval-allow {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+:root[data-app="mobile"] .phone-approval-allow:disabled {
+  opacity: 0.4;
+}
+
+:root[data-app="mobile"] .phone-approval-reject {
+  background: color-mix(in srgb, var(--danger) 13%, transparent);
+  /* Toward the text colour: darker in light, lighter in dark, so the
+     label reads at 4.5:1 on its tint (axe, APP-8). */
+  color: color-mix(in srgb, var(--danger) 72%, var(--fg));
+}
+
+:root[data-app="mobile"] :is(.phone-approval-allow, .phone-approval-reject):active:not(:disabled) {
+  opacity: 0.75;
+  transform: scale(0.985);
+}
+
+:root[data-app="mobile"] .phone-approval-plain {
+  min-height: var(--tap);
+  padding: 0 18px;
+  border: none;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+:root[data-app="mobile"] .phone-approval-plain:active {
+  opacity: 0.55;
+}
+
+/* Why reject it: asked in place of the two buttons, the field above
+   Reject and Cancel, as iOS's own fields are filled. 17px, so iOS does
+   not zoom in on it. */
+:root[data-app="mobile"] .phone-approval-why-field {
+  width: 100%;
+  min-height: 72px;
+  max-height: 160px;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 14px;
+  background: var(--ios-fill);
+  color: var(--fg);
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.3;
+  resize: none;
+  outline: none;
+}
+
+:root[data-app="mobile"] .phone-approval-why-field::placeholder {
+  color: var(--fg-faint);
+}
+
+/* The other answers, as an iOS list of rows in place of the two
+   buttons. */
+:root[data-app="mobile"] .phone-approval-choices {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--ios-fill);
+}
+
+:root[data-app="mobile"] .phone-approval-choices > button {
+  min-height: 50px;
+  padding: 12px 16px;
+  border: none;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+:root[data-app="mobile"] .phone-approval-choices > button + button {
+  border-top: 0.5px solid var(--ios-separator);
+}
+
+:root[data-app="mobile"] .phone-approval-choices > button:active {
+  background: var(--ios-fill);
+}
+
+:root[data-app="mobile"] .phone-approval-choices > .is-destructive {
+  color: var(--danger);
+}
+
+/* Changing the call: each field under its name, at a size iOS does not
+   zoom into. */
+:root[data-app="mobile"] .phone-approval-edit .hitl-args {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: none;
+  margin: 0;
+  overflow: visible;
+}
+
+:root[data-app="mobile"] .phone-approval-edit .hitl-arg-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+:root[data-app="mobile"] .phone-approval-edit .hitl-arg-key {
+  padding-top: 0;
+}
+
+:root[data-app="mobile"] .phone-approval-edit .hitl-edit-input {
+  font-size: 16px;
+}
+
+/* ── The Server sheet and what the organization set ─────────────────── */
+
+/* The account menu's Server row: where igni connects, with a lock when
+   the organization set it. */
+:root[data-app="mobile"] .account-menu .phone-server-row {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+:root[data-app="mobile"] .phone-server-row-detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-left: auto;
+  overflow-wrap: anywhere;
+  color: var(--fg-muted);
+  font-size: 16px;
+}
+
+/* Names and values wrap rather than being cut: an address is read whole. */
+:root[data-app="mobile"] .phone-settings :is(.ios-row-title, .ios-row-subtitle) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"] .phone-settings .ios-row > svg {
+  flex: none;
+  color: var(--fg-faint);
+}
+
+:root[data-app="mobile"] .phone-settings .ios-row-detail {
+  text-align: right;
+}
+
+/* The gateway the person types: the whole row is the field. */
+:root[data-app="mobile"] .phone-settings-field {
+  margin: 0;
+}
+
+:root[data-app="mobile"] .phone-settings-field input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 17px;
+}
+
+:root[data-app="mobile"] .phone-settings-field input::placeholder {
+  color: var(--fg-faint);
+}
+
+:root[data-app="mobile"] .phone-settings-problem {
+  color: var(--danger);
+}
+
+/* Sign-in (APP-4, PhoneSignIn.tsx): igni's mark and the title up top;
+   the field and Continue low, by the thumb, rising with the keyboard. */
+:root[data-app="mobile"] .phone-sign-in {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: calc(var(--safe-top) + 72px) var(--safe-right)
+    max(calc(var(--safe-bottom) + var(--space-4)), calc(var(--keyboard-inset, 0px) + var(--space-4))) var(--safe-left);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* igni locked (PhoneLock.tsx): the sign-in screen's layout, over
+   everything, sheets and the opening included. */
+:root[data-app="mobile"] .phone-lock {
+  z-index: 2147483000;
+}
+
+:root[data-app="mobile"] .phone-lock-problem {
+  padding: 0 32px;
+  text-align: center;
+}
+
+/* A screen, not a page: its words are not for selecting; the field is. */
+:root[data-app="mobile"] .phone-sign-in {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+:root[data-app="mobile"] .phone-sign-in input {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+:root[data-app="mobile"] .phone-sign-in-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 32px;
+  text-align: center;
+}
+
+:root[data-app="mobile"] .phone-sign-in-mark {
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--space-2);
+  color: var(--fg);
+}
+
+:root[data-app="mobile"] .phone-sign-in-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+:root[data-app="mobile"] .phone-sign-in-lede {
+  max-width: 30ch;
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+:root[data-app="mobile"] .phone-sign-in-form {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  gap: var(--space-3);
+  width: 100%;
+  /* A readable column on an iPad, a form sheet's width, as iOS keeps a
+     sign-in form; a phone is narrower, so the whole width. */
+  max-width: 540px;
+  margin-top: auto;
+  padding-top: var(--space-6);
+}
+
+:root[data-app="mobile"] .phone-sign-in-form .ios-section {
+  margin-bottom: 0;
+}
+
+:root[data-app="mobile"] .phone-sign-in-continue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  margin: 0 16px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 25px;
+  background: var(--fg);
+  color: var(--bg);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+:root[data-app="mobile"] .phone-sign-in-continue.is-secondary {
+  background: var(--ios-fill, color-mix(in srgb, var(--fg) 8%, transparent));
+  color: var(--fg);
+}
+
+:root[data-app="mobile"] .phone-sign-in-continue:disabled {
+  opacity: 0.4;
+}
+
+:root[data-app="mobile"] .phone-sign-in-continue:active:not(:disabled) {
+  opacity: 0.75;
+  transform: scale(0.985);
+}
+
+:root[data-app="mobile"] .phone-sign-in-continue .phone-approval-spinner {
+  border-color: color-mix(in srgb, var(--bg) 35%, transparent);
+  border-top-color: var(--bg);
+}
+
+:root[data-app="mobile"] .phone-sign-in-note {
+  margin: 0;
+  padding: 0 32px;
+  color: var(--fg-faint);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* Sign Out: an action, red, alone in its group, as iOS's Settings has it. */
+/* An action row in a Settings list (Set Up Again): the list's tint. */
+:root[data-app="mobile"] button.ios-row.phone-settings-action {
+  color: var(--ios-tint);
+  font-size: 17px;
+}
+
+:root[data-app="mobile"] button.ios-row.phone-sign-out {
+  justify-content: center;
+  color: color-mix(in srgb, var(--danger) 80%, var(--fg));
+  font-size: 17px;
+}
+
+/* Get Help: a link row, in the tint links take on iOS lists. */
+:root[data-app="mobile"] a.phone-settings-link {
+  text-decoration: none;
+}
+
+:root[data-app="mobile"] a.phone-settings-link .ios-row-title {
+  color: var(--ios-tint);
+}
+
+:root[data-app="mobile"] a.phone-settings-link:active {
+  background: var(--ios-pressed);
+  transition: none;
+}
+
+:root[data-app="mobile"] .phone-settings-note {
+  margin: 0 32px 22px;
+  color: var(--fg-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* allowCopyOut: false. Nothing outside a field can be selected, so
+   nothing can be copied out of it; what is typed stays editable. */
+:root[data-app="mobile"][data-no-copy-out] body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+:root[data-app="mobile"][data-no-copy-out] :is(input, textarea, [contenteditable="true"]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Not connected: the sidebar's foot names where igni is trying, both
+   lines whole (theme.css hides a chip's first line on a narrow screen). */
+:root[data-app="mobile"] .phone-server-chip .chip-label {
+  display: block;
+}
+
+:root[data-app="mobile"] .phone-server-chip .chip-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Why nothing was copied, for a moment: a capsule in the middle of the
+   screen, in the system material, where iOS shows its own notices. */
+:root[data-app="mobile"] .phone-copy-notice {
+  position: fixed;
+  z-index: 1000;
+  top: 50%;
+  left: 50%;
+  max-width: calc(100vw - 48px);
+  padding: 12px 20px;
+  border-radius: 24px;
+  transform: translate(-50%, -50%);
+  background: var(--ios-material);
+  -webkit-backdrop-filter: var(--ios-blur);
+  backdrop-filter: var(--ios-blur);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.14);
+  color: var(--fg);
+  font-size: 15px;
+  text-align: center;
+  pointer-events: none;
+  animation: phone-copy-notice 2.4s var(--ios-ease) both;
+}
+
+@keyframes phone-copy-notice {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.94); }
+  10%, 85% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* Code on a light theme: GitHub Light's darker values for the tokens
+   whose usual ones read under 4.5:1 on the code block's surface
+   (#f1efe9): keywords 3.97, built-ins 3.0, comments 4.2 (axe, APP-8). */
+:root[data-app="mobile"]:is([data-theme="light"], [data-theme="auto"][data-os-prefers-light="1"])
+  :is(.hljs-doctag, .hljs-keyword, .hljs-template-tag, .hljs-template-variable, .hljs-type, .hljs-variable.language_) {
+  color: #b31d28;
+}
+
+:root[data-app="mobile"]:is([data-theme="light"], [data-theme="auto"][data-os-prefers-light="1"])
+  :is(.hljs-built_in, .hljs-symbol) {
+  color: #953800;
+}
+
+:root[data-app="mobile"]:is([data-theme="light"], [data-theme="auto"][data-os-prefers-light="1"])
+  :is(.hljs-comment, .hljs-code, .hljs-formula) {
+  color: #57606a;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-app="mobile"]:not([data-theme="dark"])
+    :is(.hljs-doctag, .hljs-keyword, .hljs-template-tag, .hljs-template-variable, .hljs-type, .hljs-variable.language_) {
+    color: #b31d28;
+  }
+
+  :root[data-app="mobile"]:not([data-theme="dark"]) :is(.hljs-built_in, .hljs-symbol) {
+    color: #953800;
+  }
+
+  :root[data-app="mobile"]:not([data-theme="dark"]) :is(.hljs-comment, .hljs-code, .hljs-formula) {
+    color: #57606a;
+  }
+}
+
+/* ── Tap targets (APP-9) ────────────────────────────────────────────
+ * The least a finger can hit: 44 pt on iOS, 48 dp on Android. A control
+ * drawn smaller keeps its look and gets an invisible area that size
+ * around it, as iOS widens a small button's hit area; one with nothing
+ * drawn around its text simply grows. Neighbours are kept a tap apart,
+ * centre to centre, so one's area never takes another's. The phone suite
+ * presses each control at its edges to check (e2e/phone/touch.spec.ts).
+ */
+/* `--tap` itself is ui-phone's (44 px, 48 on Android). */
+
+:root[data-app="mobile"] :is(.slash-btn, .send-btn, .composer-mode, .dock-btn, .ios-search-field, .code-block-copy, .code-block-toggle) {
+  position: relative;
+}
+
+:root[data-app="mobile"] :is(.slash-btn, .send-btn, .composer-mode, .dock-btn, .ios-search-field, .code-block-copy, .code-block-toggle)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--tap));
+  height: max(100%, var(--tap));
+  transform: translate(-50%, -50%);
+}
+
+/* The composer: a line to type on is a tap tall, and the buttons under
+   it sit a tap apart. */
+:root[data-app="mobile"] .composer-editable {
+  min-height: var(--tap);
+  padding-block: calc((var(--tap) - 1lh) / 2);
+}
+
+:root[data-app="mobile"] .composer-bar {
+  gap: 0;
+}
+
+:root[data-app="mobile"] .composer-bar .slash-btn {
+  width: 32px;
+  height: 32px;
+}
+
+:root[data-app="mobile"] .composer-bar .slash-btn + .slash-btn {
+  margin-left: calc(var(--tap) - 32px);
+}
+
+:root[data-app="mobile"] .composer-bar .send-btn {
+  margin-left: calc(var(--tap) / 2 - 14px);
+}
+
+:root[data-app="mobile"] .composer-dock {
+  margin-top: calc(var(--tap) / 2 - 12px);
+}
+
+:root[data-app="mobile"] .session-ctx {
+  width: var(--tap);
+  height: var(--tap);
+}
+
+/* The model's name clips itself (a long one ends in an ellipsis), so an
+   area drawn outside it would be cut off too: it grows instead, with
+   nothing drawn around it to show. */
+:root[data-app="mobile"] .chip.composer-model {
+  height: var(--tap);
+  margin-block: calc((24px - var(--tap)) / 2);
+}
+
+/* The account chip at the foot of the chats. */
+:root[data-app="mobile"] button.chip:has(.chip-identity) {
+  min-height: var(--tap);
+}
+
+/* A code block's copy (and expand) stay in sight: there is no hover to
+   bring them, and the lines keep clear of them. */
+:root[data-app="mobile"] .code-block-wrap .code-block-tools {
+  opacity: 1;
+}
+
+:root[data-app="mobile"] .code-block-wrap pre {
+  padding-right: calc(var(--tap) + 8px);
+}
+
+/* Bars, segments, fields and tabs. */
+:root[data-app="mobile"] .ios-nav-btn {
+  min-height: var(--tap);
+}
+
+:root[data-app="mobile"] .ios-segment {
+  margin-block: calc((28px - var(--tap)) / 2);
+  padding-block: calc((var(--tap) - 28px) / 2);
+}
+
+:root[data-app="mobile"] .phone-settings-field input {
+  height: var(--tap);
+}
+
+:root[data-app="mobile"] .files-tab {
+  padding-block: 0;
+}
+
+/* The strip clips what it scrolls, and a tab is its border taller than
+   its label: room for both. */
+:root[data-app="mobile"] .files-tabs {
+  min-height: calc(var(--tap) + 8px);
+}
+
+:root[data-app="mobile"] .files-tab-label {
+  min-height: var(--tap);
+}
+
+:root[data-app="mobile"] .files-tab .files-tab-close {
+  width: var(--tap);
+  height: var(--tap);
+  opacity: 1;
+}
+
+:root[data-app="mobile"] .terminal-notice-btn {
+  min-height: var(--tap);
+  /* "Try again" is one label: it never breaks over two lines. */
+  white-space: nowrap;
+}
+
+/* A task's progress (APP-10). Its row opens its steps; the markers under
+   it are a tap wide together, not each: a tap on the strip opens the
+   steps as the row does (stepStrip.ts), and each marker stays a button
+   with its step's name for VoiceOver and a keyboard. */
+:root[data-app="mobile"] .activity-head {
+  min-height: var(--tap);
+}
+
+:root[data-app="mobile"] .activity-markers {
+  min-height: var(--tap);
+  margin-block: 0;
+}
+
+:root[data-app="mobile"] :is(.step-marker-btn, .activity-more) {
+  pointer-events: none;
+}
+
+/* A phone's row is narrow: a live step keeps its command, not its own
+   clock; the task's time stays beside the steps, and a failure's exit
+   still shows. */
+:root[data-app="mobile"] .activity-group.running .activity-step-tail.state-live {
+  display: none;
+}
+
+/* An edited file's chip is a tap tall and drawn as before: the pill is
+   its padding box, its edge an inset line, the rest a clear border. */
+:root[data-app="mobile"] .activity-files {
+  row-gap: 0;
+  padding-bottom: var(--space-2);
+}
+
+:root[data-app="mobile"] button.activity-file-chip {
+  padding-block: 2px;
+  padding-inline: calc(var(--space-4) + 1px);
+  border-width: calc((var(--tap) - 22px) / 2) 0;
+  border-color: transparent;
+  /* Rounded so the drawn pill's own ends are half circles (11 px across
+     its 22 px): the clear border takes the rest of the curve. */
+  border-radius: 11px / calc(var(--tap) / 2);
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kind-edit, #d9a644) 30%, var(--border-soft, #3d3d39));
+}
+
+/* A held message shows its Edit and Delete (longPress.ts), as a hover
+   does on the desktop, each a tap wide; holding it selects none of its
+   words, as holding a message in Messages doesn't. */
+:root[data-app="mobile"] .msg-user {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+:root[data-app="mobile"] .msg-user[data-held] .msg-user-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+:root[data-app="mobile"] .msg-user-icon-btn {
+  width: var(--tap);
+  height: var(--tap);
+}
+
+/* A group's header in the chats: its name folds the group, its + starts
+   a chat in it, both a tap tall; the row keeps its height by giving up
+   the padding the taller controls now fill. */
+:root[data-app="mobile"] .session-group-head {
+  padding-block: 0;
+}
+
+:root[data-app="mobile"] .session-group-toggle {
+  min-height: var(--tap);
+}
+
+:root[data-app="mobile"] .session-group-add {
+  width: var(--tap);
+  height: var(--tap);
+}

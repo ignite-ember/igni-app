@@ -660,3 +660,170 @@ fn a_queue_timeout_and_a_503_that_queued_are_banners_with_retry() {
     board.relay(RelayEvent::DialFailed { error: DialError::Busy { retry_after: Duration::from_secs(20) }, retry_in: Duration::from_secs(20) });
     assert_eq!(board.snapshot().reason.as_deref(), Some("busy"));
 }
+
+// ── The person's spaces ───────────────────────────────────────────
+
+/// `available`, with the person's own VM and these further spaces.
+fn with_spaces(mode: &str, further: &[(&str, &str)]) -> CloudDiscovery {
+    let mut spaces = vec![serde_json::json!({"id": "p1", "name": "My space", "is_default": true, "profile": {"id": "v1", "name": "Standard"}})];
+    spaces.extend(further.iter().map(|(id, name)| serde_json::json!({"id": id, "name": name, "is_default": false, "profile": {"id": "v2", "name": "Build box"}})));
+    CloudDiscovery { spaces: crate::cloud::spaces::Space::list(Some(&serde_json::Value::Array(spaces))), ..available(mode) }
+}
+
+/// On the cloud, connected, with a second space "Release work" (`s2`).
+fn on_cloud_with_two() -> Switchboard {
+    let mut board = on_cloud();
+    assert!(board.discovered(Ok(with_spaces("local_and_cloud", &[("s2", "Release work")])), Instant::now()).is_empty());
+    board
+}
+
+fn moved(space: Option<&str>) -> Vec<Effect> {
+    vec![
+        F::RememberSpace(space.map(str::to_string)),
+        F::CloseUpstreams(1001),
+        F::StopPageOrigins,
+        F::RetryNow,
+        F::PointWindows(WindowTarget::Relay),
+    ]
+}
+
+#[test]
+fn opening_a_space_re_points_every_window_and_going_back_finds_the_first_key() {
+    let mut board = on_cloud_with_two();
+    let own = board.snapshot();
+    assert_eq!((own.space.as_deref(), own.spaces.len()), (Some("p1"), 2));
+    assert_eq!(own.backend_key, on_cloud().backend_key(), "listing spaces moves no key");
+
+    assert_eq!(board.open_space("s2").unwrap(), moved(Some("s2")));
+    let further = board.snapshot();
+    assert_eq!((further.space.as_deref(), further.state), (Some("s2"), "dialing"));
+    assert_ne!(further.backend_key, own.backend_key);
+    assert!(board.dial_gateway().unwrap().connect_url(false).ends_with("&space=s2"));
+
+    board.relay(RelayEvent::Welcome);
+    assert_eq!(board.open_space("p1").unwrap(), moved(None));
+    assert_eq!(board.snapshot().backend_key, own.backend_key);
+    assert!(!board.dial_gateway().unwrap().connect_url(false).contains("space="));
+}
+
+#[test]
+fn opening_the_open_space_or_one_that_is_not_theirs_moves_nothing() {
+    let mut board = on_cloud_with_two();
+    assert_eq!(board.open_space("p1"), Ok(Vec::new()));
+    assert_eq!(board.open_space("s9"), Err("You have no space by that id.".into()));
+    assert_eq!(board.snapshot().space.as_deref(), Some("p1"));
+    assert_eq!(board.state, BackendState::CloudReady { credential_unreachable: false });
+}
+
+#[test]
+fn the_chosen_space_stays_through_this_computer_and_back() {
+    let mut board = on_cloud_with_two();
+    board.open_space("s2").unwrap();
+    board.switch(Side::Local);
+    assert_eq!(board.snapshot().backend_key, "local");
+    board.switch(Side::Cloud);
+    assert!(board.dial_gateway().unwrap().connect_url(false).ends_with("&space=s2"));
+}
+
+#[test]
+fn a_kept_space_opens_at_launch_and_one_that_is_gone_gives_way_to_the_own_vm() {
+    let launch = || {
+        let mut board = Switchboard::launch(GroupMode::LocalAndCloud, Some(account("p1")), Some((Side::Cloud, None)), false, None);
+        board.keep_space(Some("s2".into()));
+        board
+    };
+    let mut kept = launch();
+    kept.discovered(Ok(with_spaces("local_and_cloud", &[("s2", "Release work")])), Instant::now());
+    assert_eq!((kept.side, kept.snapshot().space.as_deref()), (Side::Cloud, Some("s2")));
+
+    let mut gone = launch();
+    let effects = gone.discovered(Ok(with_spaces("local_and_cloud", &[])), Instant::now());
+    assert_eq!(effects[0], F::RememberSpace(None));
+    assert_eq!((gone.side, gone.snapshot().space.as_deref()), (Side::Cloud, Some("p1")));
+
+    // An igni server older than spaces lists none, and its gateway opens none.
+    let mut older = launch();
+    older.discovered(Ok(available("local_and_cloud")), Instant::now());
+    assert_eq!((older.space.clone(), older.snapshot().space), (None, None));
+
+    // Offline: nothing says it is gone.
+    let mut offline = launch();
+    offline.discovered(Err(DiscoveryError::Network("dns".into())), Instant::now());
+    assert_eq!(offline.space.as_deref(), Some("s2"));
+}
+
+#[test]
+fn a_space_deleted_elsewhere_opens_the_own_vm_and_says_so() {
+    let mut board = on_cloud_with_two();
+    board.open_space("s2").unwrap();
+    assert_eq!(board.discovered(Ok(with_spaces("local_and_cloud", &[])), Instant::now()), moved(None));
+    assert_eq!(board.snapshot().notice, Some(Notice::SpaceGone { name: "Release work".into() }));
+    assert_eq!(serde_json::to_value(board.snapshot()).unwrap()["notice"], serde_json::json!({"kind": "space_gone", "name": "Release work"}));
+    board.dismiss();
+    assert_eq!(board.snapshot().notice, None);
+}
+
+#[test]
+fn a_gateway_that_refuses_the_space_opens_the_own_vm_and_not_this_computer() {
+    let refusals = [
+        RelayEvent::DialFailed { error: DialError::Refused("not_your_space".into()), retry_in: Duration::from_secs(1) },
+        RelayEvent::Closed(Upstream::Refused("inactive: removed".into())),
+    ];
+    for refusal in refusals {
+        let mut board = on_cloud_with_two();
+        board.open_space("s2").unwrap();
+        let mut expected = moved(None);
+        expected.push(F::RecheckDiscovery);
+        assert_eq!(board.relay(refusal.clone()), expected, "{refusal:?}");
+        assert_eq!((board.side, board.state.clone()), (Side::Cloud, BackendState::Dialing));
+        // The own VM refused as well: it is the person, as before spaces.
+        board.relay(RelayEvent::Closed(Upstream::Refused("inactive".into())));
+        assert_eq!((board.side, board.snapshot().state), (Side::Local, "refused"));
+    }
+}
+
+#[test]
+fn a_person_whose_cloud_is_gone_goes_to_this_computer_and_keeps_the_space() {
+    let mut board = on_cloud_with_two();
+    board.open_space("s2").unwrap();
+    board.discovered(Ok(unavailable("local_and_cloud", "inactive")), Instant::now());
+    assert_eq!((board.side, board.snapshot().state), (Side::Local, "refused"));
+    assert_eq!(board.space.as_deref(), Some("s2"), "nothing said the space is gone");
+    assert_eq!(board.snapshot().notice, None);
+}
+
+#[test]
+fn deleting_the_open_space_opens_the_own_vm_without_a_notice() {
+    let mut board = on_cloud_with_two();
+    assert!(board.space_deleted("s2").is_empty(), "not the open one");
+    let mut board = on_cloud_with_two();
+    board.open_space("s2").unwrap();
+    assert_eq!(board.space_deleted("s2"), moved(None));
+    let snap = board.snapshot();
+    assert_eq!((snap.notice, snap.spaces.len(), snap.space.as_deref()), (None, 1, Some("p1")));
+}
+
+#[test]
+fn a_socket_closed_by_the_persons_own_delete_is_no_news_to_them() {
+    let mut board = on_cloud_with_two();
+    board.open_space("s2").unwrap();
+    board.relay(RelayEvent::Welcome);
+    board.deleting(Some("s2"));
+    board.relay(RelayEvent::Closed(Upstream::Refused("inactive".into())));
+    assert_eq!((board.snapshot().space.as_deref(), board.snapshot().notice), (Some("p1"), None));
+    assert!(board.space_deleted("s2").is_empty(), "already on the own VM");
+}
+
+#[test]
+fn another_account_starts_with_no_spaces_and_the_own_vm_says_nothing_of_a_further_one() {
+    let mut board = on_cloud_with_two();
+    board.offered(Some(SpaceOffer { max_spaces: 3, profiles: Vec::new() }));
+    board.open_space("s2").unwrap();
+    board.vm_status(Some(VmStatus { state: "running".into(), signed_in: Some(true) }));
+    assert_eq!(board.snapshot().vm, None, "the gateway's /v1/me is the own VM's");
+    board.offered(None);
+    assert!(board.snapshot().space_offer.is_some(), "an unanswered ask keeps what was known");
+    board.credentials(Some(account("p2")), None);
+    let snap = board.snapshot();
+    assert_eq!((snap.spaces.len(), snap.space, snap.space_offer), (0, None, None));
+}

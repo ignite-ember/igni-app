@@ -119,3 +119,20 @@
 .dialog-sub.hitl-edit-refused {
   color: var(--danger, #ef6a5a);
 }
+
+/* Only the person's phone may allow this call (the signing tier): in the
+   approve button's place, a quiet note the same height as the buttons. */
+.hitl-on-your-phone {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 32px;
+  padding: 0 var(--space-6);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  border-radius: 10px;
+  color: var(--fg-muted, #b9b7ae);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}

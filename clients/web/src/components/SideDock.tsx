@@ -11,6 +11,7 @@
 
 import { useRef, useState } from "react";
 
+import { usePhoneLayout, PhoneFiles } from "../mobile";
 import type { IgniClient } from "../protocol/client";
 import { FilesDock } from "./FilesDock";
 import { DOCK_MAX, DOCK_MIN, clampSplit, useFilesPrefs } from "./pages/files/useFilesPrefs";
@@ -32,6 +33,7 @@ export function SideDock({
   terminalOpen,
   onCloseFiles,
   onCloseTerminal,
+  projectDir,
 }: {
   client: IgniClient;
   connected: boolean;
@@ -42,11 +44,16 @@ export function SideDock({
   terminalOpen: boolean;
   onCloseFiles: () => void;
   onCloseTerminal: () => void;
+  /** The project folder, whose name titles Files' root on a phone. */
+  projectDir?: string;
 }) {
   const prefs = useFilesPrefs();
   // Full screen: the dock takes the whole window and the chat (and the
   // sidebar) step aside. A view of the moment, not kept across a close.
   const [maximized, setMaximized] = useState(false);
+  // On a phone the dock is a full-screen sheet (theme.css), so the width
+  // dragged on a desktop does not apply.
+  const phone = usePhoneLayout();
   const dockRef = useRef<HTMLElement>(null);
   const filesRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<HTMLDivElement>(null);
@@ -103,7 +110,7 @@ export function SideDock({
     <aside
       className={`files-dock${maximized ? " files-dock--full" : ""}`}
       ref={dockRef}
-      style={maximized ? undefined : { width: prefs.dockWidth }}
+      style={maximized || phone ? undefined : { width: prefs.dockWidth }}
       aria-label={dockLabel(filesOpen, terminalOpen)}
     >
       {!maximized && (
@@ -121,15 +128,25 @@ export function SideDock({
           ref={filesRef}
           style={{ flexGrow: split ? prefs.dockSplit : 1 }}
         >
-          <FilesDock
-            client={client}
-            connected={connected}
-            session={filesSession}
-            prefs={prefs}
-            maximized={maximized}
-            onToggleMaximize={toggleMaximize}
-            onClose={onCloseFiles}
-          />
+          {phone ? (
+            <PhoneFiles
+              client={client}
+              connected={connected}
+              session={filesSession}
+              prefs={prefs}
+              rootTitle={projectName(projectDir)}
+            />
+          ) : (
+            <FilesDock
+              client={client}
+              connected={connected}
+              session={filesSession}
+              prefs={prefs}
+              maximized={maximized}
+              onToggleMaximize={toggleMaximize}
+              onClose={onCloseFiles}
+            />
+          )}
         </div>
       )}
       {split && (
@@ -157,4 +174,10 @@ export function SideDock({
       )}
     </aside>
   );
+}
+
+/** A project folder's own name: `/Users/dev/acme/payments-api` → `payments-api`. */
+function projectName(dir: string | undefined): string {
+  const trimmed = (dir ?? "").replace(/[\\/]+$/, "");
+  return trimmed.slice(Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\")) + 1) || "Files";
 }

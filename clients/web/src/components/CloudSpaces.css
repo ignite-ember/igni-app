@@ -1,0 +1,152 @@
+/* The person's cloud spaces, under This computer · Cloud in the composer
+   dock's menu: the menu's own rows, on its leading check column. */
+.cloud-spaces {
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  max-width: 100%;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-soft, #3d3d39);
+}
+
+/* In cloud mode there is no switch above it to be told apart from. */
+.cloud-spaces:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.cloud-spaces-title {
+  padding: var(--space-2) 11px;
+  color: var(--fg-faint, #a5a49e);
+  font-size: var(--text-xs);
+}
+
+.cloud-space-row {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+}
+
+.cloud-space-row:hover,
+.cloud-space-row:focus-within {
+  background: var(--bg-raised, #3a3a37);
+}
+
+.dock-menu .popup-item.cloud-space-open {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The row's own background already says which row it is. */
+.dock-menu .popup-item.cloud-space-open:hover {
+  background: transparent;
+}
+
+.cloud-space-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cloud-space-name,
+.cloud-space-profile {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cloud-space-profile {
+  color: var(--fg-muted, #b8b5ad);
+  font-size: var(--text-xs);
+}
+
+/* Shown with the row, but always there for the keyboard and a touch. */
+.cloud-space-tools {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding-right: var(--space-2);
+}
+
+@media (hover: hover) {
+  .cloud-space-row:not(:hover, :focus-within) .cloud-space-tools {
+    opacity: 0;
+  }
+}
+
+.cloud-spaces-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-2) 11px var(--space-3);
+}
+
+.cloud-spaces-text {
+  margin: 0;
+  color: var(--fg, #f0efea);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.cloud-spaces-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--fg-muted, #b8b5ad);
+  font-size: var(--text-xs);
+}
+
+.cloud-spaces-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--space-5);
+  border: 1px solid var(--border, #4a4a45);
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset, #1f1f1d);
+  color: var(--fg, #f0efea);
+  font: inherit;
+  font-size: var(--text-md);
+  outline: none;
+}
+
+.cloud-spaces-input:focus-visible {
+  border-color: var(--igni-orange, #ee6138);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--igni-orange, #ee6138) 25%, transparent);
+}
+
+.cloud-spaces-select {
+  position: relative;
+  display: block;
+}
+
+.cloud-spaces-select select {
+  appearance: none;
+  padding-right: 32px;
+  cursor: pointer;
+}
+
+.cloud-spaces-select::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--fg-muted, #b8b5ad);
+  border-bottom: 1.5px solid var(--fg-muted, #b8b5ad);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+.cloud-spaces-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+
+.cloud-spaces-error {
+  padding: var(--space-2) 11px;
+}

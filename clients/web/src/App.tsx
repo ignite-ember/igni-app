@@ -1,5 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { AttachmentContext } from "./chat/attachmentContext";
+import { WORK_PANELS, workInView } from "./clientState";
 import { SidebarLayout } from "./chat/sidebarLayout";
 import { useChatController } from "./chat/useChatController";
 import { useChatSearch } from "./chat/useChatSearch";
@@ -10,6 +11,7 @@ import { useRunPhase, useSessionActive } from "./chat/useRunPhase";
 import { useSessionBinding } from "./chat/useSessionBinding";
 import { useSessionStates } from "./chat/sessionStates";
 import { useScheduledRunIndex } from "./chat/scheduledRunIndex";
+import { useAskNotices } from "./chat/askNotices";
 import { useRunApprovalNotices } from "./chat/runApprovalNotices";
 import { useBotAvatarLook } from "./chat/botAvatarLook";
 import { useChatPorts, useSessionStartup, useShellHandlers } from "./chat/useShellCollaborators";
@@ -32,6 +34,26 @@ import { useWorkspaceTrust } from "./workspaceTrust/model";
 import { useGroupBranding } from "./lib/useGroupBranding";
 import { useClientTelemetry } from "./telemetry/useClientTelemetry";
 import { useHostBindings } from "./lib/useHostBindings";
+import {
+  isMobileApp,
+  useAskArrivals,
+  usePhoneLayout,
+  useSplitLayout,
+  useSplitPane,
+  useChatsSwipe,
+  useNativeBack,
+  useKeyboardInset,
+  useStaleRunSettles,
+  useKeyboardDismiss,
+  useStatusWidgets,
+  PhoneTabBar,
+  PhoneSettingsSheet,
+  phoneLinkIcon,
+  phoneLinkLabel,
+  useDockedExtension,
+  type PhoneTab,
+  type WorkTab,
+} from "./mobile";
 import { AppComposer } from "./components/AppComposer";
 import { AppHeader } from "./components/AppHeader";
 import { AppOverlays } from "./components/AppOverlays";
@@ -77,6 +99,11 @@ export default function App() {
   // Followed rather than read once, so an extension frame is told when
   // the document's theme changes.
   const frameTheme = useDocumentTheme();
+  const phone = usePhoneLayout();
+  // igni mobile wide (the open Duo, an iPad): the chat beside its work.
+  const split = useSplitLayout();
+  // The chat column, which slides aside to show the chats on a phone.
+  const mainRef = useRef<HTMLElement>(null);
 
   const { openModelMenu, loadCatalog } = commands;
   const { pushRouter, shell } = useChatPorts(services, transcript, shellStatus, openModelMenu);
@@ -112,10 +139,14 @@ export default function App() {
   const sessionStates = useSessionStates(client, connected, sessionId);
   // Stop and Escape follow every run the backend says the chat has going.
   const sessionActive = useSessionActive(run.controls, sessionStates, sessionId);
+  // igni mobile: a run a restarted backend lost stops showing as working.
+  useStaleRunSettles(client, connected, sessionId, run.controls, isMobileApp());
   const avatarLook = useBotAvatarLook(run.runPhase, sessionStates, sessionId);
   // Scheduled runs: how each ended, and a "Needs you" when one pauses.
   const runIndex = useScheduledRunIndex(client, connected, sessions);
   useRunApprovalNotices(notifier, sessions, sessionStates, sessionId);
+  // The phone is told by its pushes, and signs there.
+  useAskNotices(notifier, isMobileApp() ? null : hitl.pending);
 
   const { groupName, groupMark } = useGroupBranding(status?.theme);
   // The organisation's own collector, when its managed settings name one:
@@ -126,7 +157,10 @@ export default function App() {
   // shown chat's workspace, held here, above the dock, so closing it
   // keeps them; each chat has its own.
   const filesSession = useFilesSession(windowModel);
-  const filesOpen = panel?.kind === "files";
+  // A step over the chat can keep the files in view beside it
+  // (`WindowModel.keepWorkBeside`).
+  const work = workInView(panel);
+  const filesOpen = work === "files";
   // The terminal opens beside the files, so it is not a panel. Its
   // shells are each chat's: hiding the dock or showing another chat
   // leaves them running, and the tab shown is the chat's workspace's.
@@ -139,11 +173,17 @@ export default function App() {
   const fileViewer = useMemo(
     () => ({
       open: (path: string) => {
+        // igni mobile on a phone's screen reads it on a page over the
+        // chat (`PhoneArtifact`); split, it opens in the Files pane beside.
+        if (phone && !split) {
+          windowModel.write("preview", { path });
+          return;
+        }
         filesSession.open(path);
         windowModel.write("panel", { kind: "files" });
       },
     }),
-    [windowModel, filesSession.open],
+    [windowModel, filesSession.open, phone, split],
   );
 
   // What a message's attachments need from the window: the project the
@@ -154,6 +194,8 @@ export default function App() {
   // The floor's notifications per extension; the backend pushes
   // ``notifications_changed`` and this only listens.
   const [notificationCounts, setNotificationCounts] = useNotificationCounts(client, connected);
+  // igni mobile reads its asks again as soon as one arrives (SRV-5).
+  useAskArrivals(client, notificationCounts, isMobileApp());
   const { contributions, extensions, setExtensions, extensionNames } = useExtensions(
     client,
     connected,
@@ -166,6 +208,15 @@ export default function App() {
   useStatusPoll(refreshStatus, connected);
 
   const { pages, page } = useVisiblePages(route, contributions.pages);
+  // igni mobile: the open extension's tab beside Chat. Nothing elsewhere.
+  const dock = useDockedExtension({ pages, ownerOf: (kind) => contributions.pages.ownerOf(kind) });
+  // igni mobile: while the chat or another tab shows, the docked
+  // extension's page stays drawn, hidden and out of reach (`parked`), so
+  // its tab goes back to it as it was, at once, rather than loading it
+  // again from nothing. Nothing on the desktop or the web: `dock` is null.
+  const parkedRoute = !page && dock?.docked && !dock.showing ? dock.docked.route : null;
+  const drawnPage = page ?? parkedRoute?.[parkedRoute.length - 1] ?? null;
+  const drawnTrail = page ? pages : (parkedRoute ?? []);
 
   // Where the transcript is scrolled (``ui.scroll``), and finding in it.
   const scroll = useTranscriptScroll(windowModel, items);
@@ -179,6 +230,18 @@ export default function App() {
   };
   const handlers = useShellHandlers(services, view, controller, refreshStatus, pageData);
   const { actions, switcher, pageServices } = handlers;
+  // The iOS app's widgets: what needs the person, what is running and what
+  // is done; a tap on one opens its chat or page. Nothing elsewhere.
+  useStatusWidgets({
+    client,
+    connected,
+    chats: sessions,
+    states: sessionStates,
+    runs: runIndex,
+    openChat: actions.openChat,
+    openPage: navigator.openPage,
+    approvals: { sessionId, pending: hitl.pending, resolve: controller.resolveHitl },
+  });
 
   useHostBindings({
     windowModel,
@@ -189,6 +252,58 @@ export default function App() {
     projectDir,
     org: status?.cloud_org || "",
   });
+
+  // On a phone a page or a new chat picked from the chats closes them, as
+  // a chat picked does; otherwise it would open behind them.
+  const closingChats =
+    <A extends unknown[]>(act: (...args: A) => void) =>
+    (...args: A): void => {
+      act(...args);
+      if (phone) layout.close();
+    };
+  // The phone tab bar's tab: the sheet that is open, else the chat, the
+  // list of chats under it included.
+  const phoneTab: PhoneTab =
+    work === "notifications" ? "inbox" : filesOpen ? "files" : terminalOpen ? "terminal" : "chat";
+  // The tab bar's Files, Terminal and Inbox: each closes the other two.
+  // Split, they switch the right half and leave the chat's list as it is.
+  const openWork = (tab: WorkTab): void => {
+    if (!split) layout.close();
+    // A file read over the chat stays with the chat's tab.
+    windowModel.write("preview", null);
+    if (tab !== "terminal") closeTerminal();
+    if (tab === "files") windowModel.openPanel("files");
+    else if (tab === "inbox") windowModel.openPanel("notifications");
+    else {
+      windowModel.closePanel();
+      if (!terminalOpen) toggleTerminal();
+    }
+  };
+  useSplitPane({
+    split,
+    tab: phoneTab,
+    open: openWork,
+    close: () => {
+      windowModel.closePanel();
+      closeTerminal();
+    },
+    overlay: panel !== null && !WORK_PANELS.has(panel.kind),
+    beside: (on) => windowModel.keepWorkBeside(on),
+  });
+  useChatsSwipe({ enabled: phone, open: sidebar.open, setOpen: layout.setOpen, mainRef });
+  // The keyboard lifts what it would cover in every layout of igni mobile,
+  // the open Duo and iPads included, not only the phone's.
+  useKeyboardInset(isMobileApp());
+  // A tap off the controls or a pull down the chat puts the keyboard away.
+  useKeyboardDismiss(isMobileApp());
+  // Android's back: what is open, topmost first; then out of the app.
+  useNativeBack([
+    { open: dialog !== null, close: () => dialog && windowModel.answerDialog(dialog.id, null) },
+    { open: panel !== null, close: () => windowModel.closePanel() },
+    { open: terminalOpen, close: closeTerminal },
+    { open: sidebar.open && !SidebarLayout.opensAt(window.innerWidth), close: layout.close },
+    { open: page !== null && page !== undefined, close: () => navigator.closePages() },
+  ]);
 
   // ── Render ────────────────────────────────────────────────────────
   if (auth === "signed-out") {
@@ -209,7 +324,7 @@ export default function App() {
     <BackendStateContext.Provider value={backend}>
     <FileViewerContext.Provider value={fileViewer}>
     <AttachmentContext.Provider value={attachmentPlace}>
-    <div className="shell" style={SidebarLayout.styleFor(sidebar)}>
+    <div className={`shell${sidebar.open ? " shell--sidebar-open" : ""}`} style={SidebarLayout.styleFor(sidebar)}>
       {/* Live FPS overlay, hidden by default: Ctrl/Cmd+Alt+Shift+F. */}
       <FPSCounterOverlay />
       <AppSidebar
@@ -223,9 +338,9 @@ export default function App() {
         contributions={contributions}
         notificationCounts={notificationCounts}
         activeKind={page?.kind}
-        onOpenPage={navigator.openPage}
-        onNewChat={actions.newChat}
-        onNewChatInFolder={actions.newChatIn}
+        onOpenPage={closingChats(navigator.openPage)}
+        onNewChat={closingChats(actions.newChat)}
+        onNewChatInFolder={closingChats(actions.newChatIn)}
         onPickSession={actions.pickSession}
         onCompact={actions.compact}
         busy={run.processing}
@@ -238,9 +353,10 @@ export default function App() {
 
       {/* The window's one <main>: without it nothing on the page was in a
           landmark but the sidebar (axe: landmark-one-main, region). R683. */}
-      <main className={`main${page ? " main--paged" : ""}`}>
+      <main ref={mainRef} className={`main${page ? " main--paged" : ""}`}>
         <AppHeader
           conn={conn}
+          avatar={avatarLook}
           groupName={groupName}
           groupMark={groupMark}
           onToggleSidebar={layout.toggle}
@@ -267,7 +383,7 @@ export default function App() {
           onToggleTerminal={toggleTerminal}
           status={status}
           waiting={notificationCounts.unread}
-          notificationsOpen={panel?.kind === "notifications"}
+          notificationsOpen={work === "notifications"}
           onToggleNotifications={() => windowModel.togglePanel("notifications")}
           extensions={extensions}
           notificationCounts={notificationCounts}
@@ -296,10 +412,13 @@ export default function App() {
           onCommand={actions.runCommand}
         />
 
-        {page && (
+        {drawnPage && (
           <AppPages
-            page={page}
-            trail={pages}
+            page={drawnPage}
+            parked={page ? undefined : true}
+            // Under the phone's names (phoneLinkLabel): a route saved as
+            // "Artifacts" before reads as DocChain, as its tile does.
+            trail={drawnTrail.map((p) => ({ ...p, label: phoneLinkLabel(p) }))}
             onCrumb={(index) => navigator.toCrumb(pages, index)}
             onBack={() => navigator.back(pages)}
             registry={contributions.pages}
@@ -353,8 +472,46 @@ export default function App() {
           terminalOpen={terminalOpen}
           onCloseFiles={() => windowModel.closePanel()}
           onCloseTerminal={closeTerminal}
+          projectDir={projectDir}
         />
       )}
+
+      {phone && (
+        <PhoneTabBar
+          active={phoneTab}
+          unread={notificationCounts.unread}
+          split={split}
+          onChat={() => {
+            windowModel.write("preview", null);
+            windowModel.closePanel();
+            closeTerminal();
+            layout.close();
+            // Switching to the chat, not closing the extension: its tab stays.
+            dock?.keep();
+            navigator.closePages();
+          }}
+          extension={
+            dock?.docked && {
+              kind: dock.docked.kind,
+              label: dock.docked.label,
+              icon: phoneLinkIcon({ ...dock.docked, icon: contributions.iconOf(dock.docked.kind) }),
+              active: dock.showing && phoneTab === "chat",
+              onOpen: () => {
+                const docked = dock.docked;
+                windowModel.write("preview", null);
+                windowModel.closePanel();
+                closeTerminal();
+                layout.close();
+                if (docked && !dock.showing) navigator.navigate(docked.route);
+              },
+            }
+          }
+          onFiles={() => openWork("files")}
+          onTerminal={() => openWork("terminal")}
+          onInbox={() => openWork("inbox")}
+        />
+      )}
+      {phone && <PhoneSettingsSheet />}
 
       <AppOverlays
         client={client}

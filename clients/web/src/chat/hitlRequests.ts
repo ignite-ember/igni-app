@@ -46,9 +46,11 @@ export class HitlRequests {
     this.write(withDetails(this.current, update));
   }
 
-  /** Answered elsewhere (another view, or a mode change that released
-   *  it): drop it here. */
+  /** Answered (here, on another view, or by a mode change that released
+   *  it): drop it here. An answer the backend took is no longer one it
+   *  could refuse, so it is not kept to bring back. */
   resolved(requirementId: string): void {
+    if (this.lastAnswer?.requests.some((r) => r.requirement_id === requirementId)) this.lastAnswer = null;
     if (!this.current) return;
     const left = this.current.filter((r) => r.requirement_id !== requirementId);
     this.write(left.length ? left : null);
@@ -60,18 +62,20 @@ export class HitlRequests {
   }
 
   /** The dialog answered: it closes, and what it answered is kept in
-   *  case the backend refuses the arguments the person gave. */
+   *  case the backend refuses it — the arguments the person gave, or a
+   *  yes only their phone may give. */
   answer(decisions: readonly HITLDecision[]): void {
     const edited = new Map(
       decisions.flatMap((d) => (d.edited_args ? [[d.requirement_id, d.edited_args] as const] : [])),
     );
-    this.lastAnswer = this.current && edited.size ? { requests: this.current, edited } : null;
+    this.lastAnswer = this.current ? { requests: this.current, edited } : null;
     this.write(null);
   }
 
-  /** The backend refused the arguments given (``edit_refused``): every
-   *  request of that answer waits again, the edited ones saying why.
-   *  ``false`` when there is no edited answer to bring back. */
+  /** The backend refused the answer (``edit_refused``, or
+   *  ``signature_required``): every request of that answer waits again,
+   *  the edited ones saying why. ``false`` when there is no answer to
+   *  bring back. */
   refused(reason: string): boolean {
     const last = this.lastAnswer;
     if (!last) return false;

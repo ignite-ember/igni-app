@@ -12,6 +12,12 @@ import { ArrayTranscript } from "./transcriptView.test.util";
 
 type Rpc = (method: string, args?: Record<string, unknown>) => Promise<unknown>;
 
+const mobile = vi.hoisted(() => ({ app: false }));
+vi.mock("../mobile", async (actual) => ({
+  ...(await actual<typeof import("../mobile")>()),
+  isMobileApp: () => mobile.app,
+}));
+
 /** A window model over a plain record, recording every write. */
 function fakeWindowModel(initial: Record<string, unknown> = {}) {
   const state: Record<string, unknown> = {
@@ -72,7 +78,10 @@ function setup(
   return { t, client, windowModel, historyLoader, shell, hitl, run, switcher, sessions: () => sessions };
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  mobile.app = false;
+});
 
 const req = (id: string) => ({ requirement_id: id, agent_path: [] }) as never;
 
@@ -401,5 +410,87 @@ describe("SessionSwitcher rotations", () => {
     await s.switcher.followFork("s-fork");
     expect(s.client.sessionId).toBe("s-fork");
     expect(s.t.items).toEqual([cloned, typedMeanwhile]);
+  });
+});
+
+/** A promise and the hand that settles it. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => (resolve = r));
+  return { promise, resolve };
+}
+
+describe("SessionSwitcher overlapping switches", () => {
+  /** Two picks whose histories arrive in the opposite order. */
+  async function racedPicks() {
+    const histories = { a: deferred<HistoryLoad>(), b: deferred<HistoryLoad>() };
+    const s = setup();
+    s.historyLoader.load.mockImplementation(((id: string) => histories[id as "a" | "b"].promise) as never);
+    const first = s.switcher.pick("a");
+    const second = s.switcher.pick("b");
+    // The first pick, overtaken, never asks for its history.
+    await vi.waitFor(() => expect(s.historyLoader.load).toHaveBeenCalledWith("b"));
+    histories.b.resolve({ items: [s.t.chatItems.user("in b")], historyMap: [0] });
+    await second;
+    histories.a.resolve({ items: [s.t.chatItems.user("in a")], historyMap: [0] });
+    await first;
+    return s;
+  }
+
+  it.each([false, true])("shows the chat picked last, though the first pick's history came later (phone app: %s)", async (app) => {
+    mobile.app = app;
+    const s = await racedPicks();
+    expect(s.client.sessionId).toBe("b");
+    expect(s.t.items).toMatchObject([{ kind: "user", text: "in b" }, { kind: "info" }]);
+  });
+
+  it("a /clear rotation that lands after a pick leaves the picked chat bound", async () => {
+    const renewed = deferred<unknown>();
+    const s = setup({ rpc: (method) => (method === "get_session_id" ? renewed.promise : Promise.resolve(undefined)) });
+    s.client.sessionId = "s-old";
+    const rotation = s.switcher.followRenewed();
+    await s.switcher.pick("s-picked");
+    renewed.resolve("s-renewed");
+    await rotation;
+    expect(s.client.sessionId).toBe("s-picked");
+    expect(s.shell.setSessions).not.toHaveBeenCalled();
+  });
+
+  it("an overtaken attach leaves the folder to the switch that overtook it", async () => {
+    const attaches: ReturnType<typeof deferred<unknown>>[] = [];
+    const s = setup({
+      rpc: (method) => {
+        if (method !== "attach_session") return Promise.resolve(undefined);
+        const d = deferred<unknown>();
+        attaches.push(d);
+        return d.promise;
+      },
+    });
+    const first = s.switcher.pick("a");
+    const second = s.switcher.pick("b");
+    await vi.waitFor(() => expect(attaches).toHaveLength(2));
+    attaches[1].resolve({ session_id: "b", project_dir: "/work/b" });
+    await second;
+    attaches[0].resolve({ session_id: "a", project_dir: "/work/a" });
+    await first;
+    expect(s.windowModel.state.project_dir).toBe("/work/b");
+  });
+});
+
+describe("SessionSwitcher on the phone app: rotations", () => {
+  it("a new chat drops the approval asked in the chat it replaces", async () => {
+    mobile.app = true;
+    const s = setup({ rpc: async () => "s-renewed", phase: "awaiting_approval" });
+    s.client.sessionId = "s-old";
+    await s.switcher.followRenewed();
+    expect(s.hitl.clear).toHaveBeenCalled();
+    expect(s.run.setRunPhase).toHaveBeenCalledWith("idle");
+  });
+
+  it("off the phone app a new chat leaves the approval as it was", async () => {
+    const s = setup({ rpc: async () => "s-renewed", phase: "awaiting_approval" });
+    s.client.sessionId = "s-old";
+    await s.switcher.followRenewed();
+    expect(s.hitl.clear).not.toHaveBeenCalled();
   });
 });

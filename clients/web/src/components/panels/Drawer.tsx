@@ -88,6 +88,7 @@ export function Drawer({
         onCrumb={page.onCrumb}
         onBack={page.onBack}
         onClose={page.onClose}
+        parked={page.parked}
       >
         {children}
       </PageShell>

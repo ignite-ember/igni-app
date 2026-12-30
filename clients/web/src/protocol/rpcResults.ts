@@ -136,7 +136,15 @@ export class ListExtensionsResult {
       allow: p.list("allow").filter((a): a is string => typeof a === "string"),
       pages: p.list("pages").filter(WirePayload.isRecord).map((page) => {
         const q = new WirePayload(page);
-        return { ...page, kind: q.string("kind"), label: q.string("label"), sidebar: q.flag("sidebar"), entry: q.string("entry") };
+        return {
+          ...page,
+          kind: q.string("kind"),
+          label: q.string("label"),
+          sidebar: q.flag("sidebar"),
+          entry: q.string("entry"),
+          // The manifest's SVG as a data: URL, or empty (igni-core's page_icons.py).
+          icon: q.string("icon"),
+        };
       }),
       menu: p.list("menu").filter(WirePayload.isRecord).map((entry) => {
         const q = new WirePayload(entry);

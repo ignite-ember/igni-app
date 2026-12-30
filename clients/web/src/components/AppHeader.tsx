@@ -5,10 +5,13 @@ import { MenuIcon as Glyph } from "@ignite-ember/ui-react";
 
 import type { PageRoute } from "../chat/pageStack";
 import type { ExtensionSummary } from "../extensions/ExtensionPage";
+import type { AvatarLook } from "../chat/botAvatarLook";
 import { host } from "../lib/host";
+import { OpeningMark, PhoneCat, usePhoneLayout } from "../mobile";
 import type { NotificationCounts } from "../notifications/model";
 import type { ConnectionState, IgniClient } from "../protocol/client";
 import type { StatusUpdate } from "../protocol/messages";
+import { useCatShown } from "./catSetting";
 import { HeaderStatusChips } from "./HeaderStatusChips";
 import { TopBlur } from "./page/TopBlur";
 import { FolderIcon, PanelLeftIcon, TerminalIcon } from "./Icons";
@@ -24,6 +27,9 @@ export interface AppHeaderProps {
   groupName: string;
   groupMark: string | null;
   onToggleSidebar: () => void;
+  /** The cat showing what igni is doing. On a phone it sits here, beside
+   *  the chats button, rather than at the top of the list of chats. */
+  avatar?: AvatarLook;
   /** Whether the sidebar is open — drives the toggle icon's two states. */
   sidebarOpen: boolean;
   /** Whether there is a conversation to search. */
@@ -72,10 +78,17 @@ export function AppHeader(props: AppHeaderProps) {
   }, []);
   const searchOpen = props.searchOpen && !!props.searchBar;
   const sidebarToggleRef = useRef<HTMLButtonElement>(null);
+  // On a phone the sidebar is the list of chats under the chat.
+  const phone = usePhoneLayout();
+  const sidebarName = phone ? "chats" : "sidebar";
+  const sidebarLabel = `${props.sidebarOpen ? "Hide" : "Show"} ${sidebarName}`;
+  const [catShown] = useCatShown();
   const searchRef = useRef<HTMLDivElement>(null);
   const searchIconRef = useRef<HTMLButtonElement>(null);
   useSearchPillRoom(searchOpen, sidebarToggleRef, searchRef);
-  useFocusBackOnClose(searchOpen, searchRef, searchIconRef);
+  // A keyboard's focus goes back to the icon; a finger's does not, or a
+  // touch screen keeps the ring on a button nobody is using.
+  useFocusBackOnClose(searchOpen, searchRef, phone ? null : searchIconRef);
 
   return (
     <header ref={headerRef} className="app-header" data-tauri-drag-region>
@@ -86,14 +99,26 @@ export function AppHeader(props: AppHeaderProps) {
       </div>
       <button
         ref={sidebarToggleRef}
-        className="icon-btn"
-        title={props.sidebarOpen ? "Hide sidebar" : "Show sidebar"}
-        aria-label={props.sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+        className="icon-btn app-header-chats"
+        title={sidebarLabel}
+        aria-label={sidebarLabel}
         aria-pressed={props.sidebarOpen}
         onClick={props.onToggleSidebar}
       >
         <PanelLeftIcon open={props.sidebarOpen} />
       </button>
+      {phone && catShown && props.avatar && (
+        <span className="app-header-cat">
+          <PhoneCat look={props.avatar} />
+        </span>
+      )}
+      {/* igni mobile with the cat off: igni's mark opens the app in its
+          place, portaled outside the header (src/mobile/OpeningMark). */}
+      {phone && !catShown && <OpeningMark />}
+      {/* igni mobile: an open page's title, portaled in from ``PageShell``,
+          takes the row in place of the chats button and the cat, which
+          stay with the chat (src/mobile/mobile.css). */}
+      {phone && <div className="header-title" id="app-header-title" />}
       {/* The open page's breadcrumb (``Chat / Plugins``) renders here,
           portaled in from ``PageShell`` so the trail sits to the right of
           the sidebar toggle. Empty when no page is open. */}
@@ -110,6 +135,10 @@ export function AppHeader(props: AppHeaderProps) {
       {/* The igni flame, wordmark and version live at the foot of the
           account menu now, not here — the top bar stays clean. */}
       <div className="header-spacer" />
+      {/* igni mobile: the open page's actions (filter, sort, refresh, the
+          gear), portaled in from ``PageHeaderControls``, at the bar's
+          trailing end as iOS puts them; the page's title gets the width. */}
+      {phone && <div className="header-actions" id="app-header-actions" />}
       {/* Find: the icon's own outline grows leftward into the search
           field, over the chips and breadcrumb, and shrinks back on close. */}
       {props.canSearch && (
@@ -247,14 +276,14 @@ function useSearchPillRoom(
 function useFocusBackOnClose(
   open: boolean,
   searchRef: RefObject<HTMLDivElement | null>,
-  iconRef: RefObject<HTMLButtonElement | null>,
+  iconRef: RefObject<HTMLButtonElement | null> | null,
 ) {
   const wasOpen = useRef(open);
   useLayoutEffect(() => {
     if (wasOpen.current && !open) {
       const active = document.activeElement;
       if (!active || active === document.body || searchRef.current?.contains(active)) {
-        iconRef.current?.focus();
+        iconRef?.current?.focus();
       }
     }
     wasOpen.current = open;

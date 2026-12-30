@@ -20,6 +20,7 @@ import { BASE_PAGE_KINDS, keptLocation, type PageRoute } from "../chat/pageStack
 export { LOCATION_LIMITS, keptLocation } from "../chat/pageStack";
 import { PAGE_FOR_ACTION } from "../chat/slashCommandRouter";
 import type { ExtensionSummary } from "./ExtensionPage";
+import { phoneLinkLabel } from "../mobile";
 
 /** The breadcrumb label for a page kind: igni's own name for its pages,
  *  an extension's label for its own, or the kind itself. */
@@ -29,7 +30,8 @@ export function pageLabel(kind: string, extensions: readonly ExtensionSummary[])
   }
   for (const extension of extensions) {
     const page = extension.pages.find((p) => p.kind === kind);
-    if (page) return page.label;
+    // The phone's name for it, as its tile says it (igni mobile only).
+    if (page) return phoneLinkLabel(page);
   }
   return kind;
 }

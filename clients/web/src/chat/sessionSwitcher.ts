@@ -9,6 +9,7 @@
  */
 
 import type { WindowModel } from "../clientState";
+import { isMobileApp } from "../mobile";
 import type { IgniClient } from "../protocol/client";
 import { AttachSessionResult, SessionIdReply } from "../protocol/rpcResults";
 import { Arrivals, type Arrival } from "./arrival";
@@ -41,18 +42,33 @@ export interface WindowOpening {
 }
 
 export class SessionSwitcher {
+  /** The switch that started last. One that a later switch overtook
+   *  while it waited on the backend stops there: its late history would
+   *  otherwise show one chat while this window's requests went to
+   *  another. */
+  private latest = 0;
+
   constructor(private readonly deps: SessionSwitcherDeps) {}
+
+  /** Starts a switch; the answer says whether it is still the latest. */
+  private startSwitch(): () => boolean {
+    const mine = ++this.latest;
+    return () => mine === this.latest;
+  }
 
   /** On every connect: the window's model, then a session for it, then
    *  that session's history. Landing at the latest message is
    *  ``useTranscriptScroll``'s, once the list renders. */
   async bindOnConnect(opening: WindowOpening): Promise<void> {
     const { client, historyLoader, view } = this.deps;
+    const current = this.startSwitch();
     await this.restoreWindow(opening.arrival);
     // An already-bound session wins outright (a reconnect mid-session).
-    if (!client.sessionId) await this.adopt(opening.wantedDir);
+    if (!client.sessionId) await this.adopt(opening.wantedDir, current);
+    if (!current()) return;
     this.bindTo(client.sessionId);
-    view.restore(await historyLoader.load(client.sessionId));
+    const history = await historyLoader.load(client.sessionId);
+    if (current()) view.restore(history);
   }
 
   /** Bind this view to ``id``, no ``switch_session`` RPC: the backend's
@@ -67,6 +83,7 @@ export class SessionSwitcher {
   async pick(id: string): Promise<void> {
     const { client, view, historyLoader, shell, windowModel } = this.deps;
     const leaving = client.sessionId;
+    const current = this.startSwitch();
     try {
       this.bindTo(id);
       const short = id.slice(0, 8);
@@ -76,12 +93,16 @@ export class SessionSwitcher {
       // session. The one asked in the session picked comes back with
       // the attach below.
       if (leaving && leaving !== id) this.leavePause();
-      await this.attachTo(id);
-      view.showHistory(await historyLoader.load(id), [view.chatItems.info(`Resumed session ${short}.`)]);
+      await this.attachTo(id, current);
+      if (!current()) return;
+      const history = await historyLoader.load(id);
+      if (!current()) return;
+      view.showHistory(history, [view.chatItems.info(`Resumed session ${short}.`)]);
       void shell.refreshStatus();
     } catch (e) {
-      view.error(String(e));
+      if (current()) view.error(String(e));
     }
+    if (!current()) return;
     if (!SidebarLayout.opensAt(window.innerWidth)) {
       windowModel.write("sidebar", { ...windowModel.get("sidebar"), open: false });
     }
@@ -92,15 +113,17 @@ export class SessionSwitcher {
    *  welcome page: the composer's folder chip already says where it runs. */
   async attachFolder(dir: string): Promise<void> {
     const { view, shell, windowModel } = this.deps;
+    const current = this.startSwitch();
     windowModel.closePanel();
     try {
-      const res = await this.attach({ project_dir: dir });
+      const res = await this.attach({ project_dir: dir }, current);
+      if (!current()) return;
       this.bindTo(res.sessionId);
       view.reset();
       void shell.refreshSessions();
       void shell.refreshStatus();
     } catch (e) {
-      view.error(String(e));
+      if (current()) view.error(String(e));
     }
   }
 
@@ -108,13 +131,14 @@ export class SessionSwitcher {
    *  gets an optimistic row, since the backend registers a session only
    *  on its first message; ``refreshSessions`` replaces it later. */
   async followRenewed(): Promise<void> {
+    const current = this.startSwitch();
     let renewed = "";
     try {
       renewed = SessionIdReply.parse(await this.deps.client.rpc<unknown>("get_session_id"));
     } catch {
       return;
     }
-    if (!renewed) return;
+    if (!renewed || !current()) return;
     this.rotateTo(renewed);
     this.deps.shell.setSessions((prev) => [
       { session_id: renewed, name: "New chat" },
@@ -126,15 +150,17 @@ export class SessionSwitcher {
    *  history before what the person added while it was in flight. */
   async followFork(newId: string): Promise<void> {
     const { view, historyLoader } = this.deps;
+    const current = this.startSwitch();
     this.rotateTo(newId);
     try {
-      view.prependHistory(await historyLoader.load(newId));
+      const history = await historyLoader.load(newId);
+      if (current()) view.prependHistory(history);
     } catch (e) {
-      view.error(`Loaded fork id but history fetch failed: ${e}`);
+      if (current()) view.error(`Loaded fork id but history fetch failed: ${e}`);
     }
   }
 
-  private async adopt(wantedDir: string): Promise<void> {
+  private async adopt(wantedDir: string, current: () => boolean): Promise<void> {
     const { client, windowModel } = this.deps;
     const plan = planSessionBinding({
       wantedDir,
@@ -142,15 +168,16 @@ export class SessionSwitcher {
       storedDir: windowModel.get("project_dir"),
     });
     const args = SessionSwitcher.attachArgs(plan);
+    let adopted: string;
     try {
-      client.sessionId = args
-        ? (await this.attach(args)).sessionId
-        : await this.defaultSession();
+      adopted = args ? (await this.attach(args, current)).sessionId : await this.defaultSession(current);
     } catch {
       // An unusable binding falls through to the default session rather
       // than leaving the window dead.
-      client.sessionId = await this.defaultSession();
+      adopted = await this.defaultSession(current);
     }
+    // A chat picked meanwhile keeps the window.
+    if (current()) client.sessionId = adopted;
   }
 
   private static attachArgs(plan: SessionBindingPlan): Record<string, string> | null {
@@ -167,11 +194,15 @@ export class SessionSwitcher {
   }
 
   /** Clears the open approvals before the RPC: the backend re-sends
-   *  every pause the attached session waits on, and those merge in. */
-  private async attach(args: Record<string, string>): Promise<AttachSessionResult> {
+   *  every pause the attached session waits on, and those merge in.
+   *  An overtaken switch leaves the folder to the one that overtook it. */
+  private async attach(
+    args: Record<string, string>,
+    current: () => boolean = () => true,
+  ): Promise<AttachSessionResult> {
     this.deps.hitl.clear();
     const res = AttachSessionResult.parse(await this.deps.client.rpc<unknown>("attach_session", args));
-    this.deps.windowModel.write("project_dir", res.projectDir);
+    if (current()) this.deps.windowModel.write("project_dir", res.projectDir);
     return res;
   }
 
@@ -181,9 +212,9 @@ export class SessionSwitcher {
    *  or one that predates the method — still shows the history, and
    *  the approval it is waiting on is asked in the window that has
    *  it. */
-  private async attachTo(id: string): Promise<void> {
+  private async attachTo(id: string, current: () => boolean): Promise<void> {
     try {
-      await this.attach({ session_id: id });
+      await this.attach({ session_id: id }, current);
     } catch {
       // The history is worth showing even when the attach is refused.
     }
@@ -206,9 +237,9 @@ export class SessionSwitcher {
    *  waiting run) merges into them (``HitlRequests.show``), so a reopen
    *  never shows one twice nor drops another run's. A backend that
    *  cannot attach still names its session. */
-  private async defaultSession(): Promise<string> {
+  private async defaultSession(current: () => boolean): Promise<string> {
     try {
-      const attached = (await this.attach({})).sessionId;
+      const attached = (await this.attach({}, current)).sessionId;
       if (attached) return attached;
     } catch {
       // Named below instead.
@@ -248,6 +279,10 @@ export class SessionSwitcher {
     const from = client.sessionId;
     const draft = windowModel.get("composer");
     this.bindTo(to);
+    // On the phone app the approval card takes the composer's place, and
+    // the one showing was asked in the session left: answered in the new
+    // one it is an unknown requirement there.
+    if (isMobileApp() && from && from !== to) this.leavePause();
     // Forced: to this window's eye the draft is already showing.
     if (from && from !== to && draft.text) windowModel.write("composer", draft, { force: true });
   }

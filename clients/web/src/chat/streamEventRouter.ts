@@ -7,6 +7,7 @@
  * stream callbacks that reach it can never see a stale value.
  */
 
+import { PhoneSignature } from "./phoneSignature";
 import type { IgniClient } from "../protocol/client";
 import type {
   CommandResult,
@@ -122,12 +123,13 @@ export class StreamEventRouter {
     if (!hitl.open && run.runPhaseRef.current === "awaiting_approval") run.setRunPhase("streaming");
   }
 
-  /** ``edit_refused``: the backend answered nothing of the dialog's
-   *  answer, so its requests wait again, the edited ones saying why.
-   *  Any other error is the transcript's. */
+  /** ``edit_refused`` or ``signature_required``: the backend answered
+   *  nothing of the dialog's answer, so its requests wait again, the
+   *  edited ones saying why. Any other error is the transcript's. */
   private onError(m: ErrorMessage): void {
     const { hitl, run, view } = this.deps;
-    if (m.code === "edit_refused" && hitl.refused(m.text)) {
+    // A refused answer answered nothing: its approvals wait again.
+    if ((m.code === "edit_refused" || m.code === PhoneSignature.REFUSED) && hitl.refused(m.text)) {
       run.setRunPhase("awaiting_approval");
       return;
     }

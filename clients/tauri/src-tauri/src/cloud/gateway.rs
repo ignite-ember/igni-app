@@ -9,6 +9,12 @@
 //! lab gateway without TLS. That switch never turns certificate checks off:
 //! an `https` gateway is always verified. A managed `fleet.gateway_url`
 //! pins the gateway, and a discovered address that differs is refused.
+//!
+//! A person may keep further spaces beside their own cloud VM, each a
+//! machine of its own. The gateway opens one when `/v1/connect`,
+//! `/v1/sign-in` or `/v1/pages/…` names it (`space=<id>`), and the
+//! person's own VM when they name none. [`GatewayUrl::in_space`] is the
+//! same gateway with the space every one of those then names.
 
 use std::fmt;
 
@@ -45,6 +51,8 @@ pub(crate) struct GatewayUrl {
     port: u16,
     /// Any path prefix the gateway is served under, without a trailing `/`.
     path: String,
+    /// The further space its routes open; `None` for the person's own VM.
+    space: Option<String>,
 }
 
 impl GatewayUrl {
@@ -88,7 +96,23 @@ impl GatewayUrl {
             host,
             port,
             path: url.path().trim_end_matches('/').to_string(),
+            space: None,
         })
+    }
+
+    /// This gateway, opening the person's further space `space`; their own
+    /// VM for `None`.
+    pub fn in_space(&self, space: Option<&str>) -> Self {
+        GatewayUrl { space: space.map(str::to_string), ..self.clone() }
+    }
+
+    /// `space=<id>` after `before` (`?` or `&`), or nothing for the
+    /// person's own VM.
+    fn space_query(&self, before: char) -> String {
+        match &self.space {
+            Some(id) => format!("{before}space={}", crate::backend::percent_encode(id)),
+            None => String::new(),
+        }
     }
 
     /// Refuse a gateway other than the one a managed setting pins. The
@@ -139,15 +163,26 @@ impl GatewayUrl {
         format!("{}{route}", self.base())
     }
 
+    /// An extension page's request target, on the space this gateway opens.
+    pub fn page_target(&self, extension_id: &str, path: &str) -> String {
+        format!("{}{}", self.target(&format!("/v1/pages/{extension_id}{path}")), self.space_query('?'))
+    }
+
+    /// `POST /v1/sign-in`, for the space this gateway opens.
+    pub fn sign_in_url(&self) -> String {
+        format!("{}{}", self.http("/v1/sign-in"), self.space_query('?'))
+    }
+
     /// The WebSocket the relay dials: `wss://…/v1/connect?pages=1`, with
-    /// `&sign_in=1` when the VM is to be signed in on this connection.
+    /// `&sign_in=1` when the VM is to be signed in on this connection and
+    /// `&space=<id>` for a further space.
     /// Every window connection hosts extension pages (§15.2), so `pages=1`
     /// is always asked for.
     pub fn connect_url(&self, sign_in: bool) -> String {
         let base = self.base();
         let ws = if self.tls { base.replacen("https://", "wss://", 1) } else { base.replacen("http://", "ws://", 1) };
         let sign_in = if sign_in { "&sign_in=1" } else { "" };
-        format!("{ws}/v1/connect?pages=1{sign_in}")
+        format!("{ws}/v1/connect?pages=1{sign_in}{}", self.space_query('&'))
     }
 
     /// `host:port`, for the TCP dial and a proxy's CONNECT.
@@ -162,9 +197,12 @@ impl GatewayUrl {
     /// The window storage key for this gateway and account:
     /// `cloud-<first 12 hex of sha256(gateway_url|org|sub)>`. Hashed, so a
     /// second account or gateway never collides and no address is written
-    /// in clear to the webview's storage.
+    /// in clear to the webview's storage. A further space hashes
+    /// `gateway_url|org|sub|space` instead, so its chats and settings stay
+    /// apart; the person's own VM keeps the key it always had.
     pub fn backend_key(&self, org: &str, sub: &str) -> String {
-        let digest = ring::digest::digest(&ring::digest::SHA256, format!("{}|{org}|{sub}", self.base()).as_bytes());
+        let space = self.space.as_ref().map(|id| format!("|{id}")).unwrap_or_default();
+        let digest = ring::digest::digest(&ring::digest::SHA256, format!("{}|{org}|{sub}{space}", self.base()).as_bytes());
         let hex: String = digest.as_ref().iter().take(6).map(|b| format!("{b:02x}")).collect();
         format!("cloud-{hex}")
     }
@@ -246,5 +284,37 @@ mod tests {
         let digest = ring::digest::digest(&ring::digest::SHA256, b"https://fleet.acme.example|o1|p1");
         let expected: String = digest.as_ref()[..6].iter().map(|b| format!("{b:02x}")).collect();
         assert_eq!(key, format!("cloud-{expected}"));
+    }
+
+    #[test]
+    fn the_persons_own_vm_keeps_the_key_it_always_had() {
+        let gw = GatewayUrl::parse("https://fleet.acme.example", false).unwrap();
+        // The value igni 1.0.30 stored chats under; it must never move.
+        assert_eq!(gw.backend_key("o1", "p1"), "cloud-639cd9883eb3");
+        assert_eq!(gw.in_space(None).backend_key("o1", "p1"), "cloud-639cd9883eb3");
+    }
+
+    #[test]
+    fn a_further_space_has_a_key_of_its_own_in_the_same_form() {
+        let gw = GatewayUrl::parse("https://fleet.acme.example", false).unwrap();
+        let (a, b) = (gw.in_space(Some("s1")).backend_key("o1", "p1"), gw.in_space(Some("s2")).backend_key("o1", "p1"));
+        assert_ne!(a, gw.backend_key("o1", "p1"));
+        assert_ne!(a, b);
+        assert_eq!(a, gw.in_space(Some("s1")).backend_key("o1", "p1"));
+        assert!(a.starts_with("cloud-") && a.len() == "cloud-".len() + 12, "windows read only cloud-<12 hex>: {a}");
+    }
+
+    #[test]
+    fn every_route_that_takes_a_space_names_it_and_the_own_vm_names_none() {
+        let gw = GatewayUrl::parse("https://gw.example/fleet", false).unwrap();
+        assert_eq!(gw.page_target("a.b", "/x"), "/fleet/v1/pages/a.b/x");
+        assert_eq!(gw.sign_in_url(), "https://gw.example/fleet/v1/sign-in");
+        let space = gw.in_space(Some("8f48"));
+        assert_eq!(space.connect_url(false), "wss://gw.example/fleet/v1/connect?pages=1&space=8f48");
+        assert_eq!(space.connect_url(true), "wss://gw.example/fleet/v1/connect?pages=1&sign_in=1&space=8f48");
+        assert_eq!(space.page_target("a.b", "/x"), "/fleet/v1/pages/a.b/x?space=8f48");
+        assert_eq!(space.sign_in_url(), "https://gw.example/fleet/v1/sign-in?space=8f48");
+        assert_eq!(space.http("/v1/me"), "https://gw.example/fleet/v1/me", "/v1/me takes no space");
+        assert_eq!(gw.in_space(Some("a&b=c")).connect_url(false), "wss://gw.example/fleet/v1/connect?pages=1&space=a%26b%3Dc");
     }
 }

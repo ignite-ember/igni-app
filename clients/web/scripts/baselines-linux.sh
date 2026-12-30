@@ -4,6 +4,10 @@
 #
 #   ./scripts/baselines-linux.sh            # compare (what CI does)
 #   ./scripts/baselines-linux.sh --update   # regenerate and write them
+#   ./scripts/baselines-linux.sh [--update] desktop|phone   # one set only
+#
+# Two sets: the desktop app's (e2e/app-visual.spec.ts) and igni mobile's
+# (e2e/phone/visual.spec.ts, on the `iphone` and `pixel` projects, APP-8).
 #
 # E5. Playwright names baselines per-platform. The portal learned this
 # the expensive way (E4): darwin-only baselines meant the one platform
@@ -29,15 +33,26 @@
 set -euo pipefail
 
 MODE="compare"
-if [[ "${1:-}" == "--update" ]]; then
-  MODE="update"
-elif [[ -n "${1:-}" ]]; then
-  echo "usage: $(basename "$0") [--update]" >&2
-  exit 2
-fi
+WHICH="all"
+for arg in "$@"; do
+  case "$arg" in
+    --update) MODE="update" ;;
+    desktop | phone | all) WHICH="$arg" ;;
+    *)
+      echo "usage: $(basename "$0") [--update] [desktop|phone|all]" >&2
+      exit 2
+      ;;
+  esac
+done
 
 CLIENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SNAPSHOTS="$CLIENT_DIR/e2e/app-visual.spec.ts-snapshots"
+PHONE_SNAPSHOTS="$CLIENT_DIR/e2e/phone/visual.spec.ts-snapshots"
+case "$WHICH" in
+  desktop) SPECS="e2e/app-visual.spec.ts" ;;
+  phone) SPECS="e2e/phone/visual.spec.ts" ;;
+  all) SPECS="e2e/app-visual.spec.ts e2e/phone/visual.spec.ts" ;;
+esac
 
 # Pinned to the version in the *lockfile*, which is what `npm ci`
 # installs inside the container — not the range in package.json. Those
@@ -49,19 +64,30 @@ SNAPSHOTS="$CLIENT_DIR/e2e/app-visual.spec.ts-snapshots"
 PLAYWRIGHT_VERSION="$(node -p "require('$CLIENT_DIR/package-lock.json').packages['node_modules/@playwright/test'].version")"
 IMAGE="mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble"
 
-mkdir -p "$SNAPSHOTS"
-echo "$MODE, in $IMAGE"
+mkdir -p "$SNAPSHOTS" "$PHONE_SNAPSHOTS"
+echo "$MODE ($WHICH), in $IMAGE"
 
 if [[ "$MODE" == "update" ]]; then
-  INNER='npx playwright test e2e/app-visual.spec.ts --update-snapshots --reporter=line --workers=1
-    cp e2e/app-visual.spec.ts-snapshots/*-linux.png /out/'
-  MOUNT_OUT=(-v "$SNAPSHOTS":/out)
+  # What was written comes out even when a test fails, and the run still
+  # fails after. A set that was not run has nothing to copy.
+  INNER="status=0
+    npx playwright test $SPECS --update-snapshots --reporter=line --workers=1 || status=\$?
+    cp e2e/app-visual.spec.ts-snapshots/*-linux.png /out/ 2>/dev/null || true
+    cp e2e/phone/visual.spec.ts-snapshots/*-linux.png /out-phone/ 2>/dev/null || true
+    exit \$status"
+  MOUNT_OUT=(-v "$SNAPSHOTS":/out -v "$PHONE_SNAPSHOTS":/out-phone)
 else
-  # Read-only: a comparison run must not be able to bless itself.
-  INNER='npx playwright test e2e/app-visual.spec.ts --reporter=line --workers=1'
-  # Left unset rather than empty: macOS ships bash 3.2, where
-  # expanding an empty array under `set -u` is an error.
-  MOUNT_OUT=()
+  # Read-only: a comparison run must not be able to bless itself. What
+  # it found comes out (each failure's expected, actual and diff
+  # pictures) to test-results/linux, and the run still fails after.
+  RESULTS="$CLIENT_DIR/test-results/linux"
+  rm -rf "$RESULTS"
+  mkdir -p "$RESULTS"
+  INNER="status=0
+    npx playwright test $SPECS --reporter=line --workers=1 || status=\$?
+    cp -R test-results/. /results/ 2>/dev/null || true
+    exit \$status"
+  MOUNT_OUT=(-v "$RESULTS":/results)
 fi
 
 # --platform: CI runners are x86_64, and the rendering is not
@@ -117,13 +143,15 @@ docker run --rm --platform linux/amd64 \
       --exclude=.git -cf - . | tar -C /work/igni-sdk -xf -
     cd /work/igni-app/clients/web
     npm ci --no-audit --no-fund > /dev/null
-    # No backend needed: every screen is a ?demo= route driven from
-    # canned events in src/dev/.
+    # No backend needed: the desktop's screens are ?demo= routes driven
+    # from canned events in src/dev/, and the phone's run against the
+    # fixture backend each test starts in-process.
     $INNER
   "
 
 if [[ "$MODE" == "update" ]]; then
   echo
   echo "$(ls -1 "$SNAPSHOTS" | grep -c -- '-linux.png') Linux baseline(s) in $SNAPSHOTS"
+  echo "$(ls -1 "$PHONE_SNAPSHOTS" | grep -c -- '-linux.png') Linux baseline(s) in $PHONE_SNAPSHOTS"
   echo "Review the diff before committing: these are what CI compares against."
 fi

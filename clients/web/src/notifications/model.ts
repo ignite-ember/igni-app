@@ -93,6 +93,17 @@ export function countsFromPush(
 }
 
 /**
+ * Whether a counts push asks a list on screen to be read again: yes,
+ * unless a list read caused it (`cause: "listed"`). The backend reads
+ * igni server on every `notifications_list` and then says the counts
+ * moved; a list that read itself again on that push would never stop.
+ */
+export function rereadsList(message: ServerMessage): boolean {
+  if (!countsFromPush(message) || message.type !== "push_notification") return false;
+  return new WirePayload(message.payload).value("cause") !== "listed";
+}
+
+/**
  * The floor's counts, kept current by the backend's pushes.
  *
  * Asked once whenever `connected` becomes true — the backend answers

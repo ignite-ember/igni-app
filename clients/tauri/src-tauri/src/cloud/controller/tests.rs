@@ -648,3 +648,159 @@ async fn a_refused_sign_in_is_not_tried_again() {
     assert_eq!(gateway.requests().len(), 1);
     assert_eq!(w.shell.last().sign_in_retry, None);
 }
+
+// ── The person's spaces ───────────────────────────────────────────
+
+/// A discovery answer listing the person's own VM and `further`.
+fn body_with_spaces(gateway: &str, further: &str) -> String {
+    let own = r#"{"id":"p1","name":"My space","is_default":true,"profile":{"id":"v1","name":"Standard"}}"#;
+    let body = discovery_body(gateway, "local_and_cloud", "cloud");
+    let head = body.strip_suffix('}').expect("an object");
+    format!(r#"{head},"spaces":[{own}{further}]}}"#)
+}
+
+const RELEASE_WORK: &str = r#",{"id":"s2","name":"Release work","is_default":false,"profile":{"id":"v2","name":"Build box"}}"#;
+const OFFER: &str = r#"{"max_spaces":3,"spaces":2,"profiles":[{"id":"v2","name":"Build box","memory_mib":8192,"vcpus":4,"docker":true}]}"#;
+
+/// A gateway keeping each upgrade's request target.
+async fn gateway_seeing_targets(seen: Arc<StdMutex<Vec<String>>>) -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+    tokio::spawn(async move {
+        while let Ok((stream, _)) = listener.accept().await {
+            let seen = Arc::clone(&seen);
+            tokio::spawn(async move {
+                let cb = |req: &Request, mut res: Response| -> Result<Response, ErrorResponse> {
+                    seen.lock().unwrap().push(req.uri().to_string());
+                    res.headers_mut().insert("sec-websocket-protocol", HeaderValue::from_static("igni.v1"));
+                    Ok(res)
+                };
+                let Ok(mut ws) = tokio_tungstenite::accept_hdr_async(stream, cb).await else { return };
+                let _ = ws.send(Message::text(r#"{"type":"welcome","client_id":"vm-1"}"#)).await;
+                while let Some(Ok(_)) = ws.next().await {}
+            });
+        }
+    });
+    url
+}
+
+/// A controller launched on the cloud, whose igni server answers `routes`
+/// after the discovery ones.
+async fn space_world(name: &str, gw: &str, routes: Vec<(&'static str, u16, String)>) -> World {
+    let mut all = routes;
+    all.extend([
+        ("GET /v1/me/cloud ", 200, body_with_spaces(gw, RELEASE_WORK)),
+        ("PUT /v1/me/cloud/events-owner ", 200, body_with_spaces(gw, RELEASE_WORK)),
+        ("GET /v1/me/vm-profiles ", 200, OFFER.to_string()),
+    ]);
+    let server = FakeHttp::routes(all);
+    let mut w = world_at(name, GroupMode::LocalAndCloud, Some(Side::Cloud), gw.to_string()).await;
+    let settings = CloudSettings { api_url: Some(server.url()), pack_mode: GroupMode::LocalAndCloud, gateway_pin: None, pack_id: None };
+    w.shell = Arc::new(FakeShell::default());
+    w.controller = CloudController::new(w.state_dir.parent().unwrap().to_path_buf(), w.state_dir.clone(), settings, w.shell.clone(), true);
+    w.controller.start_with(CloudHttp::direct()).await.unwrap();
+    w.server = server;
+    let c = w.controller.clone();
+    blocking(move || c.launch()).await;
+    w
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_window_goes_to_the_space_picked_and_back_with_its_own_key() {
+    let targets: Arc<StdMutex<Vec<String>>> = Arc::default();
+    let gw = gateway_seeing_targets(Arc::clone(&targets)).await;
+    let w = space_world("spaces", &gw, vec![]).await;
+    until("the offer came", || w.shell.last().space_offer.is_some()).await;
+    assert_eq!(w.shell.last().space_offer.unwrap().max_spaces, 3);
+    let own_url = w.controller.window_url(None).unwrap();
+    let mut window = connect_window(&own_url).await;
+    window.next().await.unwrap().unwrap();
+
+    let c = w.controller.clone();
+    blocking(move || c.open_space("s2")).await.unwrap();
+    until("the windows were pointed", || w.shell.pointed.lock().unwrap().len() == 1).await;
+    let space_url = w.shell.pointed.lock().unwrap()[0].1.clone();
+    assert_ne!(space_url, own_url, "another key, so the window loads again on its own chats");
+    until("it is remembered", || ChoiceStore::in_dir(&w.state_dir).get("https://igni.example|o1|p1").unwrap().space.as_deref() == Some("s2")).await;
+    let mut window = connect_window(&space_url).await;
+    window.next().await.unwrap().unwrap();
+
+    let c = w.controller.clone();
+    blocking(move || c.open_space("p1")).await.unwrap();
+    until("the windows went back", || w.shell.pointed.lock().unwrap().len() == 2).await;
+    assert_eq!(w.shell.pointed.lock().unwrap()[1].1, own_url);
+    let mut window = connect_window(&own_url).await;
+    window.next().await.unwrap().unwrap();
+    assert_eq!(targets.lock().unwrap().clone(), vec!["/v1/connect?pages=1", "/v1/connect?pages=1&space=s2", "/v1/connect?pages=1"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_remembered_space_opens_at_launch() {
+    let w = world("space-kept", GroupMode::LocalAndCloud, Some(Side::Cloud)).await;
+    ChoiceStore::in_dir(&w.state_dir).set_space("https://igni.example|o1|p1", Some("s2".into())).unwrap();
+    let settings = CloudSettings { api_url: None, pack_mode: GroupMode::LocalAndCloud, gateway_pin: None, pack_id: None };
+    let again = CloudController::new(w.state_dir.parent().unwrap().to_path_buf(), w.state_dir.clone(), settings, w.shell.clone(), true);
+    assert_eq!(lock(&again.inner.board).space.as_deref(), Some("s2"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_remembered_space_that_is_gone_is_forgotten_at_launch() {
+    let gw = gateway().await;
+    let server = FakeHttp::routes(vec![("GET /v1/me/cloud ", 200, body_with_spaces(&gw, ""))]);
+    let w = world_at("space-gone", GroupMode::LocalAndCloud, Some(Side::Cloud), gw).await;
+    let choices = ChoiceStore::in_dir(&w.state_dir);
+    choices.set_space("https://igni.example|o1|p1", Some("s2".into())).unwrap();
+    let settings = CloudSettings { api_url: Some(server.url()), pack_mode: GroupMode::LocalAndCloud, gateway_pin: None, pack_id: None };
+    let c = CloudController::new(w.state_dir.parent().unwrap().to_path_buf(), w.state_dir.clone(), settings, w.shell.clone(), true);
+    let launching = c.clone();
+    blocking(move || launching.launch()).await;
+    assert_eq!(c.snapshot().space.as_deref(), Some("p1"));
+    assert_eq!(c.target(), WindowTarget::Relay);
+    let kept = choices.get("https://igni.example|o1|p1").unwrap();
+    assert_eq!((kept.side, kept.space), (Side::Cloud, None));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn changes_go_to_igni_server_and_a_refusal_comes_back_in_its_words() {
+    let gw = gateway().await;
+    let limit = "Your group lets each person keep 2 spaces, your default one included, and you have that many. Delete one to make another.";
+    let w = space_world(
+        "space-changes",
+        &gw,
+        vec![
+            ("POST /v1/me/spaces ", 409, serde_json::json!({"error": "space_limit", "detail": limit}).to_string()),
+            ("PATCH /v1/me/spaces/s2 ", 200, r#"{"id":"s2","name":"Ship it"}"#.into()),
+            ("DELETE /v1/me/spaces/s2 ", 204, String::new()),
+        ],
+    )
+    .await;
+    let c = w.controller.clone();
+    assert_eq!(blocking(move || c.make_space("Third", "v2")).await, Err(limit.to_string()));
+    let asked = |w: &World| w.server.requests().iter().filter(|r| r.starts_with("GET /v1/me/cloud ")).count();
+    assert_eq!(asked(&w), 2, "the list is read again after a refusal too");
+    let c = w.controller.clone();
+    blocking(move || c.rename_space("s2", "Ship it")).await.unwrap();
+    assert_eq!(asked(&w), 3);
+
+    let c = w.controller.clone();
+    blocking(move || c.open_space("s2")).await.unwrap();
+    let c = w.controller.clone();
+    blocking(move || c.delete_space("s2")).await.unwrap();
+    until("the windows went to the own VM", || w.shell.pointed.lock().unwrap().len() == 2).await;
+    let last = w.shell.last();
+    assert_eq!((last.space.as_deref(), last.notice), (Some("p1"), None));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sign_in_from_the_banner_is_the_open_spaces() {
+    let gateway = FakeHttp::routes(vec![("POST /v1/sign-in", 200, r#"{"credential":{"state":"ready"}}"#.into())]);
+    let w = space_world("space-sign-in", &gateway.url(), vec![]).await;
+    let c = w.controller.clone();
+    blocking(move || {
+        c.open_space("s2").unwrap();
+        c.cloud_sign_in_with(|_| {})
+    })
+    .await
+    .unwrap();
+    assert!(gateway.requests().iter().any(|r| r.starts_with("POST /v1/sign-in?space=s2 ")));
+}

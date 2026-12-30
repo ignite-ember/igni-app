@@ -123,6 +123,21 @@ export interface HITLRequest extends BaseMessage {
   /** The person may change the call's arguments before allowing it
    *  (an agent's own paused call); absent from an older backend. */
   editable?: boolean;
+  /** How much the call matters, 1 to 3, from the organisation's group
+   *  pack; fixed when the request is raised. Absent from an older backend. */
+  tier?: number;
+  /** From which tier the group pack wants a decision signed on the
+   *  person's phone; null or absent when no tier needs one. From there
+   *  up the backend refuses a window's ``confirm`` (``signature_required``)
+   *  and only the phone can allow the call ({@link PhoneSignature}). */
+  signed_from_tier?: number | null;
+  /** New for every request (16 random bytes, base64url); the same one is
+   *  in the ask's DocChain document, so the phone finds the ask to sign
+   *  by it (``mobile/approvals.ts``). Empty or absent from an older backend. */
+  nonce?: string;
+  /** The exact call this request approves (hex SHA-256 of its canonical
+   *  JSON), as in the ask's DocChain document. */
+  action_digest?: string;
   /** Client-side, never on the wire: why the backend refused the
    *  arguments the person last gave this request (``edit_refused``). */
   edit_refused?: string;

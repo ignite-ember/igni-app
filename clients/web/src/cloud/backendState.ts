@@ -31,7 +31,7 @@ export type BackendStateName = (typeof BACKEND_STATES)[number];
 
 export type GroupMode = "local" | "cloud" | "local_and_cloud";
 
-export type NoticeKind = "moving_to_cloud" | "moved_to_cloud" | "moved_to_local";
+export type NoticeKind = "moving_to_cloud" | "moved_to_cloud" | "moved_to_local" | "space_gone";
 
 export interface BackendNotice {
   kind: NoticeKind;
@@ -41,6 +41,8 @@ export interface BackendNotice {
   afterWait: boolean;
   /** Approvals on this computer the move left behind. */
   approvalsDropped: number;
+  /** The space that is no longer theirs (space_gone); "" when not known. */
+  spaceName?: string;
 }
 
 /** The shell trying a sign-in again: the try about to be made, of how many. */
@@ -62,6 +64,34 @@ export interface QueueState {
   position: number | null;
   /** The gateway's estimate in seconds; null without enough history. */
   etaS: number | null;
+}
+
+/** One of the person's cloud machines, with chats of its own. */
+export interface CloudSpace {
+  id: string;
+  name: string;
+  /** The machine they always have: never deleted. */
+  isDefault: boolean;
+  /** The profile it runs on, by name; "" when igni server named none. */
+  profile: string;
+  /** Why it runs on another profile than the one picked; "" when it does not. */
+  profileNote: string;
+}
+
+/** A profile a new space may run on. */
+export interface SpaceProfile {
+  id: string;
+  name: string;
+  memoryMib: number;
+  vcpus: number;
+  docker: boolean;
+}
+
+/** What igni server offers for a new space. */
+export interface SpaceOffer {
+  /** How many the person may keep, the default one included. */
+  maxSpaces: number;
+  profiles: SpaceProfile[];
 }
 
 export interface LocalActivity {
@@ -99,6 +129,13 @@ export class BackendSnapshot {
     readonly signInWaiting: boolean = false,
     /** Set while `waking` in the gateway's line; an older shell sends none. */
     readonly queue: QueueState | null = null,
+    /** The person's cloud machines, the default first; an igni server or a
+     *  shell older than spaces sends none. */
+    readonly spaces: CloudSpace[] = [],
+    /** The id of the one the cloud side opens; "" with none listed. */
+    readonly space: string = "",
+    /** `null` until igni server says. */
+    readonly spaceOffer: SpaceOffer | null = null,
   ) {}
 
   static parse(raw: unknown): BackendSnapshot | null {
@@ -127,7 +164,48 @@ export class BackendSnapshot {
       BackendSnapshot.signInRetryFrom(p.plainObject("sign_in_retry")),
       p.flag("sign_in_waiting"),
       BackendSnapshot.queueFrom(p.plainObject("queue")),
+      BackendSnapshot.spacesFrom(p.value("spaces")),
+      p.string("space"),
+      BackendSnapshot.offerFrom(p.plainObject("space_offer")),
     );
+  }
+
+  private static spacesFrom(raw: unknown): CloudSpace[] {
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(WirePayload.isRecord).flatMap((entry) => {
+      const p = new WirePayload(entry);
+      const space: CloudSpace = {
+        id: p.string("id"),
+        name: p.string("name"),
+        isDefault: p.flag("is_default"),
+        profile: p.string("profile"),
+        profileNote: p.string("profile_note"),
+      };
+      return space.id && space.name ? [space] : [];
+    });
+  }
+
+  private static offerFrom(raw: Record<string, unknown> | undefined): SpaceOffer | null {
+    if (!raw) return null;
+    const p = new WirePayload(raw);
+    const profiles = p.value("profiles");
+    return {
+      maxSpaces: p.optionalNumber("max_spaces") ?? 0,
+      profiles: (Array.isArray(profiles) ? profiles.filter(WirePayload.isRecord) : []).flatMap((entry) => {
+        const profile = new WirePayload(entry);
+        const id = profile.string("id");
+        if (!id) return [];
+        return [
+          {
+            id,
+            name: profile.string("name") || id,
+            memoryMib: profile.optionalNumber("memory_mib") ?? 0,
+            vcpus: profile.optionalNumber("vcpus") ?? 0,
+            docker: profile.flag("docker"),
+          },
+        ];
+      }),
+    };
   }
 
   private static queueFrom(raw: Record<string, unknown> | undefined): QueueState | null {
@@ -154,19 +232,39 @@ export class BackendSnapshot {
   }
 
   private static noticeFrom(p: WirePayload): BackendNotice | null {
-    const kind = p.oneOf<NoticeKind | "">("kind", ["moving_to_cloud", "moved_to_cloud", "moved_to_local", ""], "");
+    const kind = p.oneOf<NoticeKind | "">("kind", ["moving_to_cloud", "moved_to_cloud", "moved_to_local", "space_gone", ""], "");
     if (!kind) return null;
     return {
       kind,
       approvals: p.optionalNumber("approvals") ?? 0,
       afterWait: p.flag("after_wait"),
       approvalsDropped: p.optionalNumber("approvals_dropped") ?? 0,
+      ...(kind === "space_gone" ? { spaceName: p.string("name") } : {}),
     };
   }
 
   /** Whether the chat shows the waking overlay's states. */
   get connecting(): boolean {
     return this.state === "dialing" || this.state === "waking";
+  }
+
+  /** The further space that is open; `null` on the default one, or with
+   *  this computer open. */
+  get furtherSpace(): CloudSpace | null {
+    if (this.side !== "cloud") return null;
+    return this.spaces.find((s) => s.id === this.space && !s.isDefault) ?? null;
+  }
+
+  /** Whether igni server lets the person make one more space. */
+  get canMakeSpace(): boolean {
+    const offer = this.spaceOffer;
+    return offer !== null && offer.profiles.length > 0 && this.spaces.length > 0 && this.spaces.length < offer.maxSpaces;
+  }
+
+  /** Whether there is a space to pick or to make: under Cloud, and for
+   *  nobody whose one machine is all they may keep. */
+  get spacesVisible(): boolean {
+    return this.side === "cloud" && (this.spaces.length > 1 || this.canMakeSpace);
   }
 }
 

@@ -1,6 +1,7 @@
 /**
  * A scheduled run that pauses on an approval asks the person: a "Needs
- * you" toast whose button opens the run's chat at its approval.
+ * you" toast whose button opens the run's chat at its approval, or, while
+ * igni is not in front, an OS notification ({@link AskNotices.inFront}).
  *
  * Raised once each time a run starts waiting, and not for the chat on
  * screen, whose approval is already in front of the person. The toast's
@@ -12,6 +13,7 @@ import { useEffect, useRef } from "react";
 
 import type { SessionEntry } from "../components/Sidebar";
 import type { Notifier, ToastInput } from "../notifications/notifier";
+import { AskNotices } from "./askNotices";
 import type { SessionStates } from "./sessionStates";
 
 export class RunApprovalNotices {
@@ -45,9 +47,10 @@ export class RunApprovalNotices {
   }
 }
 
-/** Raises a "Needs you" toast for each scheduled run that pauses. */
+/** Raises a "Needs you" toast for each scheduled run that pauses, or an
+ *  OS notification while igni is not in front. */
 export function useRunApprovalNotices(
-  notifier: Pick<Notifier, "toast">,
+  notifier: Pick<Notifier, "toast" | "notify">,
   sessions: readonly SessionEntry[],
   states: Pick<SessionStates, "of">,
   currentId: string,
@@ -56,6 +59,11 @@ export function useRunApprovalNotices(
   useEffect(() => {
     const next = RunApprovalNotices.step(told.current, RunApprovalNotices.waiting(sessions, states), currentId);
     told.current = next.told;
-    for (const run of next.raise) notifier.toast(RunApprovalNotices.toast(run));
+    const inFront = AskNotices.inFront();
+    for (const run of next.raise) {
+      const toast = RunApprovalNotices.toast(run);
+      if (inFront) notifier.toast(toast);
+      else void notifier.notify({ ...toast, data: { session_id: run.session_id } });
+    }
   }, [notifier, sessions, states, currentId]);
 }

@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  igni mobile's managed app configuration for iOS and iPadOS, schema v1, as
+  an AppConfig Community specfile (https://www.appconfig.org/ios.html).
+  Consoles that read specfiles (Workspace ONE, Ivanti, Jamf's AppConfig
+  Generator) draw a form from it. Every key the MDM sends is locked in the
+  app, so leave a field empty unless your organization sets it. Checkboxes
+  are always sent; their defaults here are the app's own.
+  The keys are described in docs/mobile/MANAGED_CONFIGURATION.md.
+-->
+<managedAppConfiguration>
+  <version>1</version>
+  <bundleId>sh.igni.mobile</bundleId>
+  <dict>
+    <string keyName="oidcIssuer">
+      <constraint nullable="true" pattern="https://.+"/>
+    </string>
+    <string keyName="gatewayUrl">
+      <constraint nullable="true" pattern="https://.+"/>
+    </string>
+    <boolean keyName="allowUserGatewayChange">
+      <defaultValue>
+        <value>true</value>
+      </defaultValue>
+      <constraint nullable="true"/>
+    </boolean>
+    <string keyName="tenantId">
+      <constraint nullable="true"/>
+    </string>
+    <string keyName="oidcClientId">
+      <constraint nullable="true"/>
+    </string>
+    <string keyName="pushMode">
+      <defaultValue>
+        <value>relay</value>
+      </defaultValue>
+      <constraint nullable="true">
+        <values>
+          <value>relay</value>
+          <value>none</value>
+        </values>
+      </constraint>
+    </string>
+    <boolean keyName="allowNotificationApprovals">
+      <defaultValue>
+        <value>false</value>
+      </defaultValue>
+      <constraint nullable="true"/>
+    </boolean>
+    <boolean keyName="requireBiometrics">
+      <defaultValue>
+        <value>true</value>
+      </defaultValue>
+      <constraint nullable="true"/>
+    </boolean>
+    <boolean keyName="blockScreenshots">
+      <defaultValue>
+        <value>false</value>
+      </defaultValue>
+      <constraint nullable="true"/>
+    </boolean>
+    <boolean keyName="allowCopyOut">
+      <defaultValue>
+        <value>true</value>
+      </defaultValue>
+      <constraint nullable="true"/>
+    </boolean>
+    <integer keyName="offlineCacheMB">
+      <constraint nullable="true" min="0"/>
+    </integer>
+    <string keyName="clientIdentity">
+      <defaultValue>
+        <value>none</value>
+      </defaultValue>
+      <constraint nullable="true">
+        <values>
+          <value>none</value>
+          <value>managed</value>
+        </values>
+      </constraint>
+    </string>
+    <string keyName="supportUrl">
+      <constraint nullable="true"/>
+    </string>
+    <integer keyName="configVersion">
+      <defaultValue>
+        <value>1</value>
+      </defaultValue>
+      <constraint nullable="true" min="1"/>
+    </integer>
+  </dict>
+  <presentation defaultLocale="en-US">
+    <fieldGroup>
+      <name>
+        <language value="en-US">Connection</language>
+      </name>
+      <field keyName="oidcIssuer" type="input">
+        <label>
+          <language value="en-US">igni server</language>
+        </label>
+        <description>
+          <language value="en-US">Your igni server's https address. Set, people sign in there without typing it, and can't change it.</language>
+        </description>
+      </field>
+      <field keyName="gatewayUrl" type="input">
+        <label>
+          <language value="en-US">Gateway URL</language>
+        </label>
+        <description>
+          <language value="en-US">Your Fleet gateway's https address, where it isn't the one igni server names at sign-in. Set, it can't be changed on the phone.</language>
+        </description>
+      </field>
+      <field keyName="allowUserGatewayChange" type="checkbox">
+        <label>
+          <language value="en-US">Allow another gateway</language>
+        </label>
+        <description>
+          <language value="en-US">Whether people may point the app at another gateway. Always off while Gateway URL is set.</language>
+        </description>
+      </field>
+      <field keyName="tenantId" type="input">
+        <label>
+          <language value="en-US">Tenant</language>
+        </label>
+        <description>
+          <language value="en-US">Not used yet: igni server picks the tenant at sign-in.</language>
+        </description>
+      </field>
+      <field keyName="oidcClientId" type="input">
+        <label>
+          <language value="en-US">Sign-in client ID</language>
+        </label>
+        <description>
+          <language value="en-US">Not used yet: igni server names its own client.</language>
+        </description>
+      </field>
+    </fieldGroup>
+    <fieldGroup>
+      <name>
+        <language value="en-US">Approvals and notifications</language>
+      </name>
+      <field keyName="pushMode" type="select">
+        <label>
+          <language value="en-US">Notifications</language>
+        </label>
+        <description>
+          <language value="en-US">Relay sends a notification for each ask through igni's push relay. None, for air-gapped tenants: the app checks for asks only while it is open.</language>
+        </description>
+        <options>
+          <option value="relay" selected="true">
+            <language value="en-US">Relay</language>
+          </option>
+          <option value="none">
+            <language value="en-US">None</language>
+          </option>
+        </options>
+      </field>
+      <field keyName="allowNotificationApprovals" type="checkbox">
+        <label>
+          <language value="en-US">Approve from notifications</language>
+        </label>
+        <description>
+          <language value="en-US">Adds Allow once and Reject to an ask's notification, on an unlocked phone. Allow works for tier 1 asks only.</language>
+        </description>
+      </field>
+      <field keyName="requireBiometrics" type="checkbox">
+        <label>
+          <language value="en-US">Require the app lock</language>
+        </label>
+        <description>
+          <language value="en-US">Keeps igni's lock on, so people can't turn it off: igni opens after Face ID, Touch ID or the passcode.</language>
+        </description>
+      </field>
+    </fieldGroup>
+    <fieldGroup>
+      <name>
+        <language value="en-US">Data protection</language>
+      </name>
+      <field keyName="blockScreenshots" type="checkbox">
+        <label>
+          <language value="en-US">Hide from screenshots</language>
+        </label>
+        <description>
+          <language value="en-US">Covers igni in the app switcher and in screen recordings.</language>
+        </description>
+      </field>
+      <field keyName="allowCopyOut" type="checkbox">
+        <label>
+          <language value="en-US">Allow copying out</language>
+        </label>
+        <description>
+          <language value="en-US">Allows copying text out of the app.</language>
+        </description>
+      </field>
+      <field keyName="offlineCacheMB" type="input">
+        <label>
+          <language value="en-US">Offline cache (MB)</language>
+        </label>
+        <description>
+          <language value="en-US">Not used yet: the cap on the encrypted read cache; 0 turns it off.</language>
+        </description>
+      </field>
+      <field keyName="clientIdentity" type="select">
+        <label>
+          <language value="en-US">Client certificate</language>
+        </label>
+        <description>
+          <language value="en-US">Not used yet: Managed would present an MDM-provisioned client certificate for mTLS.</language>
+        </description>
+        <options>
+          <option value="none" selected="true">
+            <language value="en-US">None</language>
+          </option>
+          <option value="managed">
+            <language value="en-US">Managed</language>
+          </option>
+        </options>
+      </field>
+    </fieldGroup>
+    <fieldGroup>
+      <name>
+        <language value="en-US">Support</language>
+      </name>
+      <field keyName="supportUrl" type="input">
+        <label>
+          <language value="en-US">Support URL</language>
+        </label>
+        <description>
+          <language value="en-US">A web or mailto address, shown in the app's Server settings.</language>
+        </description>
+      </field>
+      <field keyName="configVersion" type="input">
+        <label>
+          <language value="en-US">Configuration version</language>
+        </label>
+        <description>
+          <language value="en-US">The schema version: 1.</language>
+        </description>
+      </field>
+    </fieldGroup>
+  </presentation>
+</managedAppConfiguration>

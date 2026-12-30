@@ -21,6 +21,7 @@ import { PluginsCatalogDemo } from "./dev/PluginsCatalogDemo";
 import { VisualizerStreamDemo } from "./dev/VisualizerStreamDemo";
 import { WorkflowDemo } from "./dev/WorkflowDemo";
 import { host } from "./lib/host";
+import { bootMobile, SignInGate } from "./mobile";
 import "./theme.css";
 import "./workflow.css";
 
@@ -29,6 +30,10 @@ import "./workflow.css";
 // this itself from its INIT_SCRIPT — running twice is harmless,
 // the values agree — and a plain browser tab gets ``web``.
 document.documentElement.dataset.host = host.kind;
+// igni mobile (src/mobile): marks the document and adds the phone's
+// stylesheet, in the mobile build alone; the desktop and web builds have
+// an empty stand-in here (src/mobile/build.ts).
+bootMobile();
 
 // Demo URLs:
 //   ?demo=team           — the team-progress card the chat draws
@@ -107,7 +112,13 @@ function pickRoot() {
   if (demo === "schedule") return <ScheduleDemo />;
   if (demo === "gallery") return <ComponentGallery />;
   if (demo === "agents") return <AgentsDemo />;
-  return <App />;
+  // igni mobile asks for sign-in before the app, and its connection,
+  // start (src/mobile/PhoneSignIn.tsx); elsewhere the gate is the app.
+  return (
+    <SignInGate>
+      <App />
+    </SignInGate>
+  );
 }
 
 createRoot(document.getElementById("root")!).render(

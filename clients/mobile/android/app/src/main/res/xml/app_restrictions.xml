@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  igni mobile's managed configuration, schema v1, as an MDM's console lists
+  it (src/mobile/managedConfig.ts reads it). A default here is only the
+  console's: the app sees just the keys the MDM sets.
+-->
+<restrictions xmlns:android="http://schemas.android.com/apk/res/android">
+    <restriction android:key="gatewayUrl" android:restrictionType="string"
+        android:title="@string/managed_gateway_url" android:description="@string/managed_gateway_url_about" />
+    <restriction android:key="tenantId" android:restrictionType="string"
+        android:title="@string/managed_tenant_id" android:description="@string/managed_tenant_id_about" />
+    <restriction android:key="oidcIssuer" android:restrictionType="string"
+        android:title="@string/managed_oidc_issuer" android:description="@string/managed_oidc_issuer_about" />
+    <restriction android:key="oidcClientId" android:restrictionType="string"
+        android:title="@string/managed_oidc_client_id" android:description="@string/managed_oidc_client_id_about" />
+    <restriction android:key="allowUserGatewayChange" android:restrictionType="bool" android:defaultValue="true"
+        android:title="@string/managed_allow_gateway_change" android:description="@string/managed_allow_gateway_change_about" />
+    <restriction android:key="pushMode" android:restrictionType="choice" android:defaultValue="relay"
+        android:entries="@array/managed_push_mode_names" android:entryValues="@array/managed_push_mode_values"
+        android:title="@string/managed_push_mode" android:description="@string/managed_push_mode_about" />
+    <restriction android:key="allowNotificationApprovals" android:restrictionType="bool" android:defaultValue="false"
+        android:title="@string/managed_notification_approvals" android:description="@string/managed_notification_approvals_about" />
+    <restriction android:key="requireBiometrics" android:restrictionType="bool" android:defaultValue="true"
+        android:title="@string/managed_biometrics" android:description="@string/managed_biometrics_about" />
+    <restriction android:key="blockScreenshots" android:restrictionType="bool" android:defaultValue="false"
+        android:title="@string/managed_block_screenshots" android:description="@string/managed_block_screenshots_about" />
+    <restriction android:key="allowCopyOut" android:restrictionType="bool" android:defaultValue="true"
+        android:title="@string/managed_copy_out" android:description="@string/managed_copy_out_about" />
+    <restriction android:key="offlineCacheMB" android:restrictionType="integer" android:defaultValue="100"
+        android:title="@string/managed_offline_cache" android:description="@string/managed_offline_cache_about" />
+    <restriction android:key="clientIdentity" android:restrictionType="choice" android:defaultValue="none"
+        android:entries="@array/managed_client_identity_names" android:entryValues="@array/managed_client_identity_values"
+        android:title="@string/managed_client_identity" android:description="@string/managed_client_identity_about" />
+    <restriction android:key="supportUrl" android:restrictionType="string"
+        android:title="@string/managed_support_url" android:description="@string/managed_support_url_about" />
+    <restriction android:key="configVersion" android:restrictionType="integer" android:defaultValue="1"
+        android:title="@string/managed_config_version" android:description="@string/managed_config_version_about" />
+</restrictions>

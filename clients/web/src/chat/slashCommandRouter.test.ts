@@ -1,8 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CommandAction, ServerMessage } from "../protocol/messages";
 import { IssuedCommand, PAGE_FOR_ACTION, SlashCommandRouter } from "./slashCommandRouter";
 import { ArrayTranscript } from "./transcriptView.test.util";
+
+const mobile = vi.hoisted(() => ({ app: false }));
+vi.mock("../mobile", async (actual) => ({
+  ...(await actual<typeof import("../mobile")>()),
+  isMobileApp: () => mobile.app,
+}));
 
 function result(action: CommandAction, content = "", display_content = ""): ServerMessage {
   return { type: "command_result", kind: "markdown", action, content, display_content } as ServerMessage;
@@ -11,7 +17,7 @@ function result(action: CommandAction, content = "", display_content = ""): Serv
 function setup(answer: ServerMessage) {
   const t = new ArrayTranscript();
   const deps = {
-    client: { handleCommand: vi.fn(async () => answer) },
+    client: { sessionId: "s1", handleCommand: vi.fn(async () => answer) },
     view: t.view,
     run: { bumpViewGen: vi.fn() },
     streamer: { send: vi.fn(async () => {}), sendLoopIteration: vi.fn(async () => {}) },
@@ -143,5 +149,43 @@ describe("SlashCommandRouter", () => {
     s.deps.client.handleCommand.mockRejectedValueOnce(new Error("down"));
     await s.router.run("/x", false);
     expect(s.t.items.at(-1)).toMatchObject({ kind: "error" });
+  });
+});
+
+describe("SlashCommandRouter, a chat picked or renamed meanwhile", () => {
+  afterEach(() => {
+    mobile.app = false;
+  });
+
+  /** ``/clear`` whose answer arrives after the person picked ``s2``. */
+  async function clearAnsweredAfterAPick() {
+    const s = setup(result("clear"));
+    s.deps.client.handleCommand.mockImplementationOnce(async () => {
+      s.deps.client.sessionId = "s2";
+      return result("clear");
+    });
+    s.t.view.append(s.t.chatItems.info("the chat picked"));
+    await s.router.run("/clear", false);
+    return s;
+  }
+
+  it.each([false, true])("a /clear answered after another chat was picked leaves that chat alone (phone app: %s)", async (app) => {
+    mobile.app = app;
+    const s = await clearAnsweredAfterAPick();
+    expect(s.deps.sessions.followRenewed).not.toHaveBeenCalled();
+    expect(s.t.items).toMatchObject([{ kind: "info", text: "the chat picked" }]);
+  });
+
+  it("a /clear answered in the chat it was issued in still follows", async () => {
+    const s = setup(result("clear"));
+    await s.router.run("/clear", false);
+    expect(s.deps.sessions.followRenewed).toHaveBeenCalled();
+  });
+
+  it.each([false, true])("/rename brings the list of chats up to date (phone app: %s)", async (app) => {
+    mobile.app = app;
+    const s = setup({ type: "command_result", kind: "info", action: "", content: "Session renamed to: Plan" } as never);
+    await s.router.run("/rename Plan");
+    expect(s.deps.shell.refreshSessions).toHaveBeenCalled();
   });
 });

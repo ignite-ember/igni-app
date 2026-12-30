@@ -1,5 +1,5 @@
 import type { PageRoute } from "../chat/pageStack";
-import { useWindowField, type WindowModel } from "../clientState";
+import { useWindowField, workInView, type WindowModel } from "../clientState";
 import type { Contributions } from "../extensions/contributions";
 import type { ExtensionSummary } from "../extensions/ExtensionPage";
 import type { ChatState } from "../chat/sessionStates";
@@ -11,6 +11,7 @@ import { host } from "../lib/host";
 import type { IgniClient } from "../protocol/client";
 import { UpdateInfo } from "../update/updateInfo";
 import { TRUST_DIALOG_KIND, isTrustStatus } from "../workspaceTrust/model";
+import { PhoneArtifact, usePhoneLayout } from "../mobile";
 import { FilePreview } from "./FilePreview";
 import { HostDialog } from "./HostDialog";
 import { LoginDialog } from "./LoginDialog";
@@ -70,9 +71,15 @@ export function AppOverlays({
   onLoginFailed: (detail: string) => void;
 }) {
   const preview = useWindowField(windowModel, "preview");
+  const phone = usePhoneLayout();
   const toasts = useWindowField(windowModel, "toasts");
   const dialog = useWindowField(windowModel, "dialog");
-  const panel = useWindowField(windowModel, "panel")?.kind;
+  const open = useWindowField(windowModel, "panel");
+  const panel = open?.kind;
+  // The inbox stays in view beside a step over the chat when the window
+  // keeps its work beside the chat (`WindowModel.keepWorkBeside`); only
+  // the panel on top closes from here.
+  const inbox = workInView(open) === "notifications";
   const updateInfo = dialog ? UpdateInfo.fromDialogSpec(dialog.spec) : null;
   const retry = useRetryStatus();
   const extensionName = (id: string) => extensions.find((e) => e.id === id)?.name;
@@ -100,9 +107,17 @@ export function AppOverlays({
 
   return (
     <>
-      {preview && (
-        <FilePreview client={client} path={preview.path} onClose={() => windowModel.write("preview", null)} />
-      )}
+      {preview &&
+        (phone ? (
+          <PhoneArtifact
+            client={client}
+            path={preview.path}
+            onOpenFile={(path) => windowModel.write("preview", { path })}
+            onClose={() => windowModel.write("preview", null)}
+          />
+        ) : (
+          <FilePreview client={client} path={preview.path} onClose={() => windowModel.write("preview", null)} />
+        ))}
       <Toasts
         items={toasts}
         onDismiss={(id) => notifier.dismiss(id)}
@@ -139,7 +154,7 @@ export function AppOverlays({
           onCancel={() => windowModel.closePanel()}
         />
       )}
-      {panel === "notifications" && (
+      {inbox && (
         <NotificationsPanel
           client={client}
           sourceName={(source) => extensionName(source) ?? source}
@@ -148,7 +163,9 @@ export function AppOverlays({
           // says so may land after the panel read the new counts — so
           // it reports what it read too.
           onCountsChanged={onCountsChanged}
-          onClose={() => windowModel.closePanel()}
+          onClose={() => {
+            if (panel === "notifications") windowModel.closePanel();
+          }}
         />
       )}
       {panel === "login" && (

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ignite-ember.sh/schema/cloud-discovery-1.json",
   "title": "igni cloud discovery",
-  "description": "igni server's GET /v1/me/cloud: whether a person has a cloud igni they may use from the desktop, the gateway's address, their group's mode and who pulls their service events. The design is igni-core's docs/design/local-cloud-switch.md §2.1 and §7. This file is the single source: igni-server's OpenAPI model, igni-client's discover() and the desktop shell are each tested against it. The document validates the 200 body; $defs also hold the PUT /v1/me/cloud/events-owner body and the refusals. Only a person's session token is answered: an app, space or VM token gets 403, no token or a refused one 401. The 200 answer carries Cache-Control: private, max-age=60 and an ETag, and a matching If-None-Match gets 304 with no body. Additive only: a client ignores fields it does not know, reads an unknown `cloud` as `unavailable`, an unknown `mode` as `local` and an unknown `events_owner` as `local`, and shows an unknown `reason` as plain \"unavailable\".",
+  "description": "igni server's GET /v1/me/cloud: whether a person has a cloud igni they may use from the desktop, the gateway's address, their group's mode, who pulls their service events, and the spaces they keep. The design is igni-core's docs/design/local-cloud-switch.md §2.1 and §7. This file is the single source: igni-server's OpenAPI model, igni-client's discover() and the desktop shell are each tested against it. The document validates the 200 body; $defs also hold the PUT /v1/me/cloud/events-owner body and the refusals. Only a person's session token is answered: an app, space or VM token gets 403, no token or a refused one 401. The 200 answer carries Cache-Control: private, max-age=60 and an ETag, and a matching If-None-Match gets 304 with no body. Additive only: a client ignores fields it does not know, reads an unknown `cloud` as `unavailable`, an unknown `mode` as `local` and an unknown `events_owner` as `local`, and shows an unknown `reason` as plain \"unavailable\".",
   "$ref": "#/$defs/CloudDiscovery",
   "$defs": {
     "CloudDiscovery": {
@@ -31,6 +31,12 @@
           "type": "string",
           "description": "The gateway's producer id for this person (`person:<id>`), for logs and support.",
           "pattern": "^person:.+$"
+        },
+        "spaces": {
+          "description": "The person's spaces, each a cloud machine of its own: their default one first, which `producer` names and the fields above describe, then the further ones. An igni server older than spaces leaves the field out, and a client then knows the default one alone. A client connects to a further one by naming it to the gateway, `space=<id>` on /v1/connect, and to the default one without.",
+          "type": "array",
+          "prefixItems": [{"$ref": "#/$defs/DefaultSpace"}],
+          "items": {"$ref": "#/$defs/FurtherSpace"}
         }
       },
       "allOf": [
@@ -120,6 +126,37 @@
           "events_owner": "cloud",
           "group": {"id": "7f3e9a52-4c1d-4b8e-9f2a-0d6c3b1e5a77", "name": "Engineering"},
           "producer": "person:2b9c41d0-8e7f-4a3b-b5c6-1d2e3f4a5b6c"
+        },
+        {
+          "cloud": "available",
+          "reason": null,
+          "gateway_url": "https://fleet.acme.example",
+          "mode": "local_and_cloud",
+          "events_owner": "local",
+          "group": {"id": "7f3e9a52-4c1d-4b8e-9f2a-0d6c3b1e5a77", "name": "Engineering"},
+          "producer": "person:2b9c41d0-8e7f-4a3b-b5c6-1d2e3f4a5b6c",
+          "spaces": [
+            {
+              "id": "c1f6a0de-3b52-4a7e-9d08-5e4f3a2b1c0d",
+              "name": "Default",
+              "is_default": true,
+              "producer": "person:2b9c41d0-8e7f-4a3b-b5c6-1d2e3f4a5b6c",
+              "profile": {"id": "9d2e7b14-6a3f-4c58-8b01-7f6e5d4c3b2a", "name": "Standard"},
+              "profile_note": null,
+              "created_at": "2026-11-02T09:15:00Z",
+              "last_used_at": "2026-12-01T08:00:00Z"
+            },
+            {
+              "id": "e47b2c90-1f8d-4e63-a5b7-0c9d8e7f6a5b",
+              "name": "Release work",
+              "is_default": false,
+              "producer": "space:e47b2c90-1f8d-4e63-a5b7-0c9d8e7f6a5b",
+              "profile": {"id": "9d2e7b14-6a3f-4c58-8b01-7f6e5d4c3b2a", "name": "Standard"},
+              "profile_note": "Build box is no longer offered to your group, so this space runs on Standard from its next start.",
+              "created_at": "2026-11-20T14:30:00Z",
+              "last_used_at": null
+            }
+          ]
         }
       ]
     },
@@ -143,6 +180,49 @@
       "enum": ["local", "cloud"]
     },
     "Group": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": true,
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "name": {"type": "string"}
+      }
+    },
+    "Space": {
+      "description": "One of a person's spaces: a cloud machine of their own.",
+      "type": "object",
+      "required": ["id", "name", "is_default", "producer", "profile", "profile_note", "created_at", "last_used_at"],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "description": "The space's id, as the gateway's `space` takes it.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.@+=-]{1,200}$"
+        },
+        "name": {"type": "string"},
+        "is_default": {"description": "The VM the person always had, on their group's own profile.", "type": "boolean"},
+        "producer": {"description": "The gateway's producer id for this space's VM.", "type": "string"},
+        "profile": {"$ref": "#/$defs/SpaceProfile"},
+        "profile_note": {
+          "description": "Why it runs on another profile than the one picked for it, in a sentence to show; null when it runs on that one.",
+          "type": ["string", "null"]
+        },
+        "created_at": {"type": "string", "format": "date-time"},
+        "last_used_at": {"type": ["string", "null"], "format": "date-time"}
+      }
+    },
+    "DefaultSpace": {
+      "description": "The person's default space: `person:<id>`, always there and always listed first.",
+      "$ref": "#/$defs/Space",
+      "properties": {"is_default": {"const": true}, "producer": {"pattern": "^person:.+$"}}
+    },
+    "FurtherSpace": {
+      "description": "A space the person made: a producer of its own, `space:<its id>`.",
+      "$ref": "#/$defs/Space",
+      "properties": {"is_default": {"const": false}, "producer": {"pattern": "^space:.+$"}}
+    },
+    "SpaceProfile": {
+      "description": "The VM profile a space runs on, for display.",
       "type": "object",
       "required": ["id", "name"],
       "additionalProperties": true,

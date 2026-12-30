@@ -15,6 +15,7 @@ import type { ScheduledRunIndex } from "../chat/scheduledRunIndex";
 import type { AvatarLook } from "../chat/botAvatarLook";
 import { BotAvatar } from "./BotAvatar";
 import { useCatShown } from "./catSetting";
+import { NewChatIcon, PhoneSectionLinks, PhoneSpaces, phoneLinkIcon, phoneLinkLabel, usePhoneLayout } from "../mobile";
 
 export interface SessionEntry {
   session_id: string;
@@ -46,6 +47,8 @@ export interface SessionEntry {
 export interface SidebarLink {
   kind: string;
   label: string;
+  /** An extension page's picture; igni mobile's tiles draw it. */
+  icon?: string;
 }
 
 /** A folder's chats, in the order the backend listed them (newest
@@ -169,6 +172,8 @@ export function Sidebar({
     status ? JSON.stringify([status.cloud_connected, status.cloud_org, status.theme ?? null]) : "",
   );
   const [catShown] = useCatShown();
+  // igni mobile on a phone: New chat and the links within thumb reach.
+  const phone = usePhoneLayout();
   // Which folder groups are collapsed (by folder key).
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const toggleGroup = (folder: string) =>
@@ -241,8 +246,9 @@ export function Sidebar({
 
   return (
     <>
-      {open && window.innerWidth <= 700 && (
+      {open && (phone || window.innerWidth <= 700) && (
         <div
+          className="sidebar-backdrop"
           style={{ position: "fixed", inset: 0, zIndex: 55, background: "rgba(0,0,0,0.35)" }}
           onClick={onClose}
         />
@@ -263,12 +269,14 @@ export function Sidebar({
               account menu at the foot. On macOS this row is also the
               title bar (traffic-light gutter + drag region); the button
               is excluded from the drag region so it stays clickable. */}
-          <div className="sidebar-head">
-            {avatar && catShown && <BotAvatar look={avatar} />}
-            <button type="button" className="sidebar-new-chat" onClick={onNewChat}>
-              + New chat
-            </button>
-          </div>
+          {!phone && (
+            <div className="sidebar-head">
+              {avatar && catShown && <BotAvatar look={avatar} />}
+              <button type="button" className="sidebar-new-chat" onClick={onNewChat}>
+                + New chat
+              </button>
+            </div>
+          )}
         </div>
         {/* Scroll-position overlay — same reason as the conversation:
             native scrollbar is hidden so the cluster blur doesn't
@@ -289,7 +297,7 @@ export function Sidebar({
               the head of one surface — destinations, then the chats
               under them — and pinning the label while the links
               scrolled past it would have read as two separate things. */}
-          {links.length > 0 && (
+          {!phone && links.length > 0 && (
             <nav className="sidebar-links" aria-label="Sections">
               {links.map((link) => (
                 <button
@@ -316,6 +324,9 @@ export function Sidebar({
               ))}
             </nav>
           )}
+          {/* igni mobile: the person's spaces, above the open one's chats
+              (src/mobile/PhoneSpaces.tsx). */}
+          {phone && <PhoneSpaces />}
           <div className="session-groups" ref={sessionsRef}>
             {sessions.length === 0 && (
               <>
@@ -429,6 +440,21 @@ export function Sidebar({
             })}
           </div>
         </div>
+        {/* On a phone the section links are pinned at the foot, above the
+            account, so the chats come first and the links stay in reach
+            however far the chats are scrolled (src/mobile/sidebarLinks.tsx). */}
+        {phone && (
+          <PhoneSectionLinks
+            links={links.map((link) => ({
+              kind: link.kind,
+              label: phoneLinkLabel(link),
+              icon: phoneLinkIcon(link) || linkIcon(link.kind),
+              unread: badges[link.kind] || undefined,
+              active: activeLink === link.kind,
+            }))}
+            onLink={onLink}
+          />
+        )}
         {sessionMenu && onCompact && (
           <SessionMenu
             x={sessionMenu.x}
@@ -452,6 +478,19 @@ export function Sidebar({
             onLogIn={onLogIn}
             onLogOut={onLogOut}
           />
+          {/* On a phone New chat sits here, at the foot, within thumb
+              reach (the cat is in the chat's header). */}
+          {phone && (
+            <button
+              type="button"
+              className="icon-btn sidebar-foot-new-chat"
+              onClick={onNewChat}
+              aria-label="New chat"
+              title="New chat"
+            >
+              <NewChatIcon size={22} />
+            </button>
+          )}
         </div>
       </nav>
     </>

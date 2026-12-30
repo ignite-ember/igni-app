@@ -33,6 +33,9 @@ shell. Both speak igni-core's FE↔BE protocol over a loopback WebSocket.
 - **tauri/** — the Tauri v2 desktop app: installs and supervises the backend,
   opens the UI, relays the cloud connection, updates itself. See
   [tauri/README.md](tauri/README.md).
+- **mobile/** — igni mobile: the same web UI in a Capacitor shell for iOS and
+  Android. Below 600 px the web UI lays itself out for a phone. See
+  [mobile/README.md](mobile/README.md).
 
 The VS Code and JetBrains plugins that used to live here were dropped
 (D19); they are in the git history.
@@ -41,6 +44,8 @@ On Cloud, the shell runs only an account-only backend on this computer
 (`--account-only`, for the sign-in and the group's policy) and relays the
 window to igni in the cloud workspace; files, terminals and settings then come
 from the workspace.
+A person may keep several cloud spaces, each a machine with chats of its own;
+the composer dock's menu picks, makes, renames and deletes them under Cloud.
 
 The release notes in [`docs/releases/`](../docs/releases/) say what each
 version changed. The verification log that used to be kept in

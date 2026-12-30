@@ -19,6 +19,10 @@ pub(crate) struct Remembered {
     pub side: Side,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gateway_url: Option<String>,
+    /// The further space last opened; `None` for the person's own VM. Not
+    /// a secret: an id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub space: Option<String>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -52,15 +56,31 @@ impl ChoiceStore {
     }
 
     /// Remember `side` for `account`; a `gateway_url` of `None` keeps the
-    /// one already remembered.
+    /// one already remembered. The space stays the one last opened.
     pub fn set(&self, account: &str, side: Side, gateway_url: Option<String>) -> std::io::Result<()> {
         let mut file = self.read();
-        let kept = file.accounts.get(account).and_then(|r| r.gateway_url.clone());
-        file.accounts.insert(account.to_string(), Remembered { side, gateway_url: gateway_url.or(kept) });
+        let kept = file.accounts.remove(account);
+        let (kept_gateway, space) = kept.map(|r| (r.gateway_url, r.space)).unwrap_or_default();
+        file.accounts.insert(account.to_string(), Remembered { side, gateway_url: gateway_url.or(kept_gateway), space });
+        self.write(&file)
+    }
+
+    /// Remember which space `account` opens on the cloud; `None` for its
+    /// own VM. An account that never chose a side stays on this computer.
+    pub fn set_space(&self, account: &str, space: Option<String>) -> std::io::Result<()> {
+        let mut file = self.read();
+        file.accounts
+            .entry(account.to_string())
+            .or_insert(Remembered { side: Side::Local, gateway_url: None, space: None })
+            .space = space;
+        self.write(&file)
+    }
+
+    fn write(&self, file: &ChoiceFile) -> std::io::Result<()> {
         if let Some(dir) = self.path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        let text = serde_json::to_string_pretty(&file).map_err(std::io::Error::other)?;
+        let text = serde_json::to_string_pretty(file).map_err(std::io::Error::other)?;
         // Written beside, then renamed, so a crash never leaves half a file.
         let partial = self.path.with_extension("json.partial");
         std::fs::write(&partial, text)?;
@@ -84,11 +104,36 @@ mod tests {
         assert_eq!(store.get("i|o|a"), None);
         store.set("i|o|a", Side::Cloud, Some("https://fleet.example".into())).unwrap();
         store.set("i|o|b", Side::Local, None).unwrap();
-        assert_eq!(store.get("i|o|a"), Some(Remembered { side: Side::Cloud, gateway_url: Some("https://fleet.example".into()) }));
-        assert_eq!(store.get("i|o|b"), Some(Remembered { side: Side::Local, gateway_url: None }));
+        assert_eq!(store.get("i|o|a"), Some(Remembered { side: Side::Cloud, gateway_url: Some("https://fleet.example".into()), space: None }));
+        assert_eq!(store.get("i|o|b"), Some(Remembered { side: Side::Local, gateway_url: None, space: None }));
         // Flipping back keeps the gateway it knew.
         store.set("i|o|a", Side::Local, None).unwrap();
         assert_eq!(store.get("i|o|a").unwrap().gateway_url.as_deref(), Some("https://fleet.example"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_space_is_kept_through_a_flip_and_forgotten_for_the_own_vm() {
+        let (store, dir) = store("space");
+        store.set("i|o|a", Side::Cloud, Some("https://fleet.example".into())).unwrap();
+        store.set_space("i|o|a", Some("s2".into())).unwrap();
+        store.set("i|o|a", Side::Local, None).unwrap();
+        store.set("i|o|a", Side::Cloud, None).unwrap();
+        let kept = store.get("i|o|a").unwrap();
+        assert_eq!((kept.side, kept.gateway_url.as_deref(), kept.space.as_deref()), (Side::Cloud, Some("https://fleet.example"), Some("s2")));
+        store.set_space("i|o|a", None).unwrap();
+        assert_eq!(store.get("i|o|a").unwrap().space, None);
+        store.set_space("i|o|b", Some("s9".into())).unwrap();
+        assert_eq!(store.get("i|o|b").unwrap().side, Side::Local);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_file_from_before_spaces_opens_the_own_vm() {
+        let (store, dir) = store("older");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(ChoiceStore::FILE), r#"{"accounts":{"x":{"side":"cloud"}}}"#).unwrap();
+        assert_eq!(store.get("x"), Some(Remembered { side: Side::Cloud, gateway_url: None, space: None }));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

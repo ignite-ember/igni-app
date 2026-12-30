@@ -57,6 +57,7 @@ import {
   storageKeyFor,
   references,
   useWindowField,
+  workInView,
   type WindowChange,
 } from "./clientState";
 import type { IgniClient } from "./protocol/client";
@@ -424,6 +425,64 @@ describe("WindowModel — the panel over the chat", () => {
       { kind: "search" },
       null,
     ]);
+  });
+
+  it("keeps the work beside a step over the chat while the window shows its work so", async () => {
+    const backend = new FakeBackend();
+    const model = new WindowModel(backend.client(), "w-1");
+    await model.hydrate();
+    model.keepWorkBeside(true);
+    model.openPanel("files");
+    model.openPanel("dir-picker");
+    expect(model.get("panel")).toEqual({ kind: "dir-picker", params: { beside: "files" } });
+    // A step over a step keeps what the first kept.
+    model.openPanel("search");
+    expect(model.get("panel")).toEqual({ kind: "search", params: { beside: "files" } });
+    // Closing it gives the files back.
+    model.closePanel();
+    expect(model.get("panel")).toEqual({ kind: "files" });
+    // The inbox the same way; another work panel replaces it outright.
+    model.openPanel("notifications");
+    model.openPanel("login");
+    expect(model.get("panel")).toEqual({ kind: "login", params: { beside: "notifications" } });
+    model.openPanel("files");
+    expect(model.get("panel")).toEqual({ kind: "files" });
+    // With nothing beside, a step opens and closes as it always did.
+    model.closePanel();
+    model.openPanel("dir-picker");
+    expect(model.get("panel")).toEqual({ kind: "dir-picker" });
+    model.closePanel();
+    expect(model.get("panel")).toBeNull();
+  });
+
+  it("replaces the work, as before, when the window shows it over the chat", async () => {
+    const backend = new FakeBackend();
+    const model = new WindowModel(backend.client(), "w-1");
+    await model.hydrate();
+    model.openPanel("files");
+    model.openPanel("dir-picker");
+    expect(model.get("panel")).toEqual({ kind: "dir-picker" });
+    // Folding back to one screen with a step open: closing it shows the
+    // chat it was opened from, not the files it kept.
+    model.keepWorkBeside(true);
+    model.openPanel("files");
+    model.openPanel("dir-picker");
+    model.keepWorkBeside(false);
+    model.closePanel();
+    expect(model.get("panel")).toBeNull();
+  });
+});
+
+describe("workInView", () => {
+  it("names the work panel open or kept beside the one open", () => {
+    expect(workInView(null)).toBeNull();
+    expect(workInView({ kind: "files" })).toBe("files");
+    expect(workInView({ kind: "notifications" })).toBe("notifications");
+    expect(workInView({ kind: "dir-picker" })).toBeNull();
+    expect(workInView({ kind: "search", params: { beside: "notifications" } })).toBe("notifications");
+    // Only work counts as work.
+    expect(workInView({ kind: "search", params: { beside: "login" } })).toBeNull();
+    expect(workInView({ kind: "search", params: { beside: 3 } })).toBeNull();
   });
 });
 

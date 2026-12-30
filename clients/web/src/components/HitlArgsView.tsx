@@ -13,11 +13,11 @@ import "./HitlArgsView.css";
  */
 
 /** The keys a call may name its working directory by. */
-const CWD_KEYS = /^(cwd|working_?dir(ectory)?)$/i;
+export const CWD_KEYS = /^(cwd|working_?dir(ectory)?)$/i;
 
 /** The folder the call would run in: the one the call names, else the
  *  one the session is locked to. */
-function cwdOf(
+export function cwdOf(
   args: Record<string, unknown> | undefined,
   fallback?: string,
 ): string | undefined {

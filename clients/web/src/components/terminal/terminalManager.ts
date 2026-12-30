@@ -18,6 +18,7 @@ import { Terminal } from "@xterm/xterm";
 
 import type { TerminalOpened } from "../../protocol/backendCallResults";
 import type { ServerMessage } from "../../protocol/messages";
+import { isMobileApp } from "../../mobile";
 import { TerminalSession, type TerminalCalls, type TerminalPhase } from "./terminalSession";
 import { parseTerminalEvent } from "./terminalWire";
 import { readXtermLook } from "./xtermTheme";
@@ -276,7 +277,9 @@ export class TerminalManager {
       this.sendSize(tab);
       tab.term.refresh(0, tab.term.rows - 1);
     }
-    tab.term.focus();
+    // In igni mobile the keyboard comes up when the person taps the
+    // terminal, not as soon as it opens.
+    if (!isMobileApp()) tab.term.focus();
   }
 
   /** Refit the shown tab to its host; tell igni the size when it changed. */

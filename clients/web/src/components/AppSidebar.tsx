@@ -10,6 +10,7 @@ import type { NotificationCounts } from "../notifications/model";
 import type { IgniClient } from "../protocol/client";
 import type { StatusUpdate } from "../protocol/messages";
 import { Sidebar, type SessionEntry } from "./Sidebar";
+import { phoneLinkLabel } from "../mobile";
 
 export interface AppSidebarProps {
   /** ``ui.sidebar``. */
@@ -71,7 +72,10 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const openLink = (kind: string) => {
     const link = contributions.sidebar().find((l) => l.kind === kind);
-    if (link) onOpenPage({ kind: link.kind, label: link.label });
+    // Under the name its tile shows: on igni mobile an old documents
+    // extension's "Artifacts" is DocChain (phoneLinkLabel), and the page's
+    // title, and what VoiceOver says, follow its route's label.
+    if (link) onOpenPage({ kind: link.kind, label: phoneLinkLabel(link) });
   };
   return (
     <Sidebar

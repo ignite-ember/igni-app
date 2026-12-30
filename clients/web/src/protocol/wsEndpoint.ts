@@ -2,7 +2,10 @@
  * Where the backend's WebSocket is, and how to prove we may use it.
  *
  * The WS URL is provided by the embedding shell (Tauri) via the `?ws=`
- * query param; `ws://127.0.0.1:8765` is the dev-server fallback.
+ * query param; `ws://127.0.0.1:8765` is the dev-server fallback. igni
+ * mobile connects to its Fleet gateway where it has one: the one its
+ * organization's MDM set, or the one the person chose (`mobileWsUrl`,
+ * always "" outside the mobile build).
  *
  * The backend's WebSocket is open to every web page and local process
  * unless it checks who connects, so a backend the desktop shell spawned
@@ -15,6 +18,8 @@
  * up in no request log. See `src/igni_core/transport/ws_auth.py`.
  */
 
+import { mobileWsProtocols, mobileWsUrl } from "../mobile";
+
 declare global {
   interface Window {
     /** The backend's per-launch WebSocket token, for an embedder that
@@ -25,7 +30,7 @@ declare global {
 
 export function resolveWsUrl(): string {
   const param = new URLSearchParams(window.location.search).get("ws");
-  const url = param || "ws://127.0.0.1:8765";
+  const url = mobileWsUrl() || param || "ws://127.0.0.1:8765";
   // Confirms which URL ended up on the wire. Logged once at
   // construction time.
   // eslint-disable-next-line no-console
@@ -57,7 +62,12 @@ export function resolveWsToken(): string {
 }
 
 /** What to offer as `Sec-WebSocket-Protocol`. Nothing without a token,
- *  so a client still reaches a backend that predates the check. */
+ *  so a client still reaches a backend that predates the check. igni
+ *  mobile, signed in and connecting to a Fleet gateway, offers its igni
+ *  session as `igni.bearer.<token>`, which the gateway reads in place of
+ *  an `Authorization` header (`src/mobile/session.ts`). */
 export function wsProtocols(token: string): string[] | undefined {
+  const phone = mobileWsProtocols();
+  if (phone) return phone;
   return token ? [WS_SUBPROTOCOL, `${WS_TOKEN_PROTOCOL_PREFIX}${token}`] : undefined;
 }

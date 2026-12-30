@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- igni's Home Screen widget (IgniStatusWidget), in the iPhone's colours; dark in values-night. -->
+    <color name="widget_background">#FAF9F5</color>
+    <color name="widget_text">#1A1A18</color>
+    <color name="widget_secondary">#8A1A1A18</color>
+    <color name="widget_tertiary">#5C1A1A18</color>
+    <color name="widget_fill">#141A1A18</color>
+    <color name="widget_track">#261A1A18</color>
+    <color name="widget_red">#D92D20</color>
+    <color name="widget_green">#2E9E4F</color>
+    <dimen name="widget_radius">22dp</dimen>
+    <string name="widget_about">What needs you, what’s running and what’s done, with the cat keeping watch.</string>
+</resources>

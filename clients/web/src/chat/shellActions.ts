@@ -10,6 +10,7 @@
 
 import type { WindowModel } from "../clientState";
 import { host } from "../lib/host";
+import { isMobileApp } from "../mobile";
 import type { PageServices } from "../components/AppPages";
 import type { IgniClient } from "../protocol/client";
 import type { ComposerSeeder } from "./composerSeeder";
@@ -41,10 +42,12 @@ export class ShellActions {
 
   /** The native dialog when there is one; otherwise the in-app picker.
    *  On the cloud side the folder is the VM's: always the in-app picker,
-   *  which lists the VM's folders, and never a dialog on this computer. */
+   *  which lists the VM's folders, and never a dialog on this computer.
+   *  igni mobile too: its backend runs on a computer, where a dialog would
+   *  open out of the sight of whoever holds the phone. */
   pickProject = async (): Promise<void> => {
     const { folderPicker, windowModel, controller } = this.deps;
-    if (host.onCloud) {
+    if (host.onCloud || isMobileApp()) {
       windowModel.openPanel("dir-picker");
       return;
     }

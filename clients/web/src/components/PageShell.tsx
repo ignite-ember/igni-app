@@ -2,6 +2,7 @@ import { createContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import type { PageRoute } from "../chat/pageStack";
+import { useSwipeBack, useInnerBack, usePhoneLayout } from "../mobile";
 import { FadeScroll } from "./page/FadeScroll";
 import { isTerminalKey } from "./terminal/terminalKeys";
 
@@ -10,6 +11,9 @@ export interface PageContextValue {
   onCrumb: (index: number) => void;
   onBack: () => void;
   onClose: () => void;
+  /** igni mobile: kept under the chat, out of sight, while another tab
+   *  shows (the docked extension's page, App). Never set elsewhere. */
+  parked?: boolean;
 }
 
 /**
@@ -51,6 +55,7 @@ export function PageShell({
   onCrumb,
   onBack,
   onClose,
+  parked,
   children,
 }: {
   /** Breadcrumbs, root first. The last entry is this page. */
@@ -76,6 +81,11 @@ export function PageShell({
   onBack: () => void;
   /** Leave the pages and return to the chat. */
   onClose: () => void;
+  /** igni mobile: kept, hidden, under the chat or another tab, so its
+   *  tab goes back to it as it was (the docked extension's, App). Out of
+   *  reach meanwhile: no swipe, back button, Esc or header title of its
+   *  own. Never set on the desktop or the web. */
+  parked?: boolean;
   children: ReactNode;
 }) {
   // Depth the rendered panel owns — `PluginsPanel` opening a
@@ -91,6 +101,20 @@ export function PageShell({
     if (panelCrumbs.length) levels?.onTruncate(panelCrumbs.length - 2);
     else onBack();
   };
+
+  // igni mobile draws no trail: a swipe right goes back a level, as iOS
+  // pops a pushed screen, and from a page's top level back to the chat it
+  // was opened over (`back` is `onClose` there); a swipe on the chat then
+  // shows the chats. Android's back button goes back a level too, before
+  // it closes the page.
+  const phone = usePhoneLayout();
+  const hasLevelAbove = panelCrumbs.length > 0 || trail.length > 1;
+  useSwipeBack(phone && !parked, back, trail.length + panelCrumbs.length);
+  useInnerBack(() => {
+    if (parked || !phone || !hasLevelAbove) return false;
+    back();
+    return true;
+  });
 
   // Esc pops one level rather than dumping you all the way out — with
   // a trail, "back" and "close" stopped being the same thing.
@@ -110,7 +134,7 @@ export function PageShell({
   // handler ran, navigated, and swallowed the key.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || isTerminalKey(e)) return;
+      if (parked || e.key !== "Escape" || isTerminalKey(e)) return;
       if (
         document.querySelector(
           ".file-preview, .modal-overlay, .overflow-list, .notify-panel, .files-menu",
@@ -123,7 +147,7 @@ export function PageShell({
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
     // `back` closes over the current levels; re-bind when they change.
-  }, [onBack, levels, panelCrumbs.length]);
+  }, [onBack, levels, panelCrumbs.length, parked]);
 
   const here = trail[trail.length - 1];
   const leaf = panelCrumbs.length ? panelCrumbs[panelCrumbs.length - 1] : here?.label;
@@ -132,6 +156,11 @@ export function PageShell({
   // over the chat), so the trail sits beside the sidebar toggle; it falls
   // back to inline (a modal, or a test that renders no header).
   const [crumbSlot, setCrumbSlot] = useState<HTMLElement | null>(null);
+  // igni mobile draws a page's title in the header's own row (AppHeader).
+  const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setTitleSlot(phone ? document.getElementById("app-header-title") : null);
+  }, [phone]);
   useEffect(() => {
     setCrumbSlot(document.getElementById("app-header-crumbs"));
   }, []);
@@ -202,10 +231,12 @@ export function PageShell({
     </nav>
   );
 
+  const titleEl = titleInBody ? null : <h1 className="page-title">{title ?? leaf}</h1>;
+  const titleHere = !titleInBody && !titleSlot;
   const head =
-    !titleInBody || headerExtras ? (
+    titleHere || headerExtras ? (
       <div className="page-head">
-        {titleInBody ? null : <h1 className="page-title">{title ?? leaf}</h1>}
+        {titleHere ? titleEl : null}
         {headerExtras ? (
           <div className="page-head-extras">{headerExtras}</div>
         ) : (
@@ -222,8 +253,14 @@ export function PageShell({
     ) : undefined;
 
   return (
-    <section className="page" aria-label={here?.label ?? "Page"}>
-      {crumbSlot ? createPortal(crumbs, crumbSlot) : crumbs}
+    <section
+      className="page"
+      aria-label={here?.label ?? "Page"}
+      data-parked={parked ? "" : undefined}
+      inert={parked || undefined}
+    >
+      {parked ? null : crumbSlot ? createPortal(crumbs, crumbSlot) : crumbs}
+      {!parked && titleSlot && titleEl ? createPortal(titleEl, titleSlot) : null}
 
       {/* A page whose body opens with its own heading — a document —
           would otherwise show its name twice: once in this bar, and

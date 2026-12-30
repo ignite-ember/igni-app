@@ -7,15 +7,17 @@
 import type { CSSProperties } from "react";
 
 import { SIDEBAR_BREAKPOINT_PX, type Sidebar, type WindowModel } from "../clientState";
+import { isMobileApp } from "../mobile";
 
 export class SidebarLayout {
   constructor(private readonly windowModel: Pick<WindowModel, "get" | "write">) {}
 
   /** Wide enough for the sidebar to sit beside the chat rather than
    *  over it: at or below the breakpoint it starts closed, and picking
-   *  a session closes it. */
+   *  a session closes it. In igni mobile, at any width, the list of
+   *  chats lies under the chat (`src/mobile/phoneLayout.ts`). */
   static opensAt(widthPx: number): boolean {
-    return widthPx > SIDEBAR_BREAKPOINT_PX;
+    return widthPx > SIDEBAR_BREAKPOINT_PX && !isMobileApp();
   }
 
   /** What the views show until the model answers. */

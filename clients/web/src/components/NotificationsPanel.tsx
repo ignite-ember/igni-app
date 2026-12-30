@@ -28,6 +28,7 @@ import { NotificationList } from "./NotificationList";
 import { Button } from "./page/Button";
 import { FadeScroll } from "./page/FadeScroll";
 import { PageEmpty } from "./page/PageEmpty";
+import { isAskNotice, usePhoneLayout, IosScreen, IosSegmented, NavButton, PhoneApprovalsInbox } from "../mobile";
 import { PageLoading } from "./page/PageLoading";
 import { PageTabs } from "./page/PageTabs";
 
@@ -57,6 +58,8 @@ export function NotificationsPanel({
   onClose: () => void;
 }) {
   const feed = useFloorNotifications(client, onCountsChanged);
+  // igni mobile's Inbox tab: a screen of its own, not a sheet over the chat.
+  const phone = usePhoneLayout();
   const [show, setShow] = useState<Show>("all");
   const [category, setCategory] = useState<CategoryKey | null>(null);
 
@@ -68,9 +71,12 @@ export function NotificationsPanel({
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const filter = new CategoryFilter(feed.rows, (row) => NotificationCategories.forFloor(row, actions.forFloor(row)));
+  // On the phone an ask shows under Waiting on You, not again as the
+  // notification that announced it (mobile/askNotices.ts).
+  const rows = phone ? feed.rows.filter((row) => !isAskNotice(row)) : feed.rows;
+  const filter = new CategoryFilter(rows, (row) => NotificationCategories.forFloor(row, actions.forFloor(row)));
   const only = filter.active(category);
-  const shown = filter.apply(show === "unread" ? feed.rows.filter((row) => !row.read) : feed.rows, only);
+  const shown = filter.apply(show === "unread" ? rows.filter((row) => !row.read) : rows, only);
   const follow = (row: FloorNotification, action: NotificationAction) => {
     // Opening it is what reading it means.
     if (!row.read) void feed.markRead([row.id]);
@@ -101,6 +107,60 @@ export function NotificationsPanel({
     </div>
   );
 
+  const body = (
+    <>
+      {feed.failed && (
+        <p className="notify-error" role="status">
+          {feed.failed}
+        </p>
+      )}
+      {feed.loaded ? (
+        <NotificationList
+          rows={shown}
+          sourceName={sourceName}
+          actions={actions}
+          onFollow={follow}
+          onMarkRead={(row) => void feed.markRead([row.id])}
+          empty={
+            show === "unread" && feed.rows.length ? (
+              <PageEmpty
+                title="Nothing unread"
+                hint="Everything here has been read."
+                action={<Button size="sm" onClick={() => setShow("all")}>Show all</Button>}
+              />
+            ) : undefined
+          }
+        />
+      ) : (
+        <PageLoading label="Reading notifications…" />
+      )}
+    </>
+  );
+
+  if (phone) {
+    return (
+      <div className="notify-panel notify-panel--ios" role="region" aria-label="Inbox">
+        <IosScreen
+          title="Inbox"
+          trailing={
+            feed.unread ? (
+              <NavButton onClick={() => void feed.markAllRead()}>Mark All Read</NavButton>
+            ) : undefined
+          }
+        >
+          <p className="ios-large-subtitle">{feed.unread ? `${feed.unread} unread` : "Nothing unread"}</p>
+          {/* What waits on the person's signed decision, first (APP-7). */}
+          <PhoneApprovalsInbox />
+          <div className="ios-control-slot">
+            <IosSegmented options={TABS} value={show} onChange={setShow} label="Show" />
+          </div>
+          <CategoryChips chips={filter.chips()} current={only} onSelect={setCategory} />
+          {body}
+        </IosScreen>
+      </div>
+    );
+  }
+
   return (
     <>
       {/* Dimmed rather than blocked: what is underneath is still the
@@ -110,31 +170,7 @@ export function NotificationsPanel({
           <aside>. R683. */}
       <div className="notify-panel" role="dialog" aria-label="Notifications" aria-modal="false">
         <FadeScroll chrome={chrome} className="notify-body">
-          {feed.failed && (
-            <p className="notify-error" role="status">
-              {feed.failed}
-            </p>
-          )}
-          {feed.loaded ? (
-            <NotificationList
-              rows={shown}
-              sourceName={sourceName}
-              actions={actions}
-              onFollow={follow}
-              onMarkRead={(row) => void feed.markRead([row.id])}
-              empty={
-                show === "unread" && feed.rows.length ? (
-                  <PageEmpty
-                    title="Nothing unread"
-                    hint="Everything here has been read."
-                    action={<Button size="sm" onClick={() => setShow("all")}>Show all</Button>}
-                  />
-                ) : undefined
-              }
-            />
-          ) : (
-            <PageLoading label="Reading notifications…" />
-          )}
+          {body}
         </FadeScroll>
       </div>
     </>

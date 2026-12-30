@@ -8,6 +8,7 @@ import {
 
 import { PillEditor } from "./pillEditor/PillEditor";
 import { type CodePillLabeler, noLabels } from "./pillEditor/pills";
+import { isMobileApp } from "../mobile";
 
 /** Contenteditable replacement for the composer textarea. Renders
  *  `@<path>` tokens as inline pills the moment they're followed by
@@ -147,6 +148,22 @@ export const EditableInput = forwardRef<EditableInputHandle, Props>(function Edi
     [editor, handleInput, onKeyDown],
   );
 
+  // On the phone app a field that has lost focus keeps no caret. Left
+  // in place, WebKit types a key from a hardware keyboard pressed with
+  // nothing focused into that old selection, focuses the field without
+  // starting the keyboard's text session, and drops every key after the
+  // first letter. A tap still puts the caret where it lands, and
+  // ``focusAtEnd`` places its own.
+  const dropCaretOnBlur = useCallback(() => {
+    if (!isMobileApp()) return;
+    requestAnimationFrame(() => {
+      const el = elRef.current;
+      if (!el || document.activeElement === el || !document.hasFocus()) return;
+      const sel = window.getSelection();
+      if (sel?.anchorNode && el.contains(sel.anchorNode)) sel.removeAllRanges();
+    });
+  }, []);
+
   return (
     <div
       ref={elRef}
@@ -158,9 +175,12 @@ export const EditableInput = forwardRef<EditableInputHandle, Props>(function Edi
       aria-controls={controls}
       aria-activedescendant={activeDescendant}
       data-placeholder={placeholder}
+      // A phone keyboard's return key sends, as Enter does.
+      enterKeyHint={isMobileApp() ? "send" : undefined}
       spellCheck
       suppressContentEditableWarning
       onInput={handleInput}
+      onBlur={dropCaretOnBlur}
       onKeyDown={handleKeyDown}
       onPaste={onPaste}
     />
