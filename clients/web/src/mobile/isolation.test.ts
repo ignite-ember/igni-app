@@ -49,7 +49,7 @@ function pastTheEntry(sources: { file: string; text: string }[]): string[] {
         const isEntry = to === MOBILE || to === ENTRY || to === ENTRY.replace(/\.ts$/, "");
         return inside && !isEntry;
       })
-      .map((spec) => `${path.relative(SRC, file)}: ${spec}`),
+      .map((spec) => `${path.relative(SRC, file).replaceAll(path.sep, "/")}: ${spec}`),
   );
 }
 
