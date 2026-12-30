@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { SearchIcon, XIcon } from "../Icons";
 import { Button } from "../page/Button";
+import { isMobileApp, usePhoneLayout, IosSearchField } from "../../mobile";
 
 export function PanelSearch({
   value,
@@ -22,11 +23,20 @@ export function PanelSearch({
   const [expanded, setExpanded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const open = expanded || value.length > 0;
+  // igni mobile on a phone: iOS's search bar, always there under the title.
+  const phone = usePhoneLayout();
 
   useEffect(() => {
     if (expanded) inputRef.current?.focus();
   }, [expanded]);
 
+  if (phone) {
+    return (
+      <div className="page-search-ios">
+        <IosSearchField value={value} onChange={onChange} placeholder="Search" label={label} />
+      </div>
+    );
+  }
   if (!open) {
     return (
       <Button variant="icon" label={label} onClick={() => setExpanded(true)}>
@@ -40,6 +50,7 @@ export function PanelSearch({
       <input
         ref={inputRef}
         className="page-search-input"
+        enterKeyHint={isMobileApp() ? "search" : undefined}
         placeholder={placeholder}
         aria-label={label}
         value={value}

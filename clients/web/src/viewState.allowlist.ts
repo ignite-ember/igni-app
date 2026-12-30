@@ -104,6 +104,32 @@ export const BECAUSE: Record<string, Record<string, string>> = {
 
 /** Every view state, by file and category. */
 export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
+  // Whether the screen is wide enough to split (the open iPhone Duo, an
+  // iPad): the window as it is, not a choice.
+  "mobile/phoneLayout.ts": {
+    measure: ["split"],
+  },
+  // The open extension's tab in the tab bar: the route its page was last
+  // on, kept while the chat shows so the tab goes back there. Derived from
+  // ui.route as it was; known remainder: it does not outlive a reload.
+  "mobile/dock.ts": {
+    page: ["docked"],
+  },
+  // On igni mobile, an extension's page kept out of sight until it is in
+  // igni's colours: the page loading, gone once it has its greeting.
+  "extensions/ExtensionFrame.tsx": {
+    pending: ["asleep"],
+  },
+  // A closed extension's tab shrinking out of the tab bar.
+  "mobile/PhoneTabBar.tsx": {
+    animation: ["leaving"],
+  },
+  // The section links' More sheet, open under the finger that opened it,
+  // and its slide in.
+  "mobile/sidebarLinks.tsx": {
+    menu: ["sheet"],
+    animation: ["shown"],
+  },
   "chat/useCommands.ts": {
     data: ["skills", "backendCommands"],
     menu: ["modelMenuSignal"],
@@ -141,7 +167,7 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     data: ["cloudName"],
   },
   "components/PageShell.tsx": {
-    measure: ["crumbSlot"],
+    measure: ["crumbSlot", "titleSlot"],
   },
   "components/Sidebar.tsx": {
     disclosure: ["collapsed", "expandedRuns"],
@@ -393,6 +419,77 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     field: ["query"],
     page: ["sortBy", "filterBy", "selectedName"],
   },
+  // igni mobile's iOS controls are igni-sdk's (`@ignite-ember/ui-phone`):
+  // their measurements and animations are held there, like ui-react's.
+  // The Files sheet's way down to the folder it shows; where it ends is
+  // written to the model's workspace.folder.
+  "mobile/PhoneFiles.tsx": {
+    page: ["stack"],
+    field: ["query"],
+    // Why Quick Look could not open the file, until it is tried again.
+    pending: ["failed"],
+  },
+  // Whether the cat is moving between the empty chat and the composer,
+  // as its three dots.
+  "mobile/PhoneCat.tsx": {
+    animation: ["hopping"],
+  },
+  // Whether this opening shows igni's mark (the cat is off): fixed as the
+  // app opens, gone with the opening.
+  "mobile/OpeningMark.tsx": {
+    animation: ["shows"],
+  },
+  // The iOS widgets' copies of the scheduled tasks, the watched
+  // processes, what waiting chats ask and how far running ones are,
+  // held to build the status they are handed, and the chat the Live
+  // Activity follows.
+  "mobile/statusWidgets.ts": {
+    data: ["upcoming", "processes", "asks", "requested", "steps", "following"],
+    pending: ["answer"],
+  },
+  // The approval screen's answers so far, the ask it shows, an edit of
+  // that ask's call, and which long values and unchanged runs are open.
+  // An ask's page in the Inbox: why it is being rejected, as typed, before
+  // the decision is signed and sent.
+  "mobile/PhoneApprovals.tsx": {
+    field: ["why"],
+  },
+  "mobile/PhoneApproval.tsx": {
+    field: ["index", "answers", "editing", "edited"],
+    menu: ["others"],
+    pending: ["signedId"],
+    disclosure: ["open", "shown"],
+  },
+  // The Chats panel's spaces: igni server's list of the person's spaces
+  // (/v1/me/cloud), held to draw it, and the one being opened while the
+  // page loads again. Which space is open is the phone's (spaceChoice.ts).
+  "mobile/PhoneSpaces.tsx": {
+    data: ["spaces"],
+    pending: ["opening"],
+  },
+  // The Server sheet's gateway as typed, why it cannot be one, and the
+  // sheet sliding away.
+  "mobile/PhoneSettings.tsx": {
+    field: ["typed"],
+    pending: ["problem"],
+    animation: ["closing"],
+  },
+  // The sign-in screen's email or server as typed, finding the server
+  // and why it could not, and Sign Out on its way while there is no
+  // cloud igni. The session itself is mobile/session.ts's store.
+  // Settings' lock switch while the phone checks it's its owner.
+  "mobile/PhoneLock.tsx": { pending: ["busy"] },
+  "mobile/PhoneSignIn.tsx": {
+    field: ["typed"],
+    pending: ["finding", "problem", "leaving"],
+  },
+  "mobile/PhoneDirectoryPicker.tsx": {
+    field: ["chain", "query"],
+    data: ["home", "listing"],
+    disclosure: ["showHidden"],
+    pending: ["failed", "error"],
+    animation: ["closing"],
+  },
   "components/panels/PanelSearch.tsx": {
     disclosure: ["expanded"],
   },
@@ -424,8 +521,10 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     page: ["view", "sortBy", "filterBy"],
     field: ["installRef", "marketUrl", "query"],
   },
+  // actionSlot: igni mobile's header slot the icon buttons portal into.
   "components/page/PageHeaderControls.tsx": {
     menu: ["openMenu"],
+    measure: ["actionSlot"],
   },
   "components/panels/plugins/usePlugins.ts": {
     data: ["installed", "catalog"],

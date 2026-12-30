@@ -1,6 +1,7 @@
 /**
  * The floor's notification list and its unread count, read from igni's
- * backend and read again whenever the counts move.
+ * backend and read again whenever the counts move, except when a list
+ * read moved them (`rereadsList`).
  *
  * A failed read keeps the rows it had and says why: emptying the list
  * would say "nothing is waiting", the one answer this must not give
@@ -11,8 +12,8 @@ import { useCallback, useEffect, useState } from "react";
 
 import type { IgniClient } from "../protocol/client";
 import {
-  countsFromPush,
   isCounts,
+  rereadsList,
   type FloorNotification,
   type NotificationCounts,
 } from "./model";
@@ -76,7 +77,7 @@ export function useFloorNotifications(
   useEffect(
     () =>
       client.onEvent((message) => {
-        if (countsFromPush(message)) void load();
+        if (rereadsList(message)) void load();
       }),
     [client, load],
   );

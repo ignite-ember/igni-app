@@ -10,6 +10,7 @@ import { useMemo, type RefObject } from "react";
 
 import { CodeBracketIcon, FileIcon, FolderIcon, LevelUpIcon, SearchIcon, XIcon } from "../../Icons";
 import { entriesFor, parentDir, readQuery, type FileEntry } from "./fileTree";
+import { isMobileApp } from "../../../mobile";
 
 /** How many rows to show before asking the person to narrow. */
 const ROW_LIMIT = 300;
@@ -75,6 +76,7 @@ export function FileNavigator({
           ref={inputRef}
           className="files-search-input"
           type="text"
+          enterKeyHint={isMobileApp() ? "search" : undefined}
           spellCheck={false}
           autoComplete="off"
           placeholder="Search files…"

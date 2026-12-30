@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- igni's background (the web UI's bg colour in theme.css), the launch
+         screen's colour and the web view's until the page draws over it:
+         the page then opens on the same colour (src/mobile/opening.ts).
+         Dark in values-night. -->
+    <color name="launch_background">#FAF9F5</color>
+</resources>

@@ -282,3 +282,36 @@ describe("scrolling", () => {
     main.remove();
   });
 });
+
+describe("a parked page (igni mobile's docked extension, kept under the chat)", () => {
+  it("is drawn but out of reach, and adds nothing to the header", () => {
+    const header = document.createElement("div");
+    header.id = "app-header-crumbs";
+    document.body.append(header);
+    try {
+      setup({ parked: true });
+      const page = document.querySelector(".page");
+      expect(page?.hasAttribute("data-parked")).toBe(true);
+      // As an attribute: jsdom has no `inert` property.
+      expect(page?.hasAttribute("inert")).toBe(true);
+      expect(screen.getByText("body")).toBeTruthy();
+      expect(header.childElementCount).toBe(0);
+      expect(crumbText()).toEqual([]);
+    } finally {
+      header.remove();
+    }
+  });
+
+  it("does not take Esc: the chat over it owns the keys", () => {
+    const props = setup({ parked: true });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(props.onBack).not.toHaveBeenCalled();
+  });
+
+  it("is an ordinary page when not parked: no marker, not inert", () => {
+    setup();
+    const page = document.querySelector(".page");
+    expect(page?.hasAttribute("data-parked")).toBe(false);
+    expect(page?.hasAttribute("inert")).toBe(false);
+  });
+});

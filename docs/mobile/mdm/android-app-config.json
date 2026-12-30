@@ -1,0 +1,10 @@
+{
+  "kind": "androidenterprise#managedConfiguration",
+  "productId": "app:sh.igni.mobile",
+  "managedProperty": [
+    { "key": "oidcIssuer", "valueString": "https://igni.example.com" },
+    { "key": "allowNotificationApprovals", "valueBool": true },
+    { "key": "supportUrl", "valueString": "https://help.example.com/igni" },
+    { "key": "configVersion", "valueInteger": 1 }
+  ]
+}

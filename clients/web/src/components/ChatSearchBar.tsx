@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { ChatSearchMatch, GlobalChatSearchMatch } from "../protocol/backendCallResults";
 import type { IgniClient } from "../protocol/client";
+import { isMobileApp, usePhoneLayout, IosSearchField, IosSegmented } from "../mobile";
 
 /** Find in the conversation: the body of the header's search pill,
  *  which grows leftward out of the search icon (``AppHeader``).
@@ -177,6 +178,11 @@ export function translateIndex(
   return -1;
 }
 
+const SCOPES = [
+  { key: "chat", label: "This Chat" },
+  { key: "all", label: "All Chats" },
+] as const;
+
 export const ChatSearchBar = memo(function ChatSearchBar({
   client,
   sessionId,
@@ -193,6 +199,9 @@ export const ChatSearchBar = memo(function ChatSearchBar({
   const [activeIdx, setActiveIdx] = useState(0);
   const [pending, setPending] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  // igni mobile on a phone: iOS's search bar, Cancel beside it, the scope
+  // and the match arrows on a line of their own under it.
+  const phone = usePhoneLayout();
   const seqRef = useRef(0);
   const resultCount = scope === "all" ? globalMatches.length : matches.length;
 
@@ -340,73 +349,117 @@ export const ChatSearchBar = memo(function ChatSearchBar({
         onClose();
       }}
     >
-      <div className="chat-search-row">
-        {/* Scope switch: this conversation, or every chat in the project. */}
-        <div className="chat-search-scope" role="tablist" aria-label="Search scope">
+      {phone ? (
+        <>
+          <IosSearchField
+            value={query}
+            onChange={setQuery}
+            placeholder={scope === "all" ? "Search All Chats" : "Search This Chat"}
+            inputRef={inputRef}
+            onKeyDown={onKeyDown}
+            onCancel={onClose}
+            cancelAlways
+          />
+          <div className="chat-search-ios-row">
+            <IosSegmented
+              options={SCOPES}
+              value={scope}
+              onChange={pickScope}
+              label="Search scope"
+            />
+            <span className="chat-search-status" aria-live="polite">
+              {query.trim() ? status : ""}
+            </span>
+            <button
+              type="button"
+              className="chat-search-nav"
+              onClick={prevMatch}
+              disabled={!resultCount}
+              aria-label="Previous match"
+            >
+              <ChevronGlyph up />
+            </button>
+            <button
+              type="button"
+              className="chat-search-nav"
+              onClick={nextMatch}
+              disabled={!resultCount}
+              aria-label="Next match"
+            >
+              <ChevronGlyph />
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="chat-search-row">
+          {/* Scope switch: this conversation, or every chat in the project. */}
+          <div className="chat-search-scope" role="tablist" aria-label="Search scope">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={scope === "chat"}
+              className={`chat-search-scope-btn${scope === "chat" ? " active" : ""}`}
+              onClick={() => pickScope("chat")}
+            >
+              This chat
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={scope === "all"}
+              className={`chat-search-scope-btn${scope === "all" ? " active" : ""}`}
+              onClick={() => pickScope("all")}
+            >
+              All chats
+            </button>
+          </div>
+          <input
+            ref={inputRef}
+            className="chat-search-input"
+            type="text"
+            enterKeyHint={isMobileApp() ? "search" : undefined}
+            value={query}
+            placeholder={scope === "all" ? "Find in all chats" : "Find in conversation"}
+            aria-label={scope === "all" ? "Find in all chats" : "Find in conversation"}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={onKeyDown}
+            spellCheck={false}
+            autoComplete="off"
+          />
+          <span className="chat-search-status" aria-live="polite">
+            {status}
+          </span>
           <button
             type="button"
-            role="tab"
-            aria-selected={scope === "chat"}
-            className={`chat-search-scope-btn${scope === "chat" ? " active" : ""}`}
-            onClick={() => pickScope("chat")}
+            className="chat-search-nav"
+            onClick={prevMatch}
+            disabled={!resultCount}
+            title="Previous match (Shift+Enter)"
+            aria-label="Previous match"
           >
-            This chat
+            <ChevronGlyph up />
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={scope === "all"}
-            className={`chat-search-scope-btn${scope === "all" ? " active" : ""}`}
-            onClick={() => pickScope("all")}
+            className="chat-search-nav"
+            onClick={nextMatch}
+            disabled={!resultCount}
+            title="Next match (Enter)"
+            aria-label="Next match"
           >
-            All chats
+            <ChevronGlyph />
+          </button>
+          <button
+            type="button"
+            className="chat-search-close"
+            onClick={onClose}
+            title="Close (Esc)"
+            aria-label="Close search"
+          >
+            <CloseGlyph />
           </button>
         </div>
-        <input
-          ref={inputRef}
-          className="chat-search-input"
-          type="text"
-          value={query}
-          placeholder={scope === "all" ? "Find in all chats" : "Find in conversation"}
-          aria-label={scope === "all" ? "Find in all chats" : "Find in conversation"}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={onKeyDown}
-          spellCheck={false}
-          autoComplete="off"
-        />
-        <span className="chat-search-status" aria-live="polite">
-          {status}
-        </span>
-        <button
-          type="button"
-          className="chat-search-nav"
-          onClick={prevMatch}
-          disabled={!resultCount}
-          title="Previous match (Shift+Enter)"
-          aria-label="Previous match"
-        >
-          <ChevronGlyph up />
-        </button>
-        <button
-          type="button"
-          className="chat-search-nav"
-          onClick={nextMatch}
-          disabled={!resultCount}
-          title="Next match (Enter)"
-          aria-label="Next match"
-        >
-          <ChevronGlyph />
-        </button>
-        <button
-          type="button"
-          className="chat-search-close"
-          onClick={onClose}
-          title="Close (Esc)"
-          aria-label="Close search"
-        >
-          <CloseGlyph />
-        </button>
-      </div>
+      )}
       {scope === "all" && globalMatches.length > 0 && (
         <ul className="chat-search-results">
           {globalMatches.map((m, i) => {

@@ -3,6 +3,8 @@ import { resolve as resolvePath } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+import { MOBILE_MODE, mobileBuild } from "./src/mobile/build";
+
 // igni's SDKs — the floor (`@ignite-ember/ui-react`), the bridge and the
 // stylesheet — are igni-sdk's, built from its checkout's source beside this
 // repository (`IGNI_SDK_DIR`, or `../igni-sdk`). tsconfig.json's `paths`
@@ -12,7 +14,12 @@ const IGNI_SDK = process.env.IGNI_SDK_DIR ?? resolvePath(import.meta.dirname, ".
 
 // Relative base so the built assets load from file:// (Tauri),
 // not just http.
-export default defineConfig({
+//
+// igni mobile is built on its own: `--mode mobile` (`npm run dev:mobile`,
+// `npm run build:mobile`, into `dist-mobile/` for the Capacitor shell).
+// Every other build swaps `src/mobile` for its empty stand-in, so the
+// desktop and web bundles hold none of it (src/mobile/build.ts).
+export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       // The floor is its own package, so it can be published and so
@@ -23,6 +30,11 @@ export default defineConfig({
       "@ignite-ember/ui-react/": resolvePath(IGNI_SDK, "packages/ui-react/src") + "/",
       "@ignite-ember/ui-react": resolvePath(IGNI_SDK, "packages/ui-react/src/index.ts"),
       "@ignite-ember/test-utils/": resolvePath(IGNI_SDK, "packages/test-utils") + "/",
+      // The phone's controls (igni mobile's, and an extension page's on
+      // a phone). Only src/mobile imports them, so the desktop and web
+      // bundles hold none of them (src/mobile/build.ts).
+      "@ignite-ember/ui-phone/": resolvePath(IGNI_SDK, "packages/ui-phone/src") + "/",
+      "@ignite-ember/ui-phone": resolvePath(IGNI_SDK, "packages/ui-phone/src/index.ts"),
       // The floor's peer dependencies, pointed at this package's
       // ``node_modules``. igni-sdk's ``packages/`` is outside it, so a bare
       // import from there resolves nowhere — the same hole the
@@ -45,7 +57,7 @@ export default defineConfig({
       "@ignite-ember/ui-css": resolvePath(IGNI_SDK, "clients/ui/igni-ui.css"),
     },
   },
-  plugins: [react()],
+  plugins: [react(), mobileBuild(mode, resolvePath(import.meta.dirname, "src/mobile"))],
   base: "./",
   // Pin to the port that ``clients/tauri/src-tauri/tauri.conf.json``
   // expects in ``devUrl`` — otherwise vite picks 5173 by default and
@@ -57,8 +69,12 @@ export default defineConfig({
     // outside its root by default.
     fs: { allow: [resolvePath(import.meta.dirname, "../.."), IGNI_SDK] },
   },
+  // The mobile build's own dependency cache: the e2e suite runs both dev
+  // servers at once, so the two never write the same one. The desktop's
+  // stays the default.
+  ...(mode === MOBILE_MODE ? { cacheDir: "node_modules/.vite-mobile" } : {}),
   build: {
-    outDir: "dist",
+    outDir: mode === MOBILE_MODE ? "dist-mobile" : "dist",
     target: "es2022",
   },
   test: {
@@ -68,7 +84,7 @@ export default defineConfig({
     // "test.describe() called in a configuration file". Playwright
     // has its own runner (``npx playwright test``); keep the two
     // worlds separate.
-    exclude: ["node_modules", "dist", "e2e", "test-results", "playwright-report"],
+    exclude: ["node_modules", "dist", "dist-mobile", "e2e", "test-results", "playwright-report"],
     // The SDKs' own tests — the floor's `styled.test.ts` and
     // `boundary.test.ts` among them — run in igni-sdk, whose CI holds the
     // stylesheet to this app's theme.css.
@@ -101,4 +117,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

@@ -47,21 +47,25 @@ const LOOP_ITERATION_PREFIX = "<loop-iteration ";
  * inside that window must survive it. So the clear keeps what was added
  * after ``boundary`` (the highest item id at issue time), and the view
  * generation bumps at issue time, when the person asked for a new view.
+ * ``session`` is the chat it was issued in.
  */
 export class IssuedCommand {
   readonly clearsTheView: boolean;
+  readonly renames: boolean;
 
   constructor(
     readonly text: string,
     readonly echo: boolean,
     readonly boundary: number,
+    readonly session = "",
   ) {
     this.clearsTheView = /^\/(clear|fork)\b/.test(text.trim());
+    this.renames = /^\/rename\b/.test(text.trim());
   }
 }
 
 export interface SlashCommandRouterDeps {
-  client: Pick<IgniClient, "handleCommand">;
+  client: Pick<IgniClient, "handleCommand" | "sessionId">;
   view: TranscriptView;
   run: Pick<RunControls, "bumpViewGen">;
   streamer: Pick<RunStreamer, "send" | "sendLoopIteration">;
@@ -94,7 +98,7 @@ export class SlashCommandRouter {
     if (await this.runWorkflowCommand(text)) return;
     const { client, view, run } = this.deps;
     if (echo) view.append(view.chatItems.user(text));
-    const issued = new IssuedCommand(text, echo, view.chatItems.ids.last());
+    const issued = new IssuedCommand(text, echo, view.chatItems.ids.last(), this.deps.client.sessionId ?? "");
     if (issued.clearsTheView) run.bumpViewGen();
     try {
       const result = await client.handleCommand(text);
@@ -106,6 +110,10 @@ export class SlashCommandRouter {
   }
 
   private async dispatch(result: CommandResult, issued: IssuedCommand): Promise<void> {
+    // A rename answers with a line of text only: the list of chats (and
+    // the phone app's widgets, fed from it) take the new name now rather
+    // than at their next refresh.
+    if (issued.renames) void this.deps.shell.refreshSessions();
     const handler = this.actions[result.action];
     if (handler) return handler(result, issued);
     const content = SlashCommandRouter.contentOf(result);
@@ -153,8 +161,15 @@ export class SlashCommandRouter {
     this.deps.view.keepAfter(issued.boundary);
   }
 
+  /** The person picked another chat while the command was on its way,
+   *  so its answer must not empty or move that chat. */
+  private movedOn(issued: IssuedCommand): boolean {
+    return issued.session !== "" && this.deps.client.sessionId !== issued.session;
+  }
+
   /** No info line: an empty list renders the welcome hero. */
   private async onClear(issued: IssuedCommand): Promise<void> {
+    if (this.movedOn(issued)) return;
     this.startOver(issued);
     // The new conversation has 0 context.
     void this.deps.shell.refreshStatus();
@@ -165,6 +180,7 @@ export class SlashCommandRouter {
   private async onFork(result: CommandResult, issued: IssuedCommand): Promise<void> {
     const { view, shell, sessions } = this.deps;
     const newId = SlashCommandRouter.contentOf(result).trim();
+    if (this.movedOn(issued)) return;
     if (!newId) {
       view.error("Fork failed: backend returned no session id");
       return;

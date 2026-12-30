@@ -1,5 +1,6 @@
 /** Marketplace management: register one by URL, refresh or unregister. */
 
+import { usePhoneLayout } from "../../../mobile";
 import { NamedIcon, RefreshIcon } from "../../Icons";
 import { Button } from "../../page/Button";
 import { CardGridSkeleton } from "../../page/CardGridSkeleton";
@@ -23,6 +24,8 @@ export function MarketplacesPage({
   onRemoveMarketplace: (name: string) => void;
   onRefresh: () => void;
 }) {
+  // A phone does not raise its keyboard because a screen opened.
+  const phone = usePhoneLayout();
   if (catalog === null) return <CardGridSkeleton />;
   const adding = isRunning(PluginAction.addMarketplace());
   const refreshing = isRunning(PluginAction.refresh());
@@ -43,7 +46,7 @@ export function MarketplacesPage({
           onKeyDown={(e) =>
             e.key === "Enter" && marketUrl.trim() && onAddMarketplace(marketUrl.trim())
           }
-          autoFocus
+          autoFocus={!phone}
         />
         <Button
           variant="primary"

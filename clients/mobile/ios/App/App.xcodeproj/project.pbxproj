@@ -1,0 +1,730 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1A6E000000000000C0DE3011 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE3001 /* PrivacyInfo.xcprivacy */; };
+		1A6E000000000000C0DE3012 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE3002 /* PrivacyInfo.xcprivacy */; };
+		1A6E000000000000C0DE3013 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE3003 /* PrivacyInfo.xcprivacy */; };
+		1A6E000000000000C0DE2005 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE2002 /* NotificationService.swift */; };
+		1A6E000000000000C0DE2006 /* IgniNotifications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE2001 /* IgniNotifications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		1A6E000000000000C0DE0A03 /* RunActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE0A01 /* RunActivity.swift */; };
+		1A6E000000000000C0DE0A04 /* RunActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE0A01 /* RunActivity.swift */; };
+		1A6E000000000000C0DE0A05 /* RunActivityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE0A02 /* RunActivityViews.swift */; };
+		1A6E000000000000C0DE000B /* IgniStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE0002 /* IgniStatus.swift */; };
+		1A6E000000000000C0DE000C /* CatGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE0003 /* CatGlyph.swift */; };
+		1A6E000000000000C0DE000D /* StatusViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE0004 /* StatusViews.swift */; };
+		1A6E000000000000C0DE000E /* IgniWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE0005 /* IgniWidgets.swift */; };
+		1A6E000000000000C0DE000F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE0006 /* Assets.xcassets */; };
+		1A6E000000000000C0DE0010 /* IgniWidgetsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE0009 /* IgniWidgetsPlugin.swift */; };
+		1A6E000000000000C0DE0F02 /* IgniQuickLookPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE0F01 /* IgniQuickLookPlugin.swift */; };
+		1A6E000000000000C0DE1002 /* IgniSignInPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE1001 /* IgniSignInPlugin.swift */; };
+		1A6E000000000000C0DE1004 /* IgniHapticsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE1003 /* IgniHapticsPlugin.swift */; };
+		1A6E000000000000C0DE1006 /* IgniLockPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE1005 /* IgniLockPlugin.swift */; };
+		1A6E000000000000C0DE1F02 /* IgniPushPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE1F01 /* IgniPushPlugin.swift */; };
+		1A6E000000000000C0DE1008 /* IgniKeysPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE1007 /* IgniKeysPlugin.swift */; };
+		1A6E000000000000C0DE0F04 /* IgniManagedPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE0F03 /* IgniManagedPlugin.swift */; };
+		1A6E000000000000C0DE0011 /* IgniWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE0001 /* IgniWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
+		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
+		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
+		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
+		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
+		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
+		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
+		9575E845302683A8004C1ED7 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E844302683A6004C1ED7 /* App.swift */; };
+		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
+		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		1A6E000000000000C0DE200C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1A6E000000000000C0DE2008;
+			remoteInfo = IgniNotifications;
+		};
+		1A6E000000000000C0DE0018 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1A6E000000000000C0DE0013;
+			remoteInfo = IgniWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		1A6E000000000000C0DE0017 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				1A6E000000000000C0DE0011 /* IgniWidgets.appex in Embed Foundation Extensions */,
+				1A6E000000000000C0DE2006 /* IgniNotifications.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		1A6E000000000000C0DE3001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		1A6E000000000000C0DE3002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		1A6E000000000000C0DE3003 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		1A6E000000000000C0DE2001 /* IgniNotifications.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = IgniNotifications.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		1A6E000000000000C0DE2002 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE2003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		1A6E000000000000C0DE2004 /* IgniNotifications.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IgniNotifications.entitlements; sourceTree = "<group>"; };
+		1A6E000000000000C0DE0001 /* IgniWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = IgniWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		1A6E000000000000C0DE0A01 /* RunActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunActivity.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE0A02 /* RunActivityViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunActivityViews.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE0002 /* IgniStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IgniStatus.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE0003 /* CatGlyph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatGlyph.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE0004 /* StatusViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusViews.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE0005 /* IgniWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IgniWidgets.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE0006 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		1A6E000000000000C0DE0007 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		1A6E000000000000C0DE0008 /* IgniWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IgniWidgets.entitlements; sourceTree = "<group>"; };
+		1A6E000000000000C0DE0009 /* IgniWidgetsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IgniWidgetsPlugin.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE0F01 /* IgniQuickLookPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IgniQuickLookPlugin.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE1001 /* IgniSignInPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IgniSignInPlugin.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE1003 /* IgniHapticsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IgniHapticsPlugin.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE1005 /* IgniLockPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IgniLockPlugin.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE1F01 /* IgniPushPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IgniPushPlugin.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE1007 /* IgniKeysPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IgniKeysPlugin.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE0F03 /* IgniManagedPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IgniManagedPlugin.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE000A /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
+		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
+		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		504EC30E1FED79650016851F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
+		9575E844302683A6004C1ED7 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		9575E846302683BC004C1ED7 /* CapacitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapacitorView.swift; sourceTree = "<group>"; };
+		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		1A6E000000000000C0DE200A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1A6E000000000000C0DE0015 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		504EC3011FED79650016851F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1A6E000000000000C0DE2007 /* IgniNotifications */ = {
+			isa = PBXGroup;
+			children = (
+				1A6E000000000000C0DE2002 /* NotificationService.swift */,
+				1A6E000000000000C0DE2003 /* Info.plist */,
+				1A6E000000000000C0DE3003 /* PrivacyInfo.xcprivacy */,
+				1A6E000000000000C0DE2004 /* IgniNotifications.entitlements */,
+			);
+			path = IgniNotifications;
+			sourceTree = "<group>";
+		};
+		1A6E000000000000C0DE0012 /* IgniWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				1A6E000000000000C0DE0005 /* IgniWidgets.swift */,
+				1A6E000000000000C0DE0002 /* IgniStatus.swift */,
+				1A6E000000000000C0DE0004 /* StatusViews.swift */,
+				1A6E000000000000C0DE0003 /* CatGlyph.swift */,
+				1A6E000000000000C0DE0A01 /* RunActivity.swift */,
+				1A6E000000000000C0DE0A02 /* RunActivityViews.swift */,
+				1A6E000000000000C0DE0006 /* Assets.xcassets */,
+				1A6E000000000000C0DE0007 /* Info.plist */,
+				1A6E000000000000C0DE3002 /* PrivacyInfo.xcprivacy */,
+				1A6E000000000000C0DE0008 /* IgniWidgets.entitlements */,
+			);
+			path = IgniWidgets;
+			sourceTree = "<group>";
+		};
+		504EC2FB1FED79650016851F = {
+			isa = PBXGroup;
+			children = (
+				504EC3061FED79650016851F /* App */,
+				1A6E000000000000C0DE0012 /* IgniWidgets */,
+				1A6E000000000000C0DE2007 /* IgniNotifications */,
+				504EC3051FED79650016851F /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		504EC3051FED79650016851F /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				504EC3041FED79650016851F /* App.app */,
+				1A6E000000000000C0DE0001 /* IgniWidgets.appex */,
+				1A6E000000000000C0DE2001 /* IgniNotifications.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		504EC3061FED79650016851F /* App */ = {
+			isa = PBXGroup;
+			children = (
+				9575E846302683BC004C1ED7 /* CapacitorView.swift */,
+				1A6E000000000000C0DE0009 /* IgniWidgetsPlugin.swift */,
+				1A6E000000000000C0DE0F01 /* IgniQuickLookPlugin.swift */,
+				1A6E000000000000C0DE1001 /* IgniSignInPlugin.swift */,
+				1A6E000000000000C0DE1003 /* IgniHapticsPlugin.swift */,
+				1A6E000000000000C0DE1005 /* IgniLockPlugin.swift */,
+				1A6E000000000000C0DE1F01 /* IgniPushPlugin.swift */,
+				1A6E000000000000C0DE1007 /* IgniKeysPlugin.swift */,
+				1A6E000000000000C0DE0F03 /* IgniManagedPlugin.swift */,
+				1A6E000000000000C0DE000A /* App.entitlements */,
+				9575E844302683A6004C1ED7 /* App.swift */,
+				50379B222058CBB4000EE86E /* capacitor.config.json */,
+				504EC3071FED79650016851F /* AppDelegate.swift */,
+				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
+				504EC30E1FED79650016851F /* Assets.xcassets */,
+				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
+				504EC3131FED79650016851F /* Info.plist */,
+				1A6E000000000000C0DE3001 /* PrivacyInfo.xcprivacy */,
+				2FAD9762203C412B000D30F8 /* config.xml */,
+				50B271D01FEDC1A000F3C39B /* public */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		1A6E000000000000C0DE2008 /* IgniNotifications */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1A6E000000000000C0DE2010 /* Build configuration list for PBXNativeTarget "IgniNotifications" */;
+			buildPhases = (
+				1A6E000000000000C0DE2009 /* Sources */,
+				1A6E000000000000C0DE200A /* Frameworks */,
+				1A6E000000000000C0DE3020 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = IgniNotifications;
+			productName = IgniNotifications;
+			productReference = 1A6E000000000000C0DE2001 /* IgniNotifications.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		1A6E000000000000C0DE0013 /* IgniWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1A6E000000000000C0DE001C /* Build configuration list for PBXNativeTarget "IgniWidgets" */;
+			buildPhases = (
+				1A6E000000000000C0DE0014 /* Sources */,
+				1A6E000000000000C0DE0015 /* Frameworks */,
+				1A6E000000000000C0DE0016 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = IgniWidgets;
+			productName = IgniWidgets;
+			productReference = 1A6E000000000000C0DE0001 /* IgniWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		504EC3031FED79650016851F /* App */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 504EC3161FED79650016851F /* Build configuration list for PBXNativeTarget "App" */;
+			buildPhases = (
+				504EC3001FED79650016851F /* Sources */,
+				504EC3011FED79650016851F /* Frameworks */,
+				504EC3021FED79650016851F /* Resources */,
+				1A6E000000000000C0DE0017 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1A6E000000000000C0DE0019 /* PBXTargetDependency */,
+				1A6E000000000000C0DE200D /* PBXTargetDependency */,
+			);
+			name = App;
+			packageProductDependencies = (
+				4D22ABE82AF431CB00220026 /* CapApp-SPM */,
+			);
+			productName = App;
+			productReference = 504EC3041FED79650016851F /* App.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		504EC2FC1FED79650016851F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 0920;
+				LastUpgradeCheck = 0920;
+				TargetAttributes = {
+					504EC3031FED79650016851F = {
+						CreatedOnToolsVersion = 9.2;
+						LastSwiftMigration = 1100;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 504EC2FF1FED79650016851F /* Build configuration list for PBXProject "App" */;
+			compatibilityVersion = "Xcode 8.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 504EC2FB1FED79650016851F;
+			packageReferences = (
+				D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */,
+			);
+			productRefGroup = 504EC3051FED79650016851F /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				504EC3031FED79650016851F /* App */,
+				1A6E000000000000C0DE0013 /* IgniWidgets */,
+				1A6E000000000000C0DE2008 /* IgniNotifications */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		1A6E000000000000C0DE0016 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1A6E000000000000C0DE000F /* Assets.xcassets in Resources */,
+				1A6E000000000000C0DE3012 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		504EC3021FED79650016851F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
+				50B271D11FEDC1A000F3C39B /* public in Resources */,
+				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
+				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
+				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+				1A6E000000000000C0DE3011 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1A6E000000000000C0DE3020 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1A6E000000000000C0DE3013 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1A6E000000000000C0DE2009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1A6E000000000000C0DE2005 /* NotificationService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1A6E000000000000C0DE0014 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1A6E000000000000C0DE000E /* IgniWidgets.swift in Sources */,
+				1A6E000000000000C0DE000B /* IgniStatus.swift in Sources */,
+				1A6E000000000000C0DE000D /* StatusViews.swift in Sources */,
+				1A6E000000000000C0DE000C /* CatGlyph.swift in Sources */,
+				1A6E000000000000C0DE0A03 /* RunActivity.swift in Sources */,
+				1A6E000000000000C0DE0A05 /* RunActivityViews.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		504EC3001FED79650016851F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9575E845302683A8004C1ED7 /* App.swift in Sources */,
+				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
+				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
+				1A6E000000000000C0DE0010 /* IgniWidgetsPlugin.swift in Sources */,
+				1A6E000000000000C0DE0F02 /* IgniQuickLookPlugin.swift in Sources */,
+				1A6E000000000000C0DE1002 /* IgniSignInPlugin.swift in Sources */,
+				1A6E000000000000C0DE1004 /* IgniHapticsPlugin.swift in Sources */,
+				1A6E000000000000C0DE1006 /* IgniLockPlugin.swift in Sources */,
+				1A6E000000000000C0DE1F02 /* IgniPushPlugin.swift in Sources */,
+				1A6E000000000000C0DE1008 /* IgniKeysPlugin.swift in Sources */,
+				1A6E000000000000C0DE0F04 /* IgniManagedPlugin.swift in Sources */,
+				1A6E000000000000C0DE0A04 /* RunActivity.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		1A6E000000000000C0DE200D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1A6E000000000000C0DE2008 /* IgniNotifications */;
+			targetProxy = 1A6E000000000000C0DE200C /* PBXContainerItemProxy */;
+		};
+		1A6E000000000000C0DE0019 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1A6E000000000000C0DE0013 /* IgniWidgets */;
+			targetProxy = 1A6E000000000000C0DE0018 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		504EC3101FED79650016851F /* LaunchScreen.storyboard */ = {
+			isa = PBXVariantGroup;
+			children = (
+				504EC3111FED79650016851F /* Base */,
+			);
+			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		1A6E000000000000C0DE200E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = IgniNotifications/IgniNotifications.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = IgniNotifications/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = igni;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.igni.mobile.notifications;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		1A6E000000000000C0DE200F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = IgniNotifications/IgniNotifications.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = IgniNotifications/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = igni;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.igni.mobile.notifications;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		1A6E000000000000C0DE001A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = IgniWidgets/IgniWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = IgniWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = igni;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.igni.mobile.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		1A6E000000000000C0DE001B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = IgniWidgets/IgniWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = IgniWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = igni;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.igni.mobile.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		504EC3141FED79650016851F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		504EC3151FED79650016851F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		504EC3171FED79650016851F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
+				PRODUCT_BUNDLE_IDENTIFIER = sh.igni.mobile;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		504EC3181FED79650016851F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.igni.mobile;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1A6E000000000000C0DE2010 /* Build configuration list for PBXNativeTarget "IgniNotifications" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1A6E000000000000C0DE200E /* Debug */,
+				1A6E000000000000C0DE200F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1A6E000000000000C0DE001C /* Build configuration list for PBXNativeTarget "IgniWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1A6E000000000000C0DE001A /* Debug */,
+				1A6E000000000000C0DE001B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		504EC2FF1FED79650016851F /* Build configuration list for PBXProject "App" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				504EC3141FED79650016851F /* Debug */,
+				504EC3151FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		504EC3161FED79650016851F /* Build configuration list for PBXNativeTarget "App" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				504EC3171FED79650016851F /* Debug */,
+				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "CapApp-SPM";
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4D22ABE82AF431CB00220026 /* CapApp-SPM */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */;
+			productName = "CapApp-SPM";
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 504EC2FC1FED79650016851F /* Project object */;
+}

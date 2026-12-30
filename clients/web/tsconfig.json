@@ -8,6 +8,7 @@
       "@ignite-ember/extension-bridge": ["../../../igni-sdk/packages/extension-bridge/src/index.ts"],
       "@ignite-ember/extension-bridge/*": ["../../../igni-sdk/packages/extension-bridge/src/*"],
       "@ignite-ember/ui-css": ["../../../igni-sdk/clients/ui/igni-ui.css"],
+      "@ignite-ember/ui-phone": ["../../../igni-sdk/packages/ui-phone/src/index.ts"],
       /*
        * igni-sdk's ``packages/`` (at ``../igni-sdk``, beside this
        * repository: vite.config.ts says why) sit outside this directory,

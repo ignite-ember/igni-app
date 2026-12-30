@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="2dp" android:paddingBottom="2dp">
+    <FrameLayout android:layout_width="20dp" android:layout_height="20dp">
+        <ImageView android:id="@+id/icon" android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/widget_running" android:contentDescription="@null" />
+        <ProgressBar android:id="@+id/ring" style="?android:attr/progressBarStyleHorizontal" android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:progressDrawable="@drawable/widget_ring" android:visibility="gone" />
+    </FrameLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="8dp" android:layout_marginEnd="6dp">
+        <TextView android:id="@+id/label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10sp" android:textColor="@color/widget_secondary" android:maxLines="1" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:text="RUNNING" />
+        <TextView android:id="@+id/title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="@color/widget_text" android:maxLines="1" android:ellipsize="end" android:text="Nothing" />
+    </LinearLayout>
+    <TextView android:id="@+id/failed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="@color/widget_red" android:maxLines="1" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:layout_marginEnd="6dp" android:visibility="gone" />
+    <TextView android:id="@+id/count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="18sp" android:textColor="@color/widget_text" android:maxLines="1" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:text="0" />
+</LinearLayout>

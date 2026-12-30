@@ -1,0 +1,72 @@
+name: Mobile
+
+# igni mobile (clients/mobile): the web UI in a Capacitor shell. Builds both
+# platforms unsigned, so a change that breaks the shell or the web build it
+# bundles fails here. Signed builds need the Apple team and the Android
+# upload key, which are not in this repository.
+on:
+  push:
+    branches: [main]
+    paths: ["clients/mobile/**", "clients/web/**", ".github/workflows/mobile.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["clients/mobile/**", "clients/web/**", ".github/workflows/mobile.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            os: ubuntu-latest
+          - platform: ios
+            os: macos-latest
+    steps:
+      # igni-app and igni-sdk side by side, as in ci.yml: the web client
+      # builds the SDKs from igni-sdk's source.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: igni-app
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ignite-ember/igni-sdk
+          path: igni-sdk
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        working-directory: igni-app/clients/mobile
+        run: |
+          npm ci --prefix ../web
+          npm ci
+
+      - name: Build the web UI and copy it into the native projects
+        working-directory: igni-app/clients/mobile
+        run: npm run sync
+
+      # The runner's preinstalled JDK 21 and Android SDK.
+      - name: Android debug build
+        if: matrix.platform == 'android'
+        working-directory: igni-app/clients/mobile/android
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME_21_X64 }}
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: iOS simulator build
+        if: matrix.platform == 'ios'
+        working-directory: igni-app/clients/mobile/ios/App
+        run: >
+          xcodebuild -project App.xcodeproj -scheme App
+          -configuration Debug -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO build

@@ -128,7 +128,11 @@ export function ConversationList({
   // status tick does not hand Virtuoso a new Footer to remount.
   const components = useMemo(
     () => ({
-      Header: () => <div aria-hidden="true" style={{ height: HEADER_SPACER_PX }} />,
+      // igni mobile adds the status bar's height (`--conversation-head-space`
+      // in theme.css): there the chat runs up under it.
+      Header: () => (
+        <div aria-hidden="true" style={{ height: `var(--conversation-head-space, ${HEADER_SPACER_PX}px)` }} />
+      ),
       Footer: () => <TypingFooter runPhase={runPhase} />,
     }),
     [runPhase],

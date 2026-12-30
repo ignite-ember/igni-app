@@ -14,10 +14,16 @@
  * the component reports back up. No internals are exported for testing.
  */
 
-import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render } from "@testing-library/react";
 
 import { EditableInput } from "./EditableInput";
+
+const mobile = vi.hoisted(() => ({ app: false }));
+vi.mock("../mobile", async (actual) => ({
+  ...(await actual<typeof import("../mobile")>()),
+  isMobileApp: () => mobile.app,
+}));
 
 /** Mount with `value`, then make the component re-read its own DOM. */
 function roundTrip(value: string): string {
@@ -227,5 +233,43 @@ describe("Backspace after a pill", () => {
     expect(onKeyDown).not.toHaveBeenCalled();
     expect(el.querySelector("[data-pill-path]")).toBeNull();
     expect(onValueChange).toHaveBeenLastCalledWith("see ", 4);
+  });
+});
+
+describe("losing focus on the phone app", () => {
+  afterEach(() => {
+    mobile.app = false;
+  });
+
+  /** Leave the caret in the field, then move focus away. */
+  async function blurWithCaretInside(): Promise<Selection> {
+    const { container } = render(
+      <>
+        <EditableInput value="hello" onValueChange={vi.fn()} />
+        <button type="button">elsewhere</button>
+      </>,
+    );
+    const el = container.querySelector('[contenteditable="true"]') as HTMLElement;
+    (container.querySelector("button") as HTMLElement).focus();
+    // WebKit leaves the caret in the field it blurs; jsdom moved it with
+    // the focus, so it goes back. jsdom cannot focus a contenteditable
+    // either: the focus moving away is the event React hears as the blur.
+    const sel = window.getSelection()!;
+    sel.collapse(el.firstChild ?? el, 0);
+    fireEvent.focusOut(el);
+    // The drop waits a frame, to see where focus went.
+    await act(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+    return sel;
+  }
+
+  it("drops the caret it leaves behind, so a hardware key with nothing focused types nowhere", async () => {
+    mobile.app = true;
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    expect((await blurWithCaretInside()).rangeCount).toBe(0);
+  });
+
+  it("off the phone app the selection stays, as before", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    expect((await blurWithCaretInside()).rangeCount).toBe(1);
   });
 });

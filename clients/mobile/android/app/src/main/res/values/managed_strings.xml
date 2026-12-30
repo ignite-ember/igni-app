@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- How an MDM's console names igni's managed settings (xml/app_restrictions.xml). -->
+<resources>
+    <string name="managed_gateway_url">Gateway URL</string>
+    <string name="managed_gateway_url_about">Your Fleet gateway, an https address: the desktop\'s fleet.gateway_url. Set, it cannot be changed on the phone.</string>
+    <string name="managed_tenant_id">Tenant</string>
+    <string name="managed_tenant_id_about">The tenant to sign in to; skips the tenant picker.</string>
+    <string name="managed_oidc_issuer">Sign-in issuer</string>
+    <string name="managed_oidc_issuer_about">igni server\'s issuer URL. Leave empty to use igni server\'s discovery.</string>
+    <string name="managed_oidc_client_id">Sign-in client ID</string>
+    <string name="managed_oidc_client_id_about">The OIDC client registered for igni mobile. Leave empty to use igni server\'s discovery.</string>
+    <string name="managed_allow_gateway_change">Allow another gateway</string>
+    <string name="managed_allow_gateway_change_about">Whether people may point the app at another gateway. Always off while Gateway URL is set.</string>
+    <string name="managed_push_mode">Notifications</string>
+    <string name="managed_push_mode_about">Relay sends approvals through igni\'s push relay; None, for air-gapped tenants, checks only while the app is open.</string>
+    <string name="managed_notification_approvals">Approve from notifications</string>
+    <string name="managed_notification_approvals_about">Allows approving tier 1 requests from the notification, on an unlocked device.</string>
+    <string name="managed_biometrics">Require the app lock</string>
+    <string name="managed_biometrics_about">Keeps igni\'s lock on, so people can\'t turn it off: igni opens after a fingerprint, face or the screen lock.</string>
+    <string name="managed_block_screenshots">Block screenshots</string>
+    <string name="managed_block_screenshots_about">Blocks screenshots and recordings, and hides igni in recent apps.</string>
+    <string name="managed_copy_out">Allow copying out</string>
+    <string name="managed_copy_out_about">Allows copying text out of the app.</string>
+    <string name="managed_offline_cache">Offline cache (MB)</string>
+    <string name="managed_offline_cache_about">The cap on the encrypted read cache; 0 turns it off.</string>
+    <string name="managed_client_identity">Client certificate</string>
+    <string name="managed_client_identity_about">Managed presents an MDM-provisioned client certificate for mTLS.</string>
+    <string name="managed_support_url">Support URL</string>
+    <string name="managed_support_url_about">Shown in the app\'s Server settings and on error screens.</string>
+    <string name="managed_config_version">Configuration version</string>
+    <string name="managed_config_version_about">The schema version: 1.</string>
+    <string-array name="managed_push_mode_names">
+        <item>Relay</item>
+        <item>None</item>
+    </string-array>
+    <string-array name="managed_push_mode_values">
+        <item>relay</item>
+        <item>none</item>
+    </string-array>
+    <string-array name="managed_client_identity_names">
+        <item>None</item>
+        <item>Managed</item>
+    </string-array>
+    <string-array name="managed_client_identity_values">
+        <item>none</item>
+        <item>managed</item>
+    </string-array>
+</resources>

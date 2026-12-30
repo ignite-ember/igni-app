@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { IgniClient } from "../../protocol/client";
 import { ArrowUpIcon, FolderIcon } from "../Icons";
 import { Button } from "../page/Button";
+import { usePhoneLayout, PhoneDirectoryPicker } from "../../mobile";
 
 interface DirListing {
   path: string;
@@ -17,13 +18,7 @@ interface DirListing {
  * for a new session: navigate by clicking, jump via the editable
  * path field, confirm with "Use this folder".
  */
-export function DirectoryPicker({
-  client,
-  title,
-  initialPath,
-  onSelect,
-  onCancel,
-}: {
+interface PickerProps {
   client: IgniClient;
   title: string;
   /** Where to start browsing — the session's currently locked dir.
@@ -31,7 +26,21 @@ export function DirectoryPicker({
   initialPath?: string;
   onSelect: (path: string) => void;
   onCancel: () => void;
-}) {
+}
+
+/** igni mobile on a phone gets iOS's document picker (PhoneDirectoryPicker);
+ *  everywhere else keeps this dialog. */
+export function DirectoryPicker(props: PickerProps) {
+  return usePhoneLayout() ? <PhoneDirectoryPicker {...props} /> : <DesktopDirectoryPicker {...props} />;
+}
+
+function DesktopDirectoryPicker({
+  client,
+  title,
+  initialPath,
+  onSelect,
+  onCancel,
+}: PickerProps) {
   const [listing, setListing] = useState<DirListing | null>(null);
   const [pathInput, setPathInput] = useState("");
   const [showHidden, setShowHidden] = useState(false);

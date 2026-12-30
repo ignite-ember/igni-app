@@ -14,6 +14,7 @@ import { Button } from "./page/Button";
 import { BackendVersionChip } from "./StatusBits";
 import { ThemeToggle } from "./ThemeToggle";
 import { CatSwitch } from "./CatSwitch";
+import { PhoneServerChip, PhoneServerRow, phoneSignOut, usePhoneLayout } from "../mobile";
 
 /**
  * The account chip and its menu: who is signed in, and Log out.
@@ -52,6 +53,7 @@ export function AccountMenu({
   onLogOut: () => void;
 }) {
   const [accountMenu, setAccountMenu] = useState(false);
+  const phone = usePhoneLayout();
   const [cloudName, setCloudName] = useState("");
   // The server's own name wins; until it arrives, a name read off the
   // address beats showing the raw address as if it were the name. The
@@ -108,6 +110,10 @@ export function AccountMenu({
     return () => document.removeEventListener("keydown", onKey);
   }, [accountMenu]);
 
+  // igni mobile, not connected: where it is trying to connect, in the
+  // chip's place, so a wrong gateway can be put right.
+  if (phone && status === null) return <PhoneServerChip />;
+
   return (
     <>
       <AccountChip
@@ -152,9 +158,13 @@ export function AccountMenu({
               <ThemeToggle />
             </div>
             <div className="popup-item account-menu-theme">
-              <span className="cmd">Cat in the header</span>
+              {/* igni mobile keeps the cat in the chat, not a header. */}
+              <span className="cmd">{phone ? "Cat in the chat" : "Cat in the header"}</span>
               <CatSwitch />
             </div>
+            {/* igni mobile: where it connects, and what the organization
+                set on this phone. */}
+            {phone && <PhoneServerRow onOpen={() => setAccountMenu(false)} />}
             <div className="account-menu-sep" />
             {/* Signing out is an action, so it is the button kit's button;
                 the rows above it state facts and carry switches. */}
@@ -163,7 +173,9 @@ export function AccountMenu({
               size="sm"
               onClick={() => {
                 setAccountMenu(false);
-                onLogOut();
+                // igni mobile signs the phone out, not the cloud igni it
+                // reaches through the gateway.
+                if (!phoneSignOut()) onLogOut();
               }}
             >
               Log out

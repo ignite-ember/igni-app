@@ -19,3 +19,6 @@ shots/
 landing-shots/
 account-shots/
 wave2-shots/
+# igni mobile's build (`npm run build:mobile`), which the Capacitor shell
+# serves; built, never committed, like `dist/`.
+dist-mobile/

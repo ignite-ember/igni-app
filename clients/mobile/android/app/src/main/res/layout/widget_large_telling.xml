@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <FrameLayout android:layout_width="60dp" android:layout_height="60dp" >
+        <ImageView android:id="@+id/cat" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/cat_thinking" android:contentDescription="@null" />
+        <TextView android:id="@+id/badge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10sp" android:textColor="@color/widget_secondary" android:maxLines="1" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:layout_gravity="top|end"/>
+    </FrameLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="12dp">
+        <TextView android:id="@+id/headline" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="19sp" android:textColor="@color/widget_text" android:maxLines="1" android:ellipsize="end" android:fontFamily="sans-serif-medium" />
+        <TextView android:id="@+id/detail" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/widget_secondary" android:maxLines="1" android:ellipsize="end" />
+    </LinearLayout>
+</LinearLayout>

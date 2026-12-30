@@ -41,6 +41,17 @@ describe("adding", () => {
     expect(c.pages.has("acme.scan")).toBe(true);
   });
 
+  it("keeps a page's icon on its sidebar link, and says it by kind", () => {
+    const c = fresh();
+    const icon = "data:image/svg+xml;base64,PHN2Zy8+";
+
+    c.install("acme.scanner", { pages: [{ kind: "acme.scan", label: "Scanner", sidebar: true, icon }] });
+
+    expect(c.sidebar().find((l) => l.kind === "acme.scan")?.icon).toBe(icon);
+    expect(c.iconOf("acme.scan")).toBe(icon);
+    expect(c.iconOf("plugins")).toBe("");
+  });
+
   it("registers a page without a sidebar link when it does not", () => {
     const c = fresh();
     c.install("acme.scanner", {

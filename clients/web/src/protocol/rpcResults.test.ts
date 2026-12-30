@@ -71,7 +71,7 @@ describe("RPC results", () => {
     expect(result.extensions).toHaveLength(1);
     const [kb] = result.extensions;
     expect(kb).toMatchObject({ id: "kb", name: "Knowledge", menu: [], indicators: [], values: {} });
-    expect(kb.pages).toEqual([{ kind: "kb", label: "KB", sidebar: true, entry: "/" }]);
+    expect(kb.pages).toEqual([{ kind: "kb", label: "KB", sidebar: true, entry: "/", icon: "" }]);
     expect(ListExtensionsResult.parse(undefined).extensions).toEqual([]);
   });
 

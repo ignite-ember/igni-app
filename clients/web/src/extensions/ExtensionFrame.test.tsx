@@ -15,11 +15,17 @@
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ExtensionFrame, INSET_TOKEN } from "./ExtensionFrame";
+import { ExtensionFrame, INSET_TOKEN, WAKE_BY_MS } from "./ExtensionFrame";
 import { connect, SCHEMA_VERSION, SchemaMismatchError } from "@ignite-ember/extension-bridge";
 import { BRIDGE_VERSION, methodAllowed } from "@ignite-ember/extension-bridge/protocol";
 
 const ORIGIN = "http://127.0.0.1:54321";
+
+const mobile = vi.hoisted(() => ({ app: false }));
+vi.mock("../mobile", async (actual) => ({
+  ...(await actual<typeof import("../mobile")>()),
+  isMobileApp: () => mobile.app,
+}));
 
 /** The reply the host posted into the frame, if it posted one. */
 function repliesTo(frame: HTMLIFrameElement): unknown[] {
@@ -338,6 +344,57 @@ describe("the handshake", () => {
         theme: "light",
       }),
     );
+  });
+
+  it("tells the frame it is on a phone in igni mobile, and says nothing on a desktop", () => {
+    const desktop = mount();
+    desktop.frame.dispatchEvent(new Event("load"));
+    const greeting = repliesTo(desktop.frame).find(
+      (m) => (m as { kind?: string }).kind === "hello",
+    );
+    expect(greeting).not.toHaveProperty("surface");
+
+    mobile.app = true;
+    try {
+      const phone = mount();
+      phone.frame.dispatchEvent(new Event("load"));
+      expect(repliesTo(phone.frame)).toContainEqual(
+        expect.objectContaining({ kind: "hello", surface: "phone" }),
+      );
+    } finally {
+      mobile.app = false;
+    }
+  });
+
+  it("on a phone, keeps the page out of sight until it speaks with its nonce; on a desktop, shows it at once", async () => {
+    expect(mount().frame.hasAttribute("data-asleep")).toBe(false);
+
+    mobile.app = true;
+    try {
+      const { frame } = mount();
+      expect(frame.hasAttribute("data-asleep")).toBe(true);
+      const nonce = handshake(frame);
+      // A message without the nonce is not the page speaking.
+      send(frame, { kind: "navigate", nonce: "someone else's", to: "x" });
+      await new Promise((r) => requestAnimationFrame(r));
+      expect(frame.hasAttribute("data-asleep")).toBe(true);
+      send(frame, { kind: "location", nonce, state: {} });
+      await waitFor(() => expect(frame.hasAttribute("data-asleep")).toBe(false));
+    } finally {
+      mobile.app = false;
+    }
+  });
+
+  it("on a phone, shows a page that never speaks soon after greeting it", async () => {
+    mobile.app = true;
+    try {
+      const { frame } = mount();
+      handshake(frame);
+      expect(frame.hasAttribute("data-asleep")).toBe(true);
+      await waitFor(() => expect(frame.hasAttribute("data-asleep")).toBe(false), { timeout: WAKE_BY_MS + 500 });
+    } finally {
+      mobile.app = false;
+    }
   });
 
   it("gives two frames two different nonces", () => {

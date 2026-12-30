@@ -4,7 +4,10 @@
  *  page's one primary "+ Add" button. Pass it as the frame's
  *  `headerExtras`, or as {@link PageTabs}' `controls`. */
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+import { usePhoneLayout } from "../../mobile";
 
 import { FilterIcon, GearIcon, NamedIcon, RefreshIcon, SortIcon } from "../Icons";
 import { ControlMenu } from "../panels/ControlMenu";
@@ -62,6 +65,13 @@ export function PageHeaderControls<F extends string, S extends string>({
 }) {
   // Only one menu open at a time.
   const [openMenu, setOpenMenu] = useState<"sort" | "filter" | null>(null);
+  // igni mobile puts the icon buttons in the header's trailing slot
+  // (AppHeader); the search and the add button stay with the page.
+  const phone = usePhoneLayout();
+  const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setActionSlot(phone ? document.getElementById("app-header-actions") : null);
+  }, [phone]);
 
   const menu = <K extends string>(
     which: "filter" | "sort",
@@ -82,16 +92,8 @@ export function PageHeaderControls<F extends string, S extends string>({
     />
   );
 
-  return (
-    <div className="page-controls">
-      {search && (
-        <PanelSearch
-          value={search.value}
-          onChange={search.onChange}
-          placeholder={search.placeholder}
-          label={search.label}
-        />
-      )}
+  const icons = (
+    <>
       {filter && menu("filter", filter, "Filter", <FilterIcon />)}
       {sort && menu("sort", sort, "Sort", <SortIcon />)}
       {refresh && (
@@ -116,6 +118,20 @@ export function PageHeaderControls<F extends string, S extends string>({
           <GearIcon />
         </Button>
       )}
+    </>
+  );
+
+  return (
+    <div className="page-controls">
+      {search && (
+        <PanelSearch
+          value={search.value}
+          onChange={search.onChange}
+          placeholder={search.placeholder}
+          label={search.label}
+        />
+      )}
+      {actionSlot ? createPortal(icons, actionSlot) : icons}
       {add && (
         <Button
           variant="primary"

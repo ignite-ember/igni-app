@@ -4,6 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 import type { FolderPick } from "./projectFolderPicker";
 import { ShellActions } from "./shellActions";
 
+const mobile = vi.hoisted(() => ({ app: false }));
+vi.mock("../mobile", async (actual) => ({
+  ...(await actual<typeof import("../mobile")>()),
+  isMobileApp: () => mobile.app,
+}));
+
 function setup(pick: FolderPick = { kind: "cancelled" }) {
   const deps = {
     client: {} as never,
@@ -48,6 +54,18 @@ describe("ShellActions.pickProject", () => {
       expect(deps.controller.sessions.attachFolder).not.toHaveBeenCalled();
     } finally {
       window.history.replaceState(null, "", "/");
+    }
+  });
+
+  it("in igni mobile opens the in-app picker, never a dialog on the backend's computer", async () => {
+    mobile.app = true;
+    try {
+      const { deps, actions } = setup({ kind: "picked", path: "/Users/me/local" });
+      await actions.pickProject();
+      expect(deps.folderPicker.pick).not.toHaveBeenCalled();
+      expect(deps.windowModel.openPanel).toHaveBeenCalledWith("dir-picker");
+    } finally {
+      mobile.app = false;
     }
   });
 

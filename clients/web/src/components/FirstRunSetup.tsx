@@ -17,6 +17,7 @@
  * which has no tests.
  */
 
+import { isMobileApp } from "../mobile";
 import { Button } from "./page/Button";
 
 export function FirstRunSetup({
@@ -53,7 +54,14 @@ export function FirstRunSetup({
           away on first start, so it sent people to a file nothing reads.
           And "igni Cloud" is gone: Ignite Ember hosts nothing, and the
           models come from the organisation's own igni server. */}
-      {!cloud && (
+      {/* igni mobile has no config file to edit: it says only where the
+          models come from. */}
+      {!cloud && isMobileApp() && !signedInAs && (
+        <p className="welcome-setup-note">
+          Signing in finds the models your organisation's igni server routes to.
+        </p>
+      )}
+      {!cloud && !isMobileApp() && (
         <p className="welcome-setup-note">
           {signedInAs ? "" : "Signing in finds the models your organisation's igni server routes to. "}
           To bring your own, add an entry to <code>models.registry</code> in{" "}

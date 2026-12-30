@@ -78,6 +78,15 @@ export function MenuIcon({ size = 16 }: IconProps) {
   );
 }
 
+/** A speech bubble: the phone tab bar's way back to the open chat. */
+export function ChatBubbleIcon({ size = 16 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M3 3.5h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H8l-3 2.5v-2.5H3a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z" />
+    </Svg>
+  );
+}
+
 /** Sidebar toggle: a window with a left pane. The pane is filled when
  *  the sidebar is open and hollow when it is closed, so the one glyph
  *  shows both states (Lucide "panel-left"). */

@@ -3,6 +3,7 @@ import { useConnectionGeneration } from "../cloud/useConnectionGeneration";
 import { Drawer } from "../components/panels/Drawer";
 import type { IgniClient } from "../protocol/client";
 import { HostModelReply, ServiceTokenReply } from "../protocol/rpcResults";
+import { isMobileApp } from "../mobile";
 import { ExtensionPage, type ExtensionPageProps, type ExtensionSummary } from "./ExtensionPage";
 import { OpenOnWeb } from "./OpenOnWeb";
 
@@ -71,8 +72,13 @@ export function ExtensionPageHost({
       title={page.label}
       titleInBody
       selfScrolling
+      // Not in igni mobile: there an extension's page is one of the app's
+      // screens, drawn to the top edge by the extension itself, and a
+      // link out to a website would only say it is not.
       headerExtras={
-        extension.web_url ? <OpenOnWeb url={extension.web_url} name={extension.name} /> : undefined
+        extension.web_url && !isMobileApp() ? (
+          <OpenOnWeb url={extension.web_url} name={extension.name} />
+        ) : undefined
       }
       onClose={onClose}
     >

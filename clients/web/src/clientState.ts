@@ -155,10 +155,26 @@ export function ensureClientId(viewKey = "", backend = "local"): string {
  *  through sign-in, glance at what is waiting, find in the conversation. */
 export type PanelKind = "notifications" | "search" | "login" | "dir-picker" | "files";
 
-/** `Panel`: what is open over the chat. One at a time. */
+/** `Panel`: what is open over the chat. One at a time — but a panel
+ *  that is a step over the chat (the folder picker, chat search, signing
+ *  in) can name in `params.beside` the work it leaves in view, where the
+ *  window shows its work beside the chat ({@link WindowModel.keepWorkBeside}). */
 export interface Panel {
   kind: PanelKind | string;
   params?: Record<string, unknown> | null;
+}
+
+/** The panels that show the window's work, the files and the inbox,
+ *  rather than a step taken over the chat. */
+export const WORK_PANELS: ReadonlySet<string> = new Set<PanelKind>(["files", "notifications"]);
+
+/** The work panel in view: the one open, or the one the panel open over
+ *  the chat keeps beside it; `null` for none. */
+export function workInView(panel: Panel | null): string | null {
+  if (!panel) return null;
+  if (WORK_PANELS.has(panel.kind)) return panel.kind;
+  const beside = panel.params?.beside;
+  return typeof beside === "string" && WORK_PANELS.has(beside) ? beside : null;
 }
 
 /** At or below this window width the sidebar starts closed, and picking
@@ -385,6 +401,9 @@ export class WindowModel {
    * count. F5 (igni-app #96, CHAT-027).
    */
   private readonly writer: string;
+  /** Whether the window shows its work beside the chat, not over it
+   *  ({@link keepWorkBeside}). */
+  private workBeside = false;
 
   constructor(
     private client: IgniClient,
@@ -587,13 +606,28 @@ export class WindowModel {
     else send();
   }
 
-  /** Open `kind` over the chat, replacing whatever was open. */
-  openPanel(kind: PanelKind): void {
-    this.write("panel", { kind });
+  /** Say whether the window shows its work beside the chat rather than
+   *  over it, as igni mobile's split screen does: the files or the inbox
+   *  on one side, the chat on the other. While it does, a step opened
+   *  over the chat ({@link openPanel}) keeps the work in view, and gives
+   *  it back when it closes. */
+  keepWorkBeside(on: boolean): void {
+    this.workBeside = on;
   }
 
+  /** Open `kind` over the chat, replacing whatever was open — except the
+   *  work kept beside the chat, when {@link keepWorkBeside} says so. */
+  openPanel(kind: PanelKind): void {
+    const beside = this.workBeside && !WORK_PANELS.has(kind) ? workInView(this.get("panel")) : null;
+    this.write("panel", beside ? { kind, params: { beside } } : { kind });
+  }
+
+  /** Close the panel; a step over the chat gives back the work it kept
+   *  beside it while the window still shows its work so. */
   closePanel(): void {
-    this.write("panel", null);
+    const open = this.get("panel");
+    const beside = this.workBeside && open && !WORK_PANELS.has(open.kind) ? workInView(open) : null;
+    this.write("panel", beside ? { kind: beside } : null);
   }
 
   /** Open `kind`, or close it when it is what is open. */

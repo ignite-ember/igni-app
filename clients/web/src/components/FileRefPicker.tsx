@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { IgniClient } from "../protocol/client";
+import { isMobileApp } from "../mobile";
 
 /** Picks an existing project file via the BE's complete_files RPC.
  *  Returns a relative path the BE's @-mention handler can resolve;
@@ -46,6 +47,7 @@ export function FileRefPicker({
         <input
           ref={inputRef}
           className="file-ref-input"
+          enterKeyHint={isMobileApp() ? "search" : undefined}
           placeholder="Search files in this project…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

@@ -1,0 +1,26 @@
+{
+  "name": "@ignite-ember/igni-mobile",
+  "private": true,
+  "version": "0.1.0",
+  "description": "igni mobile: the shared web UI (clients/web) in a Capacitor shell for iOS and Android",
+  "type": "module",
+  "scripts": {
+    "build:web": "npm --prefix ../web run build:mobile",
+    "sync": "npm run build:web && cap sync",
+    "ios": "npm run sync && cap run ios",
+    "android": "npm run sync && cap run android",
+    "open:ios": "cap open ios",
+    "open:android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/ios": "9.2.1",
+    "@capacitor/keyboard": "9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1",
+    "typescript": "5.9.3"
+  }
+}

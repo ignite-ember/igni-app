@@ -1,0 +1,10 @@
+<dict>
+    <key>oidcIssuer</key>
+    <string>https://igni.example.com</string>
+    <key>allowNotificationApprovals</key>
+    <true/>
+    <key>supportUrl</key>
+    <string>https://help.example.com/igni</string>
+    <key>configVersion</key>
+    <integer>1</integer>
+</dict>
