@@ -418,36 +418,44 @@ for (const { cmd, becomes } of MODES) {
   });
 }
 
-test("/rename refuses to confirm a rename it did not make", async ({
-  page,
-  liveBe,
-}) => {
-  // The usage line is in ANSWERS above; this is the half that does
-  // something. A command whose only tested path is its error message
-  // is a command nobody has run.
-  //
-  // And this is the state every freshly-opened app is in. Agno does
-  // not write a session row until the first run completes, so a page
-  // load — or "+ New chat" — leaves nothing to rename. `/rename` used
-  // to answer "Session renamed to: X" anyway: `rename_session`
-  // updated no rows, raised nothing, and the confirmation was
-  // unconditional. The sidebar never showed X and never would.
-  await page.goto(`/?ws=${encodeURIComponent(liveBe.wsUrl)}`);
-  await connected(page);
-  await page.getByRole("button", { name: /^\+ New chat$/ }).click();
+test(
+  "/rename before the first message keeps the name, and the list shows it after the reply",
+  { tag: "@needs-model" },
+  async ({ page, liveBe }) => {
+    // The usage line is in ANSWERS above; this is the half that does
+    // something. A command whose only tested path is its error message
+    // is a command nobody has run.
+    //
+    // And this is the state every freshly-opened app is in. Agno does
+    // not write a session row until the first run completes, so a page
+    // load — or "+ New chat" — has no row to rename. igni-core holds the
+    // name and writes it when the first reply is saved. It once said
+    // "Session renamed to: X" and wrote nothing, so the answer alone
+    // proves nothing: the sidebar has to show X.
+    const why = whyNoModel();
+    if (why) test.skip(true, why);
 
-  const name = `e2e-renamed-${Date.now()}`;
-  await runCommand(page, `/rename ${name}`);
-  await shot(page, "ans-rename-unsaved");
+    await page.goto(`/?ws=${encodeURIComponent(liveBe.wsUrl)}`);
+    await connected(page);
+    await page.getByRole("button", { name: /^\+ New chat$/ }).click();
 
-  const conversation = page.locator(".conversation");
-  await expect(conversation).toContainText(/Nothing to rename yet/i, {
-    timeout: 30_000,
-  });
-  // And specifically not the confirmation. Asserted separately: a
-  // build that printed both would satisfy the line above.
-  await expect(conversation).not.toContainText(`Session renamed to: ${name}`);
-});
+    const name = `e2e-renamed-${Date.now()}`;
+    await runCommand(page, `/rename ${name}`);
+    await shot(page, "ans-rename-unsaved");
+
+    // It says the name is not in the list yet, rather than only "renamed".
+    await expect(page.locator(".conversation")).toContainText(
+      `Session renamed to: ${name}. The list shows it once the first reply is saved.`,
+      { timeout: 30_000 },
+    );
+
+    await runCommand(page, "Reply with exactly NAMED.");
+    await expect(
+      page.locator(".msg-assistant").filter({ hasText: "NAMED" }).first(),
+    ).toBeVisible({ timeout: 120_000 });
+    await expect(page.locator(".sidebar")).toContainText(name, { timeout: 30_000 });
+  },
+);
 
 test("the credential commands are offered but not run here", async ({
   page,

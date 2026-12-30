@@ -52,3 +52,18 @@ test("the commands row swipes, and the chat around it stays put", async ({ page,
   });
   expect(panned, "the conversation pans sideways").toBe(0);
 });
+
+test("the cat sits on its spot in the empty chat, though a row under it comes late", async ({ page, backend, appUrl }) => {
+  await openPhone(page, backend, appUrl);
+  const top = (selector: string) => page.locator(selector).evaluate((el) => el.getBoundingClientRect().top);
+  const apart = async () => Math.abs((await top(".phone-cat-fur")) - (await top(".welcome-cat-spot")));
+  await expect.poll(apart).toBeLessThan(0.5);
+
+  // The welcome is centred over what is under it, so this moves the spot.
+  const before = await top(".welcome-cat-spot");
+  await page.locator(".conversation").evaluate((el) => {
+    el.style.marginBottom = "40px";
+  });
+  await expect.poll(() => top(".welcome-cat-spot")).toBeLessThan(before - 5);
+  await expect.poll(apart).toBeLessThan(0.5);
+});
