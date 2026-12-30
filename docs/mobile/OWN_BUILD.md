@@ -84,12 +84,16 @@ you state depends on how you run them.
 
 The relay, `igni-push-relay`, comes from Ignite Ember. It keeps no data: it
 gets an organization's id, an ask's id and the phones' push tokens, and never
-what was asked. Its README has every setting. For your build:
+what was asked. It is one small container, which you build from its code and
+start with its `compose.yaml`; its README has every setting. For your build:
 
 - `RELAY_APNS_TOPIC` is your app id;
 - `RELAY_APNS_TEAM_ID`, `RELAY_APNS_KEY_ID` and `RELAY_APNS_KEY_FILE` are your
   team's and your key's;
-- `python -m igni_push_relay new-key <name>` makes the key igni server uses.
+- `docker run --rm igni-push-relay new-key <name>` makes the key igni server
+  uses, and its line for the relay's `deployments.json`;
+- a deployment may push 1000 phones a minute; `RELAY_PHONES_PER_MINUTE`
+  changes that.
 
 ## 6. Point igni server at both
 
