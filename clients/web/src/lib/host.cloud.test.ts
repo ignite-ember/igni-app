@@ -58,6 +58,24 @@ describe("the switch's commands", () => {
     host.reportLocalActivity({ session_id: "", runs: 0, approvals: 0 });
   });
 
+  it("opens, makes, renames and deletes a cloud space through the shell", async () => {
+    const invoke = vi.fn<Invoke>(async () => null);
+    const host = desktop(invoke);
+    await host.openSpace("s2");
+    await host.makeSpace("Release work", "v2");
+    await host.renameSpace("s2", "Ship it");
+    await host.deleteSpace("s2");
+    expect(invoke.mock.calls).toEqual([
+      ["open_space", { space: "s2" }],
+      ["make_space", { name: "Release work", profileId: "v2" }],
+      ["rename_space", { space: "s2", name: "Ship it" }],
+      ["delete_space", { space: "s2" }],
+    ]);
+    delete window.__TAURI__;
+    await expect(host.openSpace("s2")).rejects.toThrow(/only the desktop app/);
+    await expect(host.deleteSpace("s2")).rejects.toThrow(/only the desktop app/);
+  });
+
   it("reads a failed state call as none", async () => {
     const host = desktop(async () => {
       throw new Error("no such command");

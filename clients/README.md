@@ -41,6 +41,8 @@ On Cloud, the shell runs only an account-only backend on this computer
 (`--account-only`, for the sign-in and the group's policy) and relays the
 window to igni in the cloud workspace; files, terminals and settings then come
 from the workspace.
+A person may keep several cloud spaces, each a machine with chats of its own;
+the composer dock's menu picks, makes, renames and deletes them under Cloud.
 
 The release notes in [`docs/releases/`](../docs/releases/) say what each
 version changed. The verification log that used to be kept in

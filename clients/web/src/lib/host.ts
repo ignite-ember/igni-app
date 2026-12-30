@@ -100,8 +100,8 @@ const HOST_MENU_TYPE = "igni:menu";
 const HOST_OPEN_LINK_TYPE = "igni:open-link";
 /** The desktop shell's cloud switch changed (`igni-backend-state`). */
 const HOST_BACKEND_STATE_TYPE = "igni:backend-state";
-/** What started a connect to the cloud: the switch, **Retry** or **Sign in**. */
-type CloudConnectTrigger = "switch" | "retry" | "sign_in";
+/** What started a connect to the cloud: the switch, another space, **Retry** or **Sign in**. */
+type CloudConnectTrigger = "switch" | "space" | "retry" | "sign_in";
 
 /** Header descendants that keep their own click rather than dragging. */
 const DRAG_EXEMPT =
@@ -460,6 +460,31 @@ export class Host {
     if (!invoke) throw new Error("only the desktop app switches sides");
     if (side === "cloud") await this.connect(invoke, "switch", "switch_backend", { side });
     else await invoke("switch_backend", { side });
+  }
+
+  /** The person's cloud spaces: open one (every window goes to it), make,
+   *  rename or delete one. Each rejects with the shell's or igni server's
+   *  sentence. */
+  async openSpace(space: string): Promise<void> {
+    await this.connect(this.spacesInvoke(), "space", "open_space", { space });
+  }
+
+  async makeSpace(name: string, profileId: string): Promise<void> {
+    await this.spacesInvoke()("make_space", { name, profileId });
+  }
+
+  async renameSpace(space: string, name: string): Promise<void> {
+    await this.spacesInvoke()("rename_space", { space, name });
+  }
+
+  async deleteSpace(space: string): Promise<void> {
+    await this.spacesInvoke()("delete_space", { space });
+  }
+
+  private spacesInvoke(): (cmd: string, args?: Record<string, unknown>) => Promise<unknown> {
+    const invoke = this.invoke();
+    if (!invoke) throw new Error("only the desktop app has cloud spaces");
+    return invoke;
   }
 
   /** The needs-sign-in banner's **Sign in**. */

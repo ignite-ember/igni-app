@@ -162,6 +162,11 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   "components/BackendSwitch.tsx": {
     pending: ["busy", "error"],
   },
+  "components/CloudSpaces.tsx": {
+    // Which form the picker shows in place of its list.
+    menu: ["form"],
+    pending: ["busy", "error"],
+  },
   "components/BackendBanner.tsx": {
     pending: ["busy", "error"],
   },

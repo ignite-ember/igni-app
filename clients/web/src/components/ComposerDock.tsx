@@ -7,6 +7,7 @@ import type { PermissionMode } from "./composer/permissionModes";
 import type { PermissionModeState } from "../protocol/permissionModeState";
 import type { PermissionModeName, StatusUpdate } from "../protocol/messages";
 import { BackendSwitch } from "./BackendSwitch";
+import { CloudSpaces } from "./CloudSpaces";
 import { CheckIcon, ChevronIcon, CloudIcon, FolderIcon } from "./Icons";
 import { SessionContext, type SessionContextActions } from "./StatusBits";
 
@@ -60,12 +61,14 @@ export function ComposerDock({
     <>
     <div className="composer-dock">
       {/* Where igni runs. A menu to switch when the group offers both
-          sides; otherwise a plain, read-only label so the person can
+          sides, or to pick a cloud space when there is one to pick;
+          otherwise a plain, read-only label so the person can
           still see which side was chosen for them. */}
       {backend &&
-        (backend.switchVisible ? (
+        (backend.switchVisible || backend.spacesVisible ? (
           <DockMenu label={chipLabel(backend)} title="Where igni runs" icon={envIcon}>
             <BackendSwitch backend={backend} />
+            <CloudSpaces backend={backend} />
           </DockMenu>
         ) : (
           <span className="dock-static" title={chipTitle(backend)}>

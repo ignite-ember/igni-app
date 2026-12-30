@@ -19,6 +19,7 @@ use super::relay::close::{Upstream, CLOSE_GOING_AWAY, CLOSE_RESTART, GROUP_LOCAL
 use super::relay::dial::DialError;
 use super::relay::RelayEvent;
 use super::sign_in::SignInRetry;
+use super::spaces::{Space, SpaceOffer};
 use super::state::{BackendState, CredentialPush, Event, LocalActivity, QueueInfo, Side, Unreachable};
 
 /// How long a move to the cloud the organisation asked for waits for a
@@ -61,6 +62,8 @@ pub(crate) enum Effect {
     /// `PUT /v1/me/cloud/events-owner`, best effort.
     PutEventsOwner(EventsOwner),
     Remember(Side),
+    /// Keep the space this account opens; `None` for its own VM.
+    RememberSpace(Option<String>),
     /// Close every relay connection with this code.
     CloseUpstreams(u16),
     RecheckDiscovery,
@@ -89,6 +92,9 @@ pub(crate) enum Notice {
     MovedToCloud { after_wait: bool, approvals_dropped: u32 },
     /// The organisation now runs igni on this computer.
     MovedToLocal,
+    /// The space this computer had open is no longer the person's, so
+    /// their own VM opened instead. `name` is empty when it is not known.
+    SpaceGone { name: String },
 }
 
 /// One window's local activity, as it reported it.
@@ -143,7 +149,20 @@ pub(crate) struct BackendSnapshot {
     pub sign_in_retry: Option<SignInRetry>,
     /// igni in the VM took the session and is trying igni server again itself.
     pub sign_in_waiting: bool,
+    /// The person's cloud machines, their own VM first; empty from an igni
+    /// server older than spaces.
+    pub spaces: Vec<Space>,
+    /// The one the cloud side opens; `null` when `spaces` is empty.
+    pub space: Option<String>,
+    /// What a new space may run on, and how many the person may keep;
+    /// `null` until igni server says.
+    pub space_offer: Option<SpaceOffer>,
 }
+
+/// The gateway's refusals that mean a further space cannot be opened, not
+/// that the person cannot: one that is not theirs, no space at all, or a
+/// deleted one.
+const SPACE_REFUSALS: [&str; 3] = ["not_your_space", "bad_space", "inactive"];
 
 /// The board.
 #[derive(Clone, Debug)]
@@ -175,6 +194,15 @@ pub(crate) struct Switchboard {
     pub sign_in_waiting: bool,
     /// Since when a cloud that was ready has said its igni is not answering (a restart).
     pub restarting_since: Option<Instant>,
+    /// The person's cloud machines, as igni server last listed them.
+    pub spaces: Vec<Space>,
+    /// The further space the cloud side opens; `None` for the own VM.
+    pub space: Option<String>,
+    /// What igni server offers for a new space.
+    pub space_offer: Option<SpaceOffer>,
+    /// The space the person is deleting: the gateway closes its socket
+    /// before igni server's answer is back, and that is no news to them.
+    deleting: Option<String>,
     allow_insecure: bool,
     gateway_pin: Option<String>,
 }
@@ -224,6 +252,10 @@ impl Switchboard {
             sign_in_retry: None,
             sign_in_waiting: false,
             restarting_since: None,
+            spaces: Vec::new(),
+            space: None,
+            space_offer: None,
+            deleting: None,
             allow_insecure,
             gateway_pin,
         }
@@ -241,7 +273,7 @@ impl Switchboard {
     /// The storage key windows use for their client state (§4.4).
     pub fn backend_key(&self) -> String {
         match (self.target(), &self.gateway, &self.account) {
-            (WindowTarget::Relay, Some(gw), Some(a)) => gw.backend_key(&a.org, &a.sub),
+            (WindowTarget::Relay, Some(gw), Some(a)) => gw.in_space(self.space.as_deref()).backend_key(&a.org, &a.sub),
             (WindowTarget::Relay, _, _) => "cloud".to_string(),
             _ => "local".to_string(),
         }
@@ -298,14 +330,17 @@ impl Switchboard {
             retry_in_ms: None,
             sign_in_retry: self.sign_in_retry,
             sign_in_waiting: self.sign_in_waiting,
+            spaces: self.spaces.clone(),
+            space: self.space.clone().or_else(|| self.spaces.iter().find(|s| s.is_default).map(|s| s.id.clone())),
+            space_offer: self.space_offer.clone(),
         }
     }
 
-    /// The gateway the relay dials, or why there is none: igni server not
+    /// The gateway the relay dials, on the space the person opened, or why there is none: igni server not
     /// answering reads as unreachable, not as a gateway it never named.
     pub fn dial_gateway(&self) -> Result<GatewayUrl, Unreachable> {
         match (&self.gateway, self.unknown_why) {
-            (Some(gateway), _) => Ok(gateway.clone()),
+            (Some(gateway), _) => Ok(gateway.in_space(self.space.as_deref())),
             (None, Some(UNREACHABLE)) => Err(Unreachable::Network("igni server can't be reached".into())),
             (None, _) => Err(Unreachable::Gateway("igni server has not named a gateway yet".into())),
         }
@@ -353,6 +388,97 @@ impl Switchboard {
                 }
                 effects
             }
+        }
+    }
+
+    /// The space kept for this account at launch, or for the account that
+    /// just signed in; discovery drops it if it is no longer theirs.
+    pub fn keep_space(&mut self, space: Option<String>) {
+        self.space = space;
+    }
+
+    /// The person opened one of their spaces: every window goes to it. On
+    /// this computer's side only the choice changes.
+    pub fn open_space(&mut self, id: &str) -> Result<Vec<Effect>, String> {
+        let space = self.spaces.iter().find(|s| s.id == id).ok_or("You have no space by that id.")?;
+        let next = (!space.is_default).then(|| space.id.clone());
+        if next == self.space {
+            return Ok(Vec::new());
+        }
+        self.notice = None;
+        Ok(self.move_to_space(next))
+    }
+
+    /// Open `space` (the own VM for `None`) in place of the open one. The
+    /// old connections end for good (1001), so no window still showing one
+    /// space's chats reconnects into the other before it is reloaded.
+    fn move_to_space(&mut self, space: Option<String>) -> Vec<Effect> {
+        self.space = space.clone();
+        let mut effects = vec![Effect::RememberSpace(space)];
+        if self.side != Side::Cloud || self.state == BackendState::NeedsDesktopSignIn {
+            return effects;
+        }
+        self.state = BackendState::Dialing;
+        self.sign_in_retry = None;
+        self.sign_in_waiting = false;
+        self.restarting_since = None;
+        self.vm = None;
+        effects.extend([
+            Effect::CloseUpstreams(CLOSE_GOING_AWAY),
+            Effect::StopPageOrigins,
+            // The last space's backoff is not this one's.
+            Effect::RetryNow,
+            Effect::PointWindows(WindowTarget::Relay),
+        ]);
+        effects
+    }
+
+    /// The open further space is not the person's any more: back to their
+    /// own VM, saying so.
+    fn space_gone(&mut self) -> Vec<Effect> {
+        let Some(id) = self.space.clone() else {
+            return Vec::new();
+        };
+        let name = self.spaces.iter().find(|s| s.id == id).map(|s| s.name.clone()).unwrap_or_default();
+        if self.side == Side::Cloud && self.deleting.as_deref() != Some(id.as_str()) {
+            self.notice = Some(Notice::SpaceGone { name });
+        }
+        self.move_to_space(None)
+    }
+
+    /// The person asked to delete `id` (`None` once igni server answered).
+    pub fn deleting(&mut self, id: Option<&str>) {
+        self.deleting = id.map(str::to_string);
+    }
+
+    /// The person deleted a space: the open one gives way to their own VM,
+    /// without a notice, since they asked for it.
+    pub fn space_deleted(&mut self, id: &str) -> Vec<Effect> {
+        self.spaces.retain(|s| s.id != id);
+        if self.space.as_deref() == Some(id) {
+            self.move_to_space(None)
+        } else {
+            Vec::new()
+        }
+    }
+
+    /// igni server's list of the person's spaces: a kept one it no longer
+    /// has is gone. An empty list says so only from a cloud that is there.
+    fn spaces_listed(&mut self, spaces: Vec<Space>) -> Vec<Effect> {
+        let listed = !spaces.is_empty() || self.policy.availability == CloudAvailability::Available;
+        let kept = self.space.as_ref().is_none_or(|id| spaces.iter().any(|s| s.id == *id && !s.is_default));
+        let effects = if listed && !kept { self.space_gone() } else { Vec::new() };
+        if spaces.is_empty() {
+            self.space_offer = None;
+        }
+        self.spaces = spaces;
+        effects
+    }
+
+    /// `GET /v1/me/vm-profiles` answered; `None` keeps what was known.
+    pub fn offered(&mut self, offer: Option<SpaceOffer>) {
+        if offer.is_some() {
+            self.space_offer = offer;
         }
     }
 
@@ -435,14 +561,16 @@ impl Switchboard {
                 }
             }
         }
-        let mut effects = self.mode_changed(discovery.mode, now);
+        let mut effects = self.spaces_listed(discovery.spaces);
+        effects.extend(self.mode_changed(discovery.mode, now));
         effects.extend(self.after_availability());
         effects
     }
 
-    /// The gateway's `/v1/me` answer.
+    /// The gateway's `/v1/me` answer. It describes the own VM only, so it
+    /// says nothing of an open further space.
     pub fn vm_status(&mut self, status: Option<VmStatus>) {
-        self.vm = status;
+        self.vm = status.filter(|_| self.space.is_none());
     }
 
     /// igni server's address changed (`set_server`, or the config file):
@@ -451,6 +579,7 @@ impl Switchboard {
         self.policy.availability = CloudAvailability::Unknown;
         self.unknown_why = None;
         self.group_name = None;
+        self.space_offer = None;
         vec![Effect::RecheckDiscovery]
     }
 
@@ -504,6 +633,9 @@ impl Switchboard {
                 self.gateway = None;
                 self.vm = None;
                 self.group_name = None;
+                self.spaces = Vec::new();
+                self.space = None;
+                self.space_offer = None;
                 let mut effects = vec![Effect::StopPageOrigins];
                 if self.policy.mode == GroupMode::Cloud {
                     self.side = Side::Cloud;
@@ -628,6 +760,18 @@ impl Switchboard {
             effects.push(Effect::RecheckDiscovery);
             return effects;
         }
+        if self.space.is_some() && SPACE_REFUSALS.contains(&token) {
+            // The space, not the person: their own VM answers for them, and
+            // refuses in its turn if it is them after all.
+            let mut effects = self.space_gone();
+            effects.push(Effect::RecheckDiscovery);
+            return effects;
+        }
+        self.person_refused(token, sentence)
+    }
+
+    /// The person's cloud is refused, whichever space they had open.
+    fn person_refused(&mut self, token: &str, sentence: &str) -> Vec<Effect> {
         let was_refused = matches!(self.state, BackendState::Refused(_));
         self.refusal_detail = (!sentence.is_empty()).then(|| sentence.to_string());
         self.state = self.state.next(&Event::Refused(token.to_string()));
@@ -664,7 +808,9 @@ impl Switchboard {
         }
         if self.side == Side::Cloud && !self.policy.may_use_cloud() {
             if let CloudAvailability::Unavailable(reason) = self.policy.availability.clone() {
-                let mut effects = self.refused(&reason);
+                let (token, sentence) = split_reason(&reason);
+                let mut effects =
+                    if token == GROUP_LOCAL_ONLY { self.refused(&reason) } else { self.person_refused(token, sentence) };
                 // Discovery was just asked; no need to ask again.
                 effects.retain(|e| *e != Effect::RecheckDiscovery);
                 return effects;
