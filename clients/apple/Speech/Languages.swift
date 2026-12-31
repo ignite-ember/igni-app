@@ -78,7 +78,7 @@ enum Keyboards {
         for name in [UIResponder.keyboardDidShowNotification, UITextInputMode.currentInputModeDidChangeNotification] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated {
-                    UIApplication.shared.sendAction(#selector(UIResponder.igniNoteKeyboard), to: nil, from: nil, for: nil)
+                    _ = UIApplication.shared.sendAction(#selector(UIResponder.igniNoteKeyboard), to: nil, from: nil, for: nil)
                 }
             }
         }
