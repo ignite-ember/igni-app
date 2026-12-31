@@ -22,6 +22,8 @@ function inert<T>(stand: unknown): T {
 export const isMobileApp: typeof Mobile.isMobileApp = off;
 export const usePhoneLayout: typeof Mobile.usePhoneLayout = off;
 export const useRowsAhead: typeof Mobile.useRowsAhead = (_chat, _scroller, elsewhere) => elsewhere;
+export const useOpensAtEnd: typeof Mobile.useOpensAtEnd = () => {};
+export const stopFling: typeof Mobile.stopFling = () => {};
 export const useSplitLayout: typeof Mobile.useSplitLayout = off;
 export const useSplitPane: typeof Mobile.useSplitPane = noop;
 export type WorkTab = Mobile.WorkTab;

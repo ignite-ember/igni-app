@@ -3658,6 +3658,13 @@
   transform: translate(-50%, -50%);
 }
 
+/* What is in the search field is above the field's own room for a tap,
+   which took the taps meant for Clear and for a place in the text. */
+:root[data-app="mobile"] .ios-search-field > :is(input, .ios-search-clear) {
+  position: relative;
+  z-index: 1;
+}
+
 /* The composer: a line to type on is a tap tall, and the buttons under
    it sit a tap apart. */
 :root[data-app="mobile"] .composer-editable {

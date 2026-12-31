@@ -32,6 +32,8 @@ export { useChatsSwipe, useSwipeBack } from "./chatsSwipe";
 export { useInnerBack, useNativeBack } from "./nativeBack";
 export { useKeyboardInset } from "./keyboardInset";
 export { useRowsAhead } from "./rowsAhead";
+export { useOpensAtEnd } from "./opensAtEnd";
+export { stopFling } from "./fling";
 export { useStaleRunSettles } from "./staleRun";
 export { useKeyboardDismiss } from "./keyboardDismiss";
 export { useStatusWidgets } from "./statusWidgets";

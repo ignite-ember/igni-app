@@ -73,6 +73,18 @@ test("the card is ready before it has to move, and a scroll or a tap leaves noth
   expect((await touch([[103, 330], [160, 330]])).slice(0, 3)).toEqual(["idle", "ready", "ready moved"]);
 });
 
+test("the search's Clear empties it", async ({ page, backend, appUrl }) => {
+  await openPhone(page, backend, appUrl);
+  // An empty chat has nothing to search.
+  await page.getByRole("textbox", { name: "Message" }).fill("Why does the build fail?");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.getByRole("button", { name: "Find in conversation" }).click({ timeout: 10_000 });
+  const field = page.getByRole("searchbox", { name: "Search This Chat" });
+  await field.fill("webhook");
+  await page.getByRole("button", { name: "Clear text" }).click({ timeout: 5000 });
+  await expect(field).toHaveValue("");
+});
+
 test("the tab bar opens each page, and Chat comes back", async ({ page, backend, appUrl }) => {
   await openPhone(page, backend, appUrl);
   const tabs = page.getByRole("navigation", { name: "Main" });
