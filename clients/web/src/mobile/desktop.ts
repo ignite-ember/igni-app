@@ -53,6 +53,7 @@ export const PhoneDirectoryPicker = inert<typeof Mobile.PhoneDirectoryPicker>(no
 export const PhoneCat = inert<typeof Mobile.PhoneCat>(nothing);
 export const OpeningMark = inert<typeof Mobile.OpeningMark>(nothing);
 export const NewChatIcon = inert<typeof Mobile.NewChatIcon>(nothing);
+export const PhoneTrustBody = inert<typeof Mobile.PhoneTrustBody>(nothing);
 export const PhoneApproval = inert<typeof Mobile.PhoneApproval>(nothing);
 export const PhoneApprovalsInbox = inert<typeof Mobile.PhoneApprovalsInbox>(nothing);
 export const isAskNotice: typeof Mobile.isAskNotice = off;

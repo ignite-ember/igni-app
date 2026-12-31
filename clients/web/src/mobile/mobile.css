@@ -2114,16 +2114,21 @@
   line-height: 1.35;
 }
 
-/* What it is about, a line under its name: a path is as long as it is. */
-:root[data-app="mobile"] .update-prompt-body > div + div {
-  margin-top: 8px;
+/* The folder it asks about: its name, then where it is. A name in the
+   path stays whole unless it is wider than the line by itself. */
+:root[data-app="mobile"] .phone-trust-folder strong {
+  font-weight: 600;
 }
 
-:root[data-app="mobile"] .update-prompt-body code {
+:root[data-app="mobile"] .phone-trust-folder code {
   display: block;
-  color: var(--fg);
+  margin-top: 4px;
   font-size: 13px;
-  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"] .phone-trust-folder code span {
+  display: inline-block;
+  max-width: 100%;
 }
 
 :root[data-app="mobile"] .update-prompt .host-dialog-field input {
@@ -2161,6 +2166,12 @@
 :root[data-app="mobile"] .update-prompt-actions .button--primary {
   background: var(--fg);
   color: var(--bg);
+}
+
+/* A question of safety favours no answer, as iOS's permissions do. */
+:root[data-app="mobile"] .workspace-trust .update-prompt-actions .button--primary {
+  background: var(--ios-fill);
+  color: var(--fg);
 }
 
 :root[data-app="mobile"] .update-prompt-actions .button:active:not(:disabled) {

@@ -45,6 +45,7 @@ export { OpeningMark } from "./OpeningMark";
 export { PhoneSectionLinks, phoneLinkIcon, phoneLinkLabel, type SectionLink } from "./sidebarLinks";
 export { PhoneSpaces } from "./PhoneSpaces";
 export { NewChatIcon } from "./NewChatIcon";
+export { PhoneTrustBody } from "./PhoneTrust";
 export { PhoneApproval } from "./PhoneApproval";
 export { PhoneApprovalsInbox } from "./PhoneApprovals";
 export { isAskNotice, useAskArrivals } from "./askNotices";
