@@ -1,9 +1,10 @@
 import Foundation
 import Network
 
-/// The models of every language the person has set up on this Mac, fetched
+/// The models of every language the person has set up on this device, fetched
 /// before they are needed, so the first dictation in each starts at once.
 /// Apple's, from Apple, kept by the system and shared with other apps.
+@available(iOS 26, macOS 26, *)
 actor SpeechModels {
     static let shared = SpeechModels()
 
@@ -23,7 +24,7 @@ actor SpeechModels {
         }
     }
 
-    /// Not over a phone's hotspot or in Low Data Mode: nobody asked for
+    /// Not over mobile data, a hotspot or in Low Data Mode: nobody asked for
     /// this download, so it waits for a network where it costs nothing.
     private static func freeNetwork() async -> Bool {
         let monitor = NWPathMonitor()

@@ -21,9 +21,14 @@ public class IgniSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
         Task { @MainActor in Keyboards.watch() }
     }
 
-    /// What can be dictated here (`SpeechLanguages.wire`).
+    /// What can be dictated here (`SpeechLanguages.wire`). Their models are
+    /// then fetched, so that dictating in one starts at once.
     @objc func languages(_ call: CAPPluginCall) {
-        Task { call.resolve(await SpeechLanguages.here().wire) }
+        Task {
+            let languages = await SpeechLanguages.here()
+            call.resolve(languages.wire)
+            if #available(iOS 26, *) { await SpeechModels.shared.fetch(languages.offered) }
+        }
     }
 
     /// Start dictation `id` in `language`, or the keyboard's, ending the one before it. Its events come as
