@@ -49,16 +49,18 @@ const PORT: SpeechPort = {
   start: (language, on) => {
     const id = next++;
     listeners.set(id, on);
-    const started = speechPlugin().then(async ({ speech }) => {
-      await speech.start(language ? { id, language } : { id });
-      return speech;
+    // Boxed again: handed on bare, the plugin would be waited for as a
+    // promise that never settles, and `stop` would never be sent.
+    const started = speechPlugin().then(async (boxed) => {
+      await boxed.speech.start(language ? { id, language } : { id });
+      return boxed;
     });
     started.catch(() => {
       if (listeners.delete(id)) on({ kind: "failed", reason: "failed" });
     });
     return {
-      stop: () => void started.then((speech) => speech.stop({ id })).catch(() => undefined),
-      cancel: () => void started.then((speech) => speech.cancel({ id })).catch(() => undefined),
+      stop: () => void started.then(({ speech }) => speech.stop({ id })).catch(() => undefined),
+      cancel: () => void started.then(({ speech }) => speech.cancel({ id })).catch(() => undefined),
     };
   },
 };

@@ -443,9 +443,9 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     pending: ["failed"],
   },
   // Whether the cat is moving between the empty chat and the composer,
-  // as its three dots.
+  // as its three dots, and how big it is drawn for where it sits.
   "components/ChatCat.tsx": {
-    animation: ["hopping"],
+    animation: ["hopping", "size"],
   },
   // Whether this opening shows igni's mark (the cat is off): fixed as the
   // app opens, gone with the opening.

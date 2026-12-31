@@ -1235,6 +1235,23 @@ describe("dictation", () => {
     expect(windowModel.get("composer").text).toBe("");
   });
 
+  it("is off at the second tap, and a third starts again without the last words", async () => {
+    const { mic, say, windowModel, invoke } = await mountDesktop();
+    act(() => mic()!.click());
+    say({ kind: "listening", language: "en-US" });
+    say({ kind: "text", text: "Run the tests." });
+    act(() => mic()!.click());
+    expect(mic()!.getAttribute("aria-label")).toBe("Dictate");
+    expect(mic()!.getAttribute("aria-pressed")).toBe("false");
+
+    act(() => mic()!.click());
+    await flush();
+    expect(invoke).toHaveBeenCalledWith("igni_speech_cancel", { id: 1 });
+    expect(invoke.mock.calls.filter(([cmd]) => cmd === "igni_speech_start")).toHaveLength(2);
+    expect(mic()!.getAttribute("aria-label")).toBe("Stop dictating");
+    expect(windowModel.get("composer").text).toBe("Run the tests.");
+  });
+
   it("Escape stops the listening and does not reach the run", async () => {
     const { mic, say, editor, invoke } = await mountDesktop();
     const app = vi.fn();

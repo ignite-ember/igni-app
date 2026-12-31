@@ -11,11 +11,14 @@
  *   so the two viewports agree and the inset is 0.
  *
  * iOS says the keyboard's height as it starts to slide in, not as it moves,
- * so in igni mobile on iOS the inset eases to it over the keyboard's own
- * duration and curve ({@link RIDE}), and what it lifts rides on the
- * keyboard's top edge instead of jumping ahead of it.
+ * so in igni mobile on iOS what it lifts rides on the keyboard's top edge
+ * over the keyboard's own duration and curve, instead of jumping ahead of
+ * it: the chat by `keyboardRide.ts`, and a page or a sheet by easing the
+ * inset itself ({@link RIDE}).
  */
 import { useEffect } from "react";
+
+import { RIDE_CURVE, RIDE_MS, land, ride } from "./keyboardRide";
 
 interface View {
   height: number;
@@ -30,9 +33,8 @@ export function keyboardInset(layoutHeight: number, view: View): number {
   return Math.max(0, Math.round(layoutHeight - view.height - view.offsetTop));
 }
 
-/** iOS's keyboard slides for 0.25 s on a curve of its own (UIKit's curve
- *  7), which this bezier follows closely. */
-export const RIDE = "0.25s cubic-bezier(0.38, 0.7, 0.125, 1)";
+/** The ride of what is not the chat. */
+export const RIDE = `${RIDE_MS / 1000}s ${RIDE_CURVE}`;
 
 /** Lets `--keyboard-inset` ease: a custom property only transitions once
  *  it is registered as a length. */
@@ -55,11 +57,27 @@ export function useKeyboardInset(enabled: boolean): void {
     if (!enabled) return;
     const view = window.visualViewport;
     const root = document.documentElement;
+    const ios = onIos();
     let native = 0;
+    let now = 0;
     const update = () => {
       const measured = view ? keyboardInset(window.innerHeight, view) : 0;
       const inset = Math.max(measured, native);
-      root.style.setProperty("--keyboard-inset", `${inset}px`);
+      if (inset === now && root.style.getPropertyValue("--keyboard-inset")) return;
+      const was = now;
+      now = inset;
+      const ease = `--keyboard-inset ${RIDE}`;
+      const to = (px: number, transition: string) => {
+        root.style.setProperty("transition", transition);
+        root.style.setProperty("--keyboard-inset", `${px}px`);
+      };
+      const rides =
+        ios &&
+        ride(
+          () => to(inset, "none"),
+          () => to(was, "none"),
+        );
+      if (!rides) to(inset, ios ? ease : "");
       // iOS also scrolls the page to show the field; the layout has lifted it already.
       if (inset > 0 && window.scrollY !== 0) window.scrollTo(0, 0);
     };
@@ -71,11 +89,7 @@ export function useKeyboardInset(enabled: boolean): void {
       native = 0;
       update();
     };
-    const ios = onIos();
-    if (ios) {
-      registerInset();
-      root.style.setProperty("transition", `--keyboard-inset ${RIDE}`);
-    }
+    if (ios) registerInset();
     update();
     view?.addEventListener("resize", update);
     view?.addEventListener("scroll", update);
@@ -90,6 +104,7 @@ export function useKeyboardInset(enabled: boolean): void {
         window.removeEventListener("keyboardWillShow", shown);
         window.removeEventListener("keyboardWillHide", hidden);
       }
+      land();
       root.style.removeProperty("--keyboard-inset");
       root.style.removeProperty("transition");
     };

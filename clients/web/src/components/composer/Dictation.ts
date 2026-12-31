@@ -55,6 +55,11 @@ export class Dictation {
     return this.phase !== "off";
   }
 
+  /** Stopped: the microphone is off, and only its last words are awaited. */
+  get finishing(): boolean {
+    return this.phase === "finishing";
+  }
+
   /** Just after its words, or where they will go. */
   get end(): number {
     return this.caret;

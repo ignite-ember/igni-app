@@ -12,7 +12,8 @@ export function MicButton({ dictation, disabled }: { dictation: DictationApi; di
   const { phase, toggle, meter, offered, language, refresh } = dictation;
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const on = phase !== "off";
+  // Off as soon as it is stopped; the last words may still come.
+  const on = phase !== "off" && phase !== "finishing";
   const several = offered.languages.length > 1;
   const named = several && language ? ` in ${languageName(language, offered.languages)}` : "";
   const label = on ? "Stop dictating" : "Dictate";

@@ -4991,8 +4991,8 @@ button.activity-file-chip:focus-visible {
   }
 }
 
-/* Not listening yet, or no longer: the bars rest and the tile breathes. */
-.mic-btn:is(.starting, .preparing, .finishing) .mic-wave {
+/* Not listening yet: the bars rest and the tile breathes. */
+.mic-btn:is(.starting, .preparing) .mic-wave {
   animation: mic-wait 0.8s ease-in-out infinite alternate;
 }
 

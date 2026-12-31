@@ -12,6 +12,10 @@
  * drawn at its big size and scaled down on the perch, so it is sharp at
  * both: scaled up from the small size the fur would blur.
  *
+ * On a phone it is drawn at the perch's own size once it rests there
+ * (`drawnAtRest`): the big one is nine times the pixels, drawn twice as
+ * often, for as long as a chat is open.
+ *
  * igni mobile adds an opening (`src/mobile/PhoneCat.tsx`): the cat waits
  * in the middle of the screen, then glides to its place.
  */
@@ -84,17 +88,17 @@ export function WelcomeCatSpot() {
 type Spot = { left: number; top: number };
 type Perch = { right: number; top: number };
 
-/** The transform that takes the cat, drawn at {@link BIG_CAT} from its
- *  box's top-left corner, over the empty chat's `spot`; else onto the
+/** The transform that takes the cat, drawn at `drawn` from its box's
+ *  top-left corner, over the empty chat's `spot`; else onto the
  *  composer's top edge (`perch`); else, with neither, into its box. */
-export function catTransform(box: Spot, spot: Spot | null, perch: Perch | null): string {
-  if (spot) return `translate(${spot.left - box.left}px, ${spot.top - box.top}px) scale(1)`;
+export function catTransform(box: Spot, spot: Spot | null, perch: Perch | null, drawn = BIG_CAT): string {
+  if (spot) return `translate(${spot.left - box.left}px, ${spot.top - box.top}px) scale(${BIG_CAT / drawn})`;
   if (perch) {
     const left = perch.right - PERCH_INSET - PERCH_CAT;
     const top = perch.top - FEET * PERCH_CAT;
-    return `translate(${left - box.left}px, ${top - box.top}px) scale(${PERCH_CAT / BIG_CAT})`;
+    return `translate(${left - box.left}px, ${top - box.top}px) scale(${PERCH_CAT / drawn})`;
   }
-  return `translate(0px, 0px) scale(${BAR_CAT / BIG_CAT})`;
+  return `translate(0px, 0px) scale(${BAR_CAT / drawn})`;
 }
 
 /** The transform that takes the cat, drawn at {@link BIG_CAT} from its
@@ -110,11 +114,14 @@ export function ChatCat({
   look,
   className = "chat-cat",
   opening,
+  drawnAtRest = false,
 }: {
   look: AvatarLook;
   /** The box's class; the fur's is this with `-fur`. */
   className?: string;
   opening?: CatOpening;
+  /** Draw it at the perch's size while it sits there. */
+  drawnAtRest?: boolean;
 }) {
   const box = useRef<HTMLSpanElement>(null);
   const fur = useRef<HTMLSpanElement>(null);
@@ -133,6 +140,10 @@ export function ChatCat({
     () => null,
   );
   const openingRef = useRef(opening);
+  const [size, setSize] = useState(BIG_CAT);
+  /** `size`, as the moves below know it: they set it and the transform
+   *  together. */
+  const drawnSize = useRef(BIG_CAT);
 
   useLayoutEffect(() => {
     const b = box.current;
@@ -150,7 +161,20 @@ export function ChatCat({
             b.getBoundingClientRect(),
             here?.getBoundingClientRect() ?? null,
             here ? null : (composer?.getBoundingClientRect() ?? null),
+            drawnSize.current,
           );
+    /** Draw it at the size of the place it is at, or is about to show at. */
+    const fit = () => {
+      const next = drawnAtRest && !here && composer && !start?.holdsCat() ? PERCH_CAT : BIG_CAT;
+      drawnSize.current = next;
+      setSize(next);
+    };
+    /** At rest after a glide: from here on at that size. */
+    const rest = () => {
+      if (staying.current || owed.current || performance.now() < gliding.current) return;
+      fit();
+      place(false);
+    };
 
     /** The move between the spot and the perch, as the dots: they come
      *  where it is, fade out, move unseen, fade in at the other place,
@@ -165,6 +189,7 @@ export function ChatCat({
         f.style.opacity = "0";
         later(HOP_FADE_MS, () => {
           staying.current = false;
+          fit();
           f.style.transition = "none";
           f.style.transform = where();
           void f.offsetWidth;
@@ -192,6 +217,7 @@ export function ChatCat({
     /** The chat showing again: the cat fades in at its place. */
     const settle = () => {
       owed.current = false;
+      fit();
       f.style.transition = "none";
       f.style.transform = where();
       void f.offsetWidth;
@@ -238,6 +264,7 @@ export function ChatCat({
 
     // Where it starts is not a move: no glide when the app opens, where
     // it waits in the middle until it has been drawn, then pops in.
+    if (!placed.current) fit();
     const shown = place(placed.current);
     let drawn = 0;
     // The empty chat's spot is found just after the first look for it, so
@@ -250,7 +277,10 @@ export function ChatCat({
       });
     }
     // The opening lets it go: it glides to its place.
-    const stopOpening = start?.onRelease(() => place(true, start.glideMs));
+    const stopOpening = start?.onRelease(() => {
+      place(true, start.glideMs);
+      later(start.glideMs + 50, rest);
+    });
 
     const follow = () => place(false);
     const resized = new ResizeObserver(follow);
@@ -294,12 +324,12 @@ export function ChatCat({
       window.removeEventListener("resize", follow);
       window.visualViewport?.removeEventListener("resize", follow);
     };
-  }, [here]);
+  }, [here, drawnAtRest]);
 
   return (
     <span ref={box} className={className}>
       <span ref={fur} className={`${className}-fur`}>
-        <BotAvatar look={opening?.dots || hopping ? THINKING : look} size={BIG_CAT} />
+        <BotAvatar look={opening?.dots || hopping ? THINKING : look} size={size} />
       </span>
     </span>
   );

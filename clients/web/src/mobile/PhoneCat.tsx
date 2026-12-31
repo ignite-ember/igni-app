@@ -24,6 +24,7 @@ export function PhoneCat({ look }: { look: AvatarLook }) {
     <ChatCat
       look={look}
       className="phone-cat"
+      drawnAtRest
       opening={{
         holdsCat,
         ready: catReady,

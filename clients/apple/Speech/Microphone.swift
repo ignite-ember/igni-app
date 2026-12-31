@@ -2,8 +2,15 @@ import AVFoundation
 import Foundation
 
 /// The microphone, as buffers of sound and how loud each is.
-@MainActor
-final class Microphone {
+///
+/// The system takes its time turning one on and off (0.2 s on an iPhone),
+/// so that happens on a queue of its own: on the main thread the app would
+/// stand still for it. One queue for all, so that a microphone is off
+/// before the next one goes on.
+final class Microphone: @unchecked Sendable {
+    private static let queue = DispatchQueue(label: "sh.igni.microphone", qos: .userInitiated)
+
+    // Used on the queue alone, from here to `observers`.
     private let engine = AVAudioEngine()
     private let sound: @Sendable (AVAudioPCMBuffer) -> Void
     private let level: @Sendable (Float) -> Void
@@ -21,7 +28,17 @@ final class Microphone {
         self.lost = lost
     }
 
-    func start() throws {
+    func start() async throws {
+        try await withCheckedThrowingContinuation { (go: CheckedContinuation<Void, Error>) in
+            Self.queue.async { go.resume(with: Result { try self.turnOn() }) }
+        }
+    }
+
+    func stop() {
+        Self.queue.async { self.turnOff() }
+    }
+
+    private func turnOn() throws {
         #if os(iOS)
         let audio = AVAudioSession.sharedInstance()
         try audio.setCategory(.record, mode: .measurement, options: .duckOthers)
@@ -38,7 +55,7 @@ final class Microphone {
         observe()
     }
 
-    func stop() {
+    private func turnOff() {
         for observer in observers { NotificationCenter.default.removeObserver(observer) }
         observers = []
         engine.inputNode.removeTap(onBus: 0)
@@ -49,8 +66,8 @@ final class Microphone {
         #endif
     }
 
-    /// Made outside the main actor: the tap runs on the audio thread.
-    private nonisolated static func tap(
+    /// Runs on the audio thread.
+    private static func tap(
         _ sound: @escaping @Sendable (AVAudioPCMBuffer) -> Void,
         _ level: @escaping @Sendable (Float) -> Void
     ) -> AVAudioNodeTapBlock {
@@ -61,7 +78,7 @@ final class Microphone {
     }
 
     /// The buffer's loudness from 0 (a quiet room) to 1 (speaking up).
-    nonisolated static func loudness(of buffer: AVAudioPCMBuffer) -> Float {
+    static func loudness(of buffer: AVAudioPCMBuffer) -> Float {
         guard let samples = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return 0 }
         var sum: Float = 0
         for i in stride(from: 0, to: Int(buffer.frameLength) * buffer.stride, by: buffer.stride) {

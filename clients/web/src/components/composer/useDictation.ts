@@ -148,8 +148,14 @@ export function useDictation({
 
   const toggle = useCallback(() => {
     if (!port) return;
-    if (dictation.current?.on) dictation.current.stop();
-    else listen(port, chosen, latest.current.editor.caretOr(latest.current.binding.current().text.length));
+    const under = dictation.current;
+    if (under?.on && !under.finishing) {
+      under.stop();
+      return;
+    }
+    // Tapped again before the last words came: it does without them.
+    under?.cancel();
+    listen(port, chosen, latest.current.editor.caretOr(latest.current.binding.current().text.length));
   }, [port, chosen, listen]);
 
   const choose = useCallback(

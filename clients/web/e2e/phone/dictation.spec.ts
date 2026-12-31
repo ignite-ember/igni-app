@@ -31,6 +31,9 @@ async function withDictation(page: Page) {
       addListener: async (_name: string, on: (e: Record<string, unknown>) => void) => {
         w.__igniSpeechHear = on;
       },
+      // A Capacitor plugin answers any name, `then` too, and never settles:
+      // waited for as if a promise, it would hold `stop` back for good.
+      then: () => {},
     };
   });
 }
@@ -76,9 +79,12 @@ for (const theme of ["light", "dark"] as const) {
     await expect(editor).not.toBeFocused();
     await page.locator(".composer").screenshot({ path: info.outputPath("listening.png") });
 
+    // Off at the tap, before the last words are in.
     await stop.click();
+    await expect(mic).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(() => calls(page)).toEqual(["start", "stop"]);
+    await hear(page, { kind: "text", text: "Why does the build fail?" });
     await hear(page, { kind: "ended" });
-    await expect(mic).toBeVisible();
     await expect(editor).not.toBeFocused();
     expect(await calls(page)).toEqual(["start", "stop"]);
     await page.getByRole("button", { name: "Send" }).click();

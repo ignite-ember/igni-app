@@ -56,6 +56,10 @@ final class SpeechSession {
     /// microphone left on doesn't stay on.
     static let quietLimit: TimeInterval = 30
 
+    /// How long the last words may take once the microphone is off: a
+    /// recogniser that never answers leaves the words so far.
+    static let finishLimit: TimeInterval = 3
+
     private enum Phase { case starting, listening, finishing, over }
 
     /// The person's choice, or nil to go by the keyboard.
@@ -84,8 +88,13 @@ final class SpeechSession {
         case .listening:
             phase = .finishing
             quieten()
+            let limit = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(Self.finishLimit * 1_000_000_000))
+                if !Task.isCancelled { self?.cancel() }
+            }
             Task {
                 await recogniser?.finish()
+                limit.cancel()
                 end(.ended)
             }
         case .finishing, .over: break
@@ -123,7 +132,9 @@ final class SpeechSession {
                 lost: { [weak self] in Task { @MainActor in self?.stop() } }
             )
             self.microphone = microphone
-            try microphone.start()
+            try await microphone.start()
+            // Stopped meanwhile: `quieten` has turned it off again.
+            guard phase == .starting else { return }
             phase = .listening
             send(.listening(language: language))
             watchForQuiet()
