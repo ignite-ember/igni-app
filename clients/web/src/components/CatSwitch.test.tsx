@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * The cat in the header is shown unless this device hid it: the account
- * menu's switch flips it, remembers it, and the sidebar follows at once.
+ * The cat in the chat is shown unless this device hid it: the account
+ * menu's switch flips it, remembers it, and the chat follows at once.
  */
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

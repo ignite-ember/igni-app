@@ -67,6 +67,7 @@ export function haptic(kind: Haptic): void {
 const TAPS: [selector: string, kind: Haptic][] = [
   [".send-btn.stop", "stop"],
   [".send-btn", "tap"],
+  [".mic-btn", "tap"],
   [".sidebar-foot-new-chat", "tap"],
   [".phone-sign-in-continue", "tap"],
   [".plan-card-btn--approve", "allow"],

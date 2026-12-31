@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 
 import { ClickShield } from "../lib/clickShield";
 import type { IgniClient } from "../protocol/client";
+import { isMobileApp, PhoneTrustBody } from "../mobile";
 import type { TrustAnswer, WorkspaceTrustStatus } from "../workspaceTrust/model";
 import { Button } from "./page/Button";
 
@@ -66,7 +67,7 @@ export function WorkspaceTrustDialog({
       }}
     >
       <div
-        className="update-prompt"
+        className="update-prompt workspace-trust"
         role="dialog"
         aria-modal="true"
         aria-labelledby="workspace-trust-title"
@@ -74,18 +75,24 @@ export function WorkspaceTrustDialog({
         <div className="update-prompt-title" id="workspace-trust-title">
           Trust this folder?
         </div>
-        <div className="update-prompt-body">
-          It can run code: tools, hooks, workflows, language servers… Until
-          you trust it, igni leaves off its {status.gated}.
-        </div>
-        <div className="update-prompt-body">
-          <div>
-            Folder: <code>{status.path}</code>
-          </div>
-          <div>
-            Git remote: <code>{status.remote ?? "none"}</code>
-          </div>
-        </div>
+        {isMobileApp() ? (
+          <PhoneTrustBody status={status} />
+        ) : (
+          <>
+            <div className="update-prompt-body">
+              It can run code: tools, hooks, workflows, language servers… Until
+              you trust it, igni leaves off its {status.gated}.
+            </div>
+            <div className="update-prompt-body">
+              <div>
+                Folder: <code>{status.path}</code>
+              </div>
+              <div>
+                Git remote: <code>{status.remote ?? "none"}</code>
+              </div>
+            </div>
+          </>
+        )}
         {!status.can_trust && (
           <div className="update-prompt-body" role="note">
             {status.reason}

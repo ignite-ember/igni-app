@@ -158,8 +158,7 @@ export function AccountMenu({
               <ThemeToggle />
             </div>
             <div className="popup-item account-menu-theme">
-              {/* igni mobile keeps the cat in the chat, not a header. */}
-              <span className="cmd">{phone ? "Cat in the chat" : "Cat in the header"}</span>
+              <span className="cmd">Cat in the chat</span>
               <CatSwitch />
             </div>
             {/* igni mobile: where it connects, and what the organization

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OPENING_MARK, markTransform } from "./OpeningMark";
-import { BIG_CAT, catTransform, centreTransform } from "./PhoneCat";
+import { BIG_CAT, catTransform, centreTransform } from "../components/ChatCat";
 import {
   DOTS_MS,
   GLIDE_IN_MS,

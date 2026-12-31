@@ -21,6 +21,9 @@ function inert<T>(stand: unknown): T {
 
 export const isMobileApp: typeof Mobile.isMobileApp = off;
 export const usePhoneLayout: typeof Mobile.usePhoneLayout = off;
+export const useRowsAhead: typeof Mobile.useRowsAhead = (_chat, _scroller, elsewhere) => elsewhere;
+export const useOpensAtEnd: typeof Mobile.useOpensAtEnd = () => {};
+export const stopFling: typeof Mobile.stopFling = () => {};
 export const useSplitLayout: typeof Mobile.useSplitLayout = off;
 export const useSplitPane: typeof Mobile.useSplitPane = noop;
 export type WorkTab = Mobile.WorkTab;
@@ -51,9 +54,9 @@ export const PhoneFiles = inert<typeof Mobile.PhoneFiles>(nothing);
 export const PhoneArtifact = inert<typeof Mobile.PhoneArtifact>(nothing);
 export const PhoneDirectoryPicker = inert<typeof Mobile.PhoneDirectoryPicker>(nothing);
 export const PhoneCat = inert<typeof Mobile.PhoneCat>(nothing);
-export const WelcomeCatSpot = inert<typeof Mobile.WelcomeCatSpot>(nothing);
 export const OpeningMark = inert<typeof Mobile.OpeningMark>(nothing);
 export const NewChatIcon = inert<typeof Mobile.NewChatIcon>(nothing);
+export const PhoneTrustBody = inert<typeof Mobile.PhoneTrustBody>(nothing);
 export const PhoneApproval = inert<typeof Mobile.PhoneApproval>(nothing);
 export const PhoneApprovalsInbox = inert<typeof Mobile.PhoneApprovalsInbox>(nothing);
 export const isAskNotice: typeof Mobile.isAskNotice = off;
@@ -61,6 +64,7 @@ export const useAskArrivals: typeof Mobile.useAskArrivals = noop;
 export const mobileWsUrl: typeof Mobile.mobileWsUrl = () => "";
 export const mobileWsProtocols: typeof Mobile.mobileWsProtocols = () => undefined;
 export const phoneSignOut: typeof Mobile.phoneSignOut = off;
+export const phoneSpeech: typeof Mobile.phoneSpeech = nothing;
 export const SignInGate: typeof Mobile.SignInGate = ({ children }) => children;
 export const PhoneServerChip = inert<typeof Mobile.PhoneServerChip>(nothing);
 export const PhoneServerRow = inert<typeof Mobile.PhoneServerRow>(nothing);

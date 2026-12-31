@@ -116,6 +116,25 @@
   padding: 0 var(--space-5) var(--space-6);
 }
 
+/* What rides the keyboard over the messages (keyboardRide.ts): in front of
+   them (.conversation is at 1), on the chat's own ground, which reaches
+   down to the keyboard. At rest nothing is behind it. */
+:root[data-app="mobile"] .phone-ride-over {
+  position: relative;
+  z-index: 2;
+}
+
+:root[data-app="mobile"] .phone-ride-over::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100dvh;
+  background: var(--bg);
+}
+
 :root[data-app="mobile"] .statusline {
   gap: var(--space-4);
 }
@@ -430,6 +449,10 @@
   overflow: hidden;
   border-top-left-radius: var(--phone-card-radius);
   box-shadow: -12px 0 32px rgba(0, 0, 0, 0.22);
+}
+
+:root[data-app="mobile"].phone-chats-dragging :is(.main, .phone-tabbar) {
+  will-change: transform;
 }
 
 :root[data-app="mobile"] .shell--sidebar-open .phone-tabbar,
@@ -2061,6 +2084,151 @@
   padding-top: 0;
 }
 
+/* A toast says all of it: a phone has no pointer to hover the rest with. */
+:root[data-app="mobile"] .ncard--toast .ncard-body {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+}
+
+/* ── Alerts ────────────────────────────────────────────────────────
+   The desktop's dialogs (the folder's trust, an extension's question) as
+   iOS 26 draws an alert: a floating card, its
+   words from the leading edge, and capsule buttons across its width. Two
+   sit side by side, the main one trailing; more, or two too long for a
+   row, stack with the main one on top. */
+:root[data-app="mobile"] .update-prompt-backdrop {
+  padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 16px);
+  background: rgba(0, 0, 0, 0.32);
+  animation: phone-alert-dim 0.2s ease;
+}
+
+:root[data-app="mobile"] .update-prompt {
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 0 0 16px;
+  overflow-y: auto;
+  border: none;
+  border-radius: 34px;
+  background: var(--ios-cell);
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.22);
+  animation: phone-alert-in 0.28s var(--ios-ease);
+}
+
+:root[data-app="mobile"] .update-prompt > :not(.update-prompt-actions) {
+  flex: none;
+  margin: 0 28px 10px;
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"] .update-prompt > :first-child {
+  margin-top: 24px;
+}
+
+:root[data-app="mobile"] .update-prompt > .host-dialog-from {
+  margin-bottom: 2px;
+  font-size: 13px;
+}
+
+:root[data-app="mobile"] .update-prompt > .update-prompt-title {
+  margin-bottom: 6px;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+:root[data-app="mobile"] .update-prompt-body {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+/* The folder it asks about: its name, then where it is. A name in the
+   path stays whole unless it is wider than the line by itself. */
+:root[data-app="mobile"] .phone-trust-folder strong {
+  font-weight: 600;
+}
+
+:root[data-app="mobile"] .phone-trust-folder code {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+:root[data-app="mobile"] .phone-trust-folder code span {
+  display: inline-block;
+  max-width: 100%;
+}
+
+:root[data-app="mobile"] .update-prompt .host-dialog-field input {
+  min-height: var(--tap);
+  border: none;
+  border-radius: 14px;
+  background: var(--ios-fill);
+  font-family: var(--font-ui);
+  font-size: 17px;
+}
+
+:root[data-app="mobile"] .update-prompt-actions {
+  flex: none;
+  flex-wrap: wrap-reverse;
+  gap: 8px;
+  margin: 10px 16px 0;
+}
+
+:root[data-app="mobile"] .update-prompt-actions .button {
+  flex: 1 1 calc(50% - 4px);
+  min-width: max-content;
+  min-height: 48px;
+  border: none;
+  border-radius: 24px;
+  background: var(--ios-fill);
+  color: var(--fg);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+:root[data-app="mobile"] .update-prompt-actions:has(> :nth-child(3)) .button {
+  flex-basis: 100%;
+}
+
+:root[data-app="mobile"] .update-prompt-actions .button--primary {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+/* A question of safety favours no answer, as iOS's permissions do. */
+:root[data-app="mobile"] .workspace-trust .update-prompt-actions .button--primary {
+  background: var(--ios-fill);
+  color: var(--fg);
+}
+
+:root[data-app="mobile"] .update-prompt-actions .button:active:not(:disabled) {
+  opacity: 0.7;
+}
+
+@keyframes phone-alert-dim {
+  from {
+    background: rgba(0, 0, 0, 0);
+  }
+}
+
+@keyframes phone-alert-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-app="mobile"] :is(.update-prompt-backdrop, .update-prompt) {
+    animation: none;
+  }
+}
+
 /* igni mobile: menus and popups at a finger's size (the dialogs and
    popups pass). A destructive choice is iOS's red, not the theme's
    coral, which reads as the retired orange on a phone. */
@@ -3476,11 +3644,11 @@
  */
 /* `--tap` itself is ui-phone's (44 px, 48 on Android). */
 
-:root[data-app="mobile"] :is(.slash-btn, .send-btn, .composer-mode, .dock-btn, .ios-search-field, .code-block-copy, .code-block-toggle) {
+:root[data-app="mobile"] :is(.slash-btn, .send-btn, .mic-btn, .composer-mode, .dock-btn, .ios-search-field, .code-block-copy, .code-block-toggle) {
   position: relative;
 }
 
-:root[data-app="mobile"] :is(.slash-btn, .send-btn, .composer-mode, .dock-btn, .ios-search-field, .code-block-copy, .code-block-toggle)::after {
+:root[data-app="mobile"] :is(.slash-btn, .send-btn, .mic-btn, .composer-mode, .dock-btn, .ios-search-field, .code-block-copy, .code-block-toggle)::after {
   content: "";
   position: absolute;
   top: 50%;
@@ -3488,6 +3656,13 @@
   width: max(100%, var(--tap));
   height: max(100%, var(--tap));
   transform: translate(-50%, -50%);
+}
+
+/* What is in the search field is above the field's own room for a tap,
+   which took the taps meant for Clear and for a place in the text. */
+:root[data-app="mobile"] .ios-search-field > :is(input, .ios-search-clear) {
+  position: relative;
+  z-index: 1;
 }
 
 /* The composer: a line to type on is a tap tall, and the buttons under
@@ -3501,6 +3676,18 @@
   gap: 0;
 }
 
+/* With the microphone in the row the model's name sits under the middle of
+   the line to type on: the row moves down by as much as the taps in it
+   reach above it, so the two don't share any. */
+:root[data-app="mobile"] .mic-menu .popup-item {
+  min-height: var(--tap);
+  align-items: center;
+}
+
+:root[data-app="mobile"] .composer-bar:has(.mic-btn) {
+  margin-top: calc(var(--tap) / 2 - 16px);
+}
+
 :root[data-app="mobile"] .composer-bar .slash-btn {
   width: 32px;
   height: 32px;
@@ -3510,8 +3697,13 @@
   margin-left: calc(var(--tap) - 32px);
 }
 
-:root[data-app="mobile"] .composer-bar .send-btn {
+:root[data-app="mobile"] .composer-bar :is(.send-btn, .mic-wrap) {
   margin-left: calc(var(--tap) / 2 - 14px);
+}
+
+:root[data-app="mobile"] .composer-bar .mic-wrap + .send-btn {
+  /* Beside a tap of its own, not over it. */
+  margin-left: calc(var(--tap) - 30px);
 }
 
 :root[data-app="mobile"] .composer-dock {

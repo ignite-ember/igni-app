@@ -60,7 +60,9 @@ import { AppOverlays } from "./components/AppOverlays";
 import { AppPages } from "./components/AppPages";
 import { AppSidebar } from "./components/AppSidebar";
 import { BackendBanner } from "./components/BackendBanner";
+import { ChatCat } from "./components/ChatCat";
 import { ChatSearchBar } from "./components/ChatSearchBar";
+import { useCatShown } from "./components/catSetting";
 import { ConversationFrame } from "./components/ConversationFrame";
 import { SideDock } from "./components/SideDock";
 import { useTerminalToggle } from "./components/terminal/useTerminalToggle";
@@ -100,6 +102,7 @@ export default function App() {
   // the document's theme changes.
   const frameTheme = useDocumentTheme();
   const phone = usePhoneLayout();
+  const [catShown] = useCatShown();
   // igni mobile wide (the open Duo, an iPad): the chat beside its work.
   const split = useSplitLayout();
   // The chat column, which slides aside to show the chats on a phone.
@@ -332,7 +335,6 @@ export default function App() {
         layout={layout}
         sessions={sessions}
         states={sessionStates}
-        avatar={avatarLook}
         runs={runIndex}
         currentId={sessionId}
         contributions={contributions}
@@ -455,6 +457,8 @@ export default function App() {
           sessionId={sessionId}
           onSend={scroll.scrollToBottom}
         />
+        {/* On a phone the cat is the header's (PhoneCat), with the opening. */}
+        {!phone && catShown && <ChatCat look={avatarLook} />}
         <StatusLine pendingUpdate={updateCheck.pendingUpdate} onShowUpdate={updateCheck.showUpdate} />
       </main>
 

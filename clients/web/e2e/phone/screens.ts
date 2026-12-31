@@ -144,4 +144,41 @@ export const PHONE_SCREENS: PhoneScreen[] = [
       await settle(page);
     },
   },
+  {
+    // An alert over the app: three answers, and a path longer than it is wide.
+    name: "folder trust",
+    open: async (page, backend) => {
+      const status = {
+        state: "ask",
+        can_trust: true,
+        reason: "",
+        path: "/Users/ada/Documents/work/clients/acme-incorporated/payments-api-reconciliation-service",
+        remote: "github.com/acme-incorporated/payments-api-reconciliation-service",
+        policy_mode: "",
+        gated: "project tools, hooks, workflows and language servers",
+      };
+      backend.onRpc("get_workspace_trust", () => status);
+      backend.pushEvent({ type: "push_notification", id: "trust-1", channel: "workspace_trust_required", payload: status });
+      await expect(page.getByRole("dialog", { name: "Trust this folder?" })).toBeVisible();
+      await settle(page);
+    },
+  },
+  {
+    // An extension's alert: a field, and two answers side by side.
+    name: "extension question",
+    open: async (page, backend) => {
+      const [window] = backend.windows.ids();
+      backend.windows.extensionAsks(window, {
+        title: "Name this review",
+        body: "It heads the page the team reads.",
+        input: { label: "Name", value: "Release 1.4" },
+        buttons: [
+          { id: "cancel", label: "Cancel" },
+          { id: "ok", label: "Start", primary: true },
+        ],
+      });
+      await expect(page.getByRole("dialog", { name: "Name this review" })).toBeVisible();
+      await settle(page);
+    },
+  },
 ];

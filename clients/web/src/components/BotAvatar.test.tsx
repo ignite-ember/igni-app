@@ -38,7 +38,7 @@ describe("BotAvatar", () => {
     const { container } = render(<BotAvatar look={{ state: "thinking", mood: "neutral" }} />);
     expect(mountAvatar).toHaveBeenCalledTimes(1);
     const [host, options] = mountAvatar.mock.calls[0] as unknown as [HTMLElement, Record<string, unknown>];
-    expect(host).toBe(container.querySelector(".sidebar-bot-avatar"));
+    expect(host).toBe(container.querySelector(".bot-avatar"));
     expect(options).toMatchObject({
       color: "#f8a01c",
       material: "fluffy",
@@ -98,7 +98,7 @@ describe("BotAvatar", () => {
     const { container, rerender, unmount } = render(
       <BotAvatar look={{ state: "idle", mood: "neutral" }} size={40} />,
     );
-    const box = container.querySelector<HTMLElement>(".sidebar-bot-avatar");
+    const box = container.querySelector<HTMLElement>(".bot-avatar");
     expect(box?.style.width).toBe("40px");
     rerender(<BotAvatar look={{ state: "working", mood: "neutral" }} size={40} />);
     unmount();

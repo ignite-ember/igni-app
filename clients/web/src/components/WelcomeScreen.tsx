@@ -1,8 +1,9 @@
 import { onCloud } from "../cloud/backendState";
 import type { StatusUpdate } from "../protocol/messages";
-import { usePhoneLayout, WelcomeCatSpot } from "../mobile";
+import { usePhoneLayout } from "../mobile";
 import { BrandMark } from "./BrandMark";
 import { useCatShown } from "./catSetting";
+import { WelcomeCatSpot } from "./ChatCat";
 import { FirstRunSetup } from "./FirstRunSetup";
 import { CardGrid } from "./page/CardGrid";
 import { EntityCard } from "./page/EntityCard";
@@ -40,15 +41,16 @@ export function WelcomeScreen({
   onLogin: () => void;
   onCommand: (command: string) => void;
 }) {
-  // igni mobile puts its cat here, big, in place of the mark; the cat
-  // goes to the bar's corner with the first message (src/mobile/PhoneCat).
+  // The cat sits here, big, in place of igni's mark, and goes to the
+  // composer's edge with the first message (ChatCat). On the desktop a
+  // group's own mark stays, and the cat is on the composer from the start.
   const phone = usePhoneLayout();
   const [catShown] = useCatShown();
   return (
     <div className="conversation">
       <div className="col">
         <div className="welcome">
-          {phone && catShown ? (
+          {catShown && (phone || !groupMark) ? (
             <WelcomeCatSpot />
           ) : (
             <div className="welcome-mark">

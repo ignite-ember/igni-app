@@ -20,7 +20,8 @@ vi.mock("./opening", () => ({
   watchOpeningDots: () => () => {},
 }));
 
-import { PhoneCat, catTransform } from "./PhoneCat";
+import { PERCH_CAT, catTransform } from "../components/ChatCat";
+import { PhoneCat } from "./PhoneCat";
 
 const COMPOSER = { left: 0, right: 400, top: 600, bottom: 700, width: 400, height: 100, x: 0, y: 600 };
 const BOX = { left: 10, right: 48, top: 20, bottom: 58, width: 38, height: 38, x: 10, y: 20 };
@@ -71,7 +72,7 @@ describe("PhoneCat", () => {
       main.classList.remove("main--paged");
       await Promise.resolve();
     });
-    expect(fur.style.transform).toBe(catTransform(BOX, null, COMPOSER));
+    expect(fur.style.transform).toBe(catTransform(BOX, null, COMPOSER, PERCH_CAT));
     expect(fur.style.opacity).toBe("1");
   });
 

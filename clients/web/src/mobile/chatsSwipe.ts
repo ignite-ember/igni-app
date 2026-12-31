@@ -16,6 +16,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { flushSync } from "react-dom";
 
 import { putKeyboardAway } from "./keyboardDismiss";
+import { lighten } from "./lighten";
 import { isSplitScreen } from "./phoneLayout";
 
 /** How far across the chat slides to show the chats, of the screen's width. */
@@ -23,6 +24,10 @@ export const REVEAL_FRACTION = 0.75;
 
 /** Movement before a touch is judged a drag or a scroll, in px. */
 const SLOP_PX = 8;
+/** Movement that way before the card is made ready to move, in px: its
+ *  layer, its corner and the list beneath take iOS 40 ms, which a finger
+ *  spends on the rest of the slop. A scroll is not held up by it. */
+const READY_PX = 2;
 /** A release faster than this, in px/ms, settles the way it was moving. */
 const FLICK_PX_PER_MS = 0.35;
 /** Matches the stylesheet's `.main` transition on a phone. */
@@ -285,6 +290,8 @@ interface Drag {
   x0: number;
   y0: number;
   sideways: boolean | null;
+  /** The card is ready to move, and must be put back if it does not. */
+  ready: boolean;
   samples: { x: number; t: number }[];
 }
 
@@ -349,16 +356,45 @@ export function useChatsSwipe({ enabled, open, setOpen, mainRef }: Options): voi
     wasOpen.current = open;
   }, [enabled, open]);
 
+  // While the chat is aside, or on its way, only what shows of it is drawn.
+  const light = useRef<(() => void) | null>(null);
+  const hold = useRef(() => {
+    const scroller = mainRef.current?.querySelector<HTMLElement>(".conversation");
+    if (scroller) light.current ??= lighten(scroller, window.innerHeight);
+  });
+  const release = useRef(() => {
+    light.current?.();
+    light.current = null;
+  });
+  const hasOpened = useRef(open);
+  useLayoutEffect(() => {
+    if (!enabled || hasOpened.current === open) return;
+    hasOpened.current = open;
+    // Another chat may have come up while they were open.
+    if (!open) release.current();
+    hold.current();
+    if (open) return;
+    const timer = setTimeout(release.current, SETTLE_MS + 30);
+    return () => clearTimeout(timer);
+  }, [enabled, open]);
+  useEffect(() => {
+    const free = release.current;
+    return () => free();
+  }, [enabled]);
+
   useEffect(() => {
     if (!enabled) return;
     let drag: Drag | null = null;
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
+    /** What is left of a swipe as it settles; a new touch does it at once. */
+    let finish: (() => void) | null = null;
     const reveal = () => cardWidth(mainRef.current ?? undefined) * REVEAL_FRACTION;
 
     const onStart = (e: TouchEvent) => {
       const main = mainRef.current;
       const target = e.target instanceof Element ? e.target : null;
       if (!main || !target || e.touches.length !== 1) return;
+      finish?.();
       const fromOpen = state.current.open;
       // Closed, only the chat slides; open, the chat, what covers it, or the list.
       const inChat = main.contains(target);
@@ -367,7 +403,11 @@ export function useChatsSwipe({ enabled, open, setOpen, mainRef }: Options): voi
       const touch = e.touches[0];
       const run = fromOpen ? null : swipeBack();
       const back = run ? { run, top: card(main), under: [], laid: false } : null;
-      drag = { fromOpen, back, x0: touch.clientX, y0: touch.clientY, sideways: null, samples: [] };
+      drag = { fromOpen, back, x0: touch.clientX, y0: touch.clientY, sideways: null, ready: false, samples: [] };
+    };
+
+    const unready = (d: Drag) => {
+      if (d.ready) document.documentElement.classList.remove(DRAGGING_CLASS);
     };
 
     const onMove = (e: TouchEvent) => {
@@ -377,10 +417,19 @@ export function useChatsSwipe({ enabled, open, setOpen, mainRef }: Options): voi
       const dx = touch.clientX - drag.x0;
       const dy = touch.clientY - drag.y0;
       if (drag.sideways === null) {
-        if (Math.abs(dx) < SLOP_PX && Math.abs(dy) < SLOP_PX) return;
         // Sideways, and the way that moves the chat: right to open, left to close.
-        drag.sideways = Math.abs(dx) > Math.abs(dy) * 1.2 && (drag.fromOpen ? dx < 0 : dx > 0);
+        const sideways = Math.abs(dx) > Math.abs(dy) * 1.2 && (drag.fromOpen ? dx < 0 : dx > 0);
+        if (Math.abs(dx) < SLOP_PX && Math.abs(dy) < SLOP_PX) {
+          if (sideways && !drag.ready && !drag.back && Math.abs(dx) >= READY_PX) {
+            drag.ready = true;
+            clearTimeout(settleTimer);
+            document.documentElement.classList.add(DRAGGING_CLASS);
+          }
+          return;
+        }
+        drag.sideways = sideways;
         if (!drag.sideways) {
+          unready(drag);
           drag = null;
           return;
         }
@@ -404,6 +453,7 @@ export function useChatsSwipe({ enabled, open, setOpen, mainRef }: Options): voi
       const main = mainRef.current;
       const ended = drag;
       drag = null;
+      if (ended && !ended.sideways) unready(ended);
       if (!ended?.sideways || !main) return;
       const last = e.changedTouches[0];
       const first = ended.samples[0];
@@ -421,13 +471,22 @@ export function useChatsSwipe({ enabled, open, setOpen, mainRef }: Options): voi
         return;
       }
       const opened = settles(ended.fromOpen, last.clientX - ended.x0, reveal(), velocity);
+      hold.current();
       // Settle from where the finger left it; then the stylesheet's own
       // position for the state, which is the same place, takes over.
       place(main, opened ? `translateX(${reveal()}px)` : "translateX(0px)", `transform ${SETTLE_MS}ms ${SETTLE_EASE}`);
-      if (opened !== state.current.open) state.current.setOpen(opened);
-      settleTimer = setTimeout(() => {
+      // The sidebar's state follows once the chat is there: drawing the app
+      // again held the slide up, and most of it went unseen.
+      finish = () => {
+        finish = null;
+        clearTimeout(settleTimer);
+        if (opened !== state.current.open) flushSync(() => state.current.setOpen(opened));
         place(main, "", "");
         document.documentElement.classList.remove(DRAGGING_CLASS);
+        if (!opened) release.current();
+      };
+      settleTimer = setTimeout(() => {
+        finish?.();
       }, SETTLE_MS + 30);
     };
 

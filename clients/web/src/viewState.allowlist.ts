@@ -109,6 +109,11 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   "mobile/phoneLayout.ts": {
     measure: ["split"],
   },
+  // The chat whose rows have all been measured, by its first row: how much
+  // of it the phone goes on drawing beyond the screen.
+  "mobile/rowsAhead.ts": {
+    measure: ["measured"],
+  },
   // The open extension's tab in the tab bar: the route its page was last
   // on, kept while the chat shows so the tab goes back there. Derived from
   // ui.route as it was; known remainder: it does not outlive a reload.
@@ -257,6 +262,14 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   },
   "components/composer/useComposerPopup.ts": {
     menu: ["popup"],
+  },
+  "components/composer/MicButton.tsx": {
+    menu: ["open"],
+  },
+  "components/composer/useDictation.ts": {
+    data: ["port", "offered"],
+    pending: ["phase", "language"],
+    device: ["choice"],
   },
   "components/FPSCounter.tsx": {
     measure: ["fps"],
@@ -435,9 +448,9 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     pending: ["failed"],
   },
   // Whether the cat is moving between the empty chat and the composer,
-  // as its three dots.
-  "mobile/PhoneCat.tsx": {
-    animation: ["hopping"],
+  // as its three dots, and how big it is drawn for where it sits.
+  "components/ChatCat.tsx": {
+    animation: ["hopping", "size"],
   },
   // Whether this opening shows igni's mark (the cat is off): fixed as the
   // app opens, gone with the opening.

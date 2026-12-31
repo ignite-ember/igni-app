@@ -134,6 +134,15 @@ export function ArrowUpIcon({ size = 14 }: IconProps) {
   );
 }
 
+export function MicIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <rect x="5.75" y="1.75" width="4.5" height="7.5" rx="2.25" />
+      <path d="M3.25 7.25a4.75 4.75 0 0 0 9.5 0M8 12v2.25" />
+    </Svg>
+  );
+}
+
 export function StopIcon({ size = 12 }: IconProps) {
   return (
     <svg

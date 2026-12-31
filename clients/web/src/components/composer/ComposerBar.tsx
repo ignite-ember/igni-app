@@ -4,11 +4,13 @@ import { canStopSession, type RunPhase } from "../../chat/runPhase";
 import type { ComposerMode } from "../../clientState";
 import { ArrowUpIcon, ChevronIcon, StopIcon } from "../Icons";
 import { Button } from "../page/Button";
+import { MicButton } from "./MicButton";
 import type { ModeUi } from "./modeUi";
 import type { ComposerPopupApi } from "./useComposerPopup";
+import type { DictationApi } from "./useDictation";
 
 /** The row under the editor: the tools and attach buttons, the mode
- *  badge, the model chip, and Send — or Stop while the session has any
+ *  badge, the model chip, the microphone, and Send — or Stop while the session has any
  *  run going: replying, waiting on an approval, or going on after one. */
 export function ComposerBar({
   ui,
@@ -20,6 +22,8 @@ export function ComposerBar({
   runPhase,
   sessionActive,
   connected,
+  dictation = null,
+  canDictate = connected,
   canSend,
   onSubmit,
   onStop,
@@ -36,6 +40,10 @@ export function ComposerBar({
   /** The backend says the session has a run going (``canStopSession``). */
   sessionActive: boolean;
   connected: boolean;
+  /** The microphone beside Send; none where there is no dictation. */
+  dictation?: DictationApi | null;
+  /** The editor takes text now. */
+  canDictate?: boolean;
   canSend: boolean;
   onSubmit: () => void;
   onStop: () => void;
@@ -65,6 +73,7 @@ export function ComposerBar({
           {model} <ChevronIcon size={9} down />
         </button>
       )}
+      {dictation && <MicButton dictation={dictation} disabled={!canDictate} />}
       {canStopSession(runPhase, sessionActive) ? (
         <Button
           variant="primary"

@@ -12,7 +12,52 @@
 //! the linker embeds the manifest file itself, for every target. The app
 //! gets the same manifest as before, by the linker instead of the .rc.
 
+use std::path::Path;
+use std::process::Command;
+
+/// The Mac's dictation engine (`clients/apple`), as a static library. The
+/// Swift runtime it needs is the system's own.
+fn link_speech() {
+    let apple = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apple");
+    let out = std::env::var("OUT_DIR").expect("OUT_DIR");
+    let arch = match std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
+        Ok("aarch64") => "arm64",
+        _ => "x86_64",
+    };
+    let mut sources = Vec::new();
+    for dir in ["Speech", "SpeechMac"] {
+        let dir = apple.join(dir);
+        println!("cargo:rerun-if-changed={}", dir.display());
+        for entry in std::fs::read_dir(&dir).expect("clients/apple") {
+            let path = entry.expect("clients/apple").path();
+            if path.extension().is_some_and(|e| e == "swift") {
+                sources.push(path);
+            }
+        }
+    }
+    sources.sort();
+    let library = Path::new(&out).join("libigni_speech.a");
+    let built = Command::new("xcrun")
+        .args(["--sdk", "macosx", "swiftc", "-swift-version", "5", "-O"])
+        .args(["-parse-as-library", "-emit-library", "-static", "-module-name", "IgniSpeech"])
+        // tauri.conf.json's `minimumSystemVersion`.
+        .args(["-target", &format!("{arch}-apple-macos26.0")])
+        .arg("-o")
+        .arg(&library)
+        .args(&sources)
+        .status()
+        .expect("swiftc, from Xcode or its command line tools");
+    assert!(built.success(), "the dictation engine in clients/apple did not build");
+    println!("cargo:rustc-link-search=native={out}");
+    println!("cargo:rustc-link-lib=static=igni_speech");
+    println!("cargo:rustc-link-search=native=/usr/lib/swift");
+    println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
+}
+
 fn main() {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        link_speech();
+    }
     let msvc = std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows")
         && std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc");
     let windows = if msvc {

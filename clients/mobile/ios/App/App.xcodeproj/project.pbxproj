@@ -22,6 +22,12 @@
 		1A6E000000000000C0DE000F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE0006 /* Assets.xcassets */; };
 		1A6E000000000000C0DE0010 /* IgniWidgetsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE0009 /* IgniWidgetsPlugin.swift */; };
 		1A6E000000000000C0DE0F02 /* IgniQuickLookPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE0F01 /* IgniQuickLookPlugin.swift */; };
+		1A6E000000000000C0DE5002 /* IgniSpeechPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE5001 /* IgniSpeechPlugin.swift */; };
+		1A6E000000000000C0DE5004 /* SpeechSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE5003 /* SpeechSession.swift */; };
+		1A6E000000000000C0DE5006 /* Microphone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE5005 /* Microphone.swift */; };
+		1A6E000000000000C0DE5008 /* Recogniser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE5007 /* Recogniser.swift */; };
+		1A6E000000000000C0DE500A /* Languages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE5009 /* Languages.swift */; };
+		1A6E000000000000C0DE500C /* SpeechModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE500B /* SpeechModels.swift */; };
 		1A6E000000000000C0DE1002 /* IgniSignInPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE1001 /* IgniSignInPlugin.swift */; };
 		1A6E000000000000C0DE1004 /* IgniHapticsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE1003 /* IgniHapticsPlugin.swift */; };
 		1A6E000000000000C0DE1006 /* IgniLockPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6E000000000000C0DE1005 /* IgniLockPlugin.swift */; };
@@ -93,6 +99,12 @@
 		1A6E000000000000C0DE0008 /* IgniWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IgniWidgets.entitlements; sourceTree = "<group>"; };
 		1A6E000000000000C0DE0009 /* IgniWidgetsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IgniWidgetsPlugin.swift; sourceTree = "<group>"; };
 		1A6E000000000000C0DE0F01 /* IgniQuickLookPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IgniQuickLookPlugin.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE5001 /* IgniSpeechPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IgniSpeechPlugin.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE5003 /* SpeechSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SpeechSession.swift; path = ../../../../apple/Speech/SpeechSession.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE5005 /* Microphone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Microphone.swift; path = ../../../../apple/Speech/Microphone.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE5007 /* Recogniser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Recogniser.swift; path = ../../../../apple/Speech/Recogniser.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE5009 /* Languages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Languages.swift; path = ../../../../apple/Speech/Languages.swift; sourceTree = "<group>"; };
+		1A6E000000000000C0DE500B /* SpeechModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SpeechModels.swift; path = ../../../../apple/Speech/SpeechModels.swift; sourceTree = "<group>"; };
 		1A6E000000000000C0DE1001 /* IgniSignInPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IgniSignInPlugin.swift; sourceTree = "<group>"; };
 		1A6E000000000000C0DE1003 /* IgniHapticsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IgniHapticsPlugin.swift; sourceTree = "<group>"; };
 		1A6E000000000000C0DE1005 /* IgniLockPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IgniLockPlugin.swift; sourceTree = "<group>"; };
@@ -195,6 +207,12 @@
 				9575E846302683BC004C1ED7 /* CapacitorView.swift */,
 				1A6E000000000000C0DE0009 /* IgniWidgetsPlugin.swift */,
 				1A6E000000000000C0DE0F01 /* IgniQuickLookPlugin.swift */,
+				1A6E000000000000C0DE5001 /* IgniSpeechPlugin.swift */,
+				1A6E000000000000C0DE5003 /* SpeechSession.swift */,
+				1A6E000000000000C0DE5005 /* Microphone.swift */,
+				1A6E000000000000C0DE5007 /* Recogniser.swift */,
+				1A6E000000000000C0DE5009 /* Languages.swift */,
+				1A6E000000000000C0DE500B /* SpeechModels.swift */,
 				1A6E000000000000C0DE1001 /* IgniSignInPlugin.swift */,
 				1A6E000000000000C0DE1003 /* IgniHapticsPlugin.swift */,
 				1A6E000000000000C0DE1005 /* IgniLockPlugin.swift */,
@@ -380,6 +398,12 @@
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 				1A6E000000000000C0DE0010 /* IgniWidgetsPlugin.swift in Sources */,
 				1A6E000000000000C0DE0F02 /* IgniQuickLookPlugin.swift in Sources */,
+				1A6E000000000000C0DE5002 /* IgniSpeechPlugin.swift in Sources */,
+				1A6E000000000000C0DE5004 /* SpeechSession.swift in Sources */,
+				1A6E000000000000C0DE5006 /* Microphone.swift in Sources */,
+				1A6E000000000000C0DE5008 /* Recogniser.swift in Sources */,
+				1A6E000000000000C0DE500A /* Languages.swift in Sources */,
+				1A6E000000000000C0DE500C /* SpeechModels.swift in Sources */,
 				1A6E000000000000C0DE1002 /* IgniSignInPlugin.swift in Sources */,
 				1A6E000000000000C0DE1004 /* IgniHapticsPlugin.swift in Sources */,
 				1A6E000000000000C0DE1006 /* IgniLockPlugin.swift in Sources */,

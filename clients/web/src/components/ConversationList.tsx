@@ -15,6 +15,7 @@ import type { ChatItemHandlers } from "./chatItems/handlers";
 import { ArrowDownIcon } from "./Icons";
 import { Button } from "./page/Button";
 import { WorkflowLiveChips, workflowInView } from "./WorkflowLiveChips";
+import { stopFling, useOpensAtEnd, useRowsAhead } from "../mobile";
 
 /** Room above the first message, so its edit/delete chip clears the
  *  frosted header's drag region, plus 20px of air. Same as
@@ -142,6 +143,8 @@ export function ConversationList({
   // that changes nothing about them renders nothing.
   const [scrollerEl, setScrollerEl] = useState<HTMLElement | null>(null);
   const [hiddenRuns, setHiddenRuns] = useState("");
+  const room = useRowsAhead(rows.rows[0]?.key, scrollerEl, OVERSCAN);
+  useOpensAtEnd(rows.rows.length > 0, scrollerEl, scroll.scrollToBottom);
   const measureHiddenRuns = useCallback(() => {
     const hidden = liveWorkflowsOutOfView(rowsRef.current.rows, (id) => workflowInView(scrollerEl, id));
     setHiddenRuns(hidden.map((w) => w.run.workflowRunId).join(" "));
@@ -188,7 +191,7 @@ export function ConversationList({
           scroll.setScrollEl(el as HTMLElement | null);
           setScrollerEl(el instanceof HTMLElement ? el : null);
         }}
-        increaseViewportBy={OVERSCAN}
+        increaseViewportBy={room}
         itemContent={(_row, row) => {
           if (row.kind === "activity") {
             const { group } = row;
@@ -237,7 +240,10 @@ export function ConversationList({
           className="scroll-to-bottom"
           label="Scroll to latest"
           title="Scroll to latest"
-          onClick={scroll.scrollToBottom}
+          onClick={() => {
+            scroll.scrollToBottom();
+            stopFling(scrollerEl, scroll.scrollToBottom);
+          }}
         >
           <ArrowDownIcon size={14} />
         </Button>

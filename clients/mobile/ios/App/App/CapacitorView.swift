@@ -36,6 +36,8 @@ final class IgniBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(IgniKeysPlugin())
         // Pushes and their Allow once and Reject (src/mobile/push.ts).
         bridge?.registerPluginInstance(IgniPushPlugin())
+        // Dictation into the composer, on the phone alone (src/mobile/speech.ts).
+        bridge?.registerPluginInstance(IgniSpeechPlugin())
     }
 
     override func viewDidLayoutSubviews() {

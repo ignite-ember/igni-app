@@ -67,7 +67,7 @@ export function Composer({
   brandName = "igni",
 }: ComposerProps) {
   const editorRef = useRef<EditableInputHandle>(null);
-  const { controller, completion, attachments, paste, registry } = useComposerController({
+  const { controller, completion, attachments, paste, registry, dictation } = useComposerController({
     client,
     windowModel,
     catalog,
@@ -130,6 +130,8 @@ export function Composer({
           runPhase={runPhase}
           sessionActive={sessionActive}
           connected={connected}
+          dictation={dictation}
+          canDictate={connected || editable}
           canSend={controller.canSend}
           onSubmit={() => controller.submit()}
           onStop={actions.onStop}
