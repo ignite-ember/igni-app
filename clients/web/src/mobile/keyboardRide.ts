@@ -19,6 +19,8 @@
  * chat, nothing in one that is too short to scroll or read further up.
  */
 
+import { lighten } from "./lighten";
+
 /** iOS's keyboard slides for 0.38 s on a curve of its own (UIKit's curve
  *  7), which this bezier follows closely, for what the page eases. */
 export const RIDE_MS = 383;
@@ -122,21 +124,6 @@ export function ready(doc: Document = document): void {
     clearTimeout(timer);
     all.forEach((el) => el.style.removeProperty("will-change"));
   };
-}
-
-/**
- * Takes the messages a screen or more out of sight out of the drawing, and
- * returns what brings them back. iOS paints every wide block (code, a
- * table) inside something it moves, near or not: 38 of them held the ride
- * up by 40 ms.
- */
-function lighten(scroller: HTMLElement, screen: number): () => void {
-  const far = Array.from(scroller.querySelectorAll<HTMLElement>("[data-item-index]")).filter((row) => {
-    const { top, bottom } = row.getBoundingClientRect();
-    return bottom < -screen || top > 2 * screen;
-  });
-  far.forEach((row) => row.style.setProperty("visibility", "hidden"));
-  return () => far.forEach((row) => row.style.removeProperty("visibility"));
 }
 
 let landing: (() => void) | null = null;

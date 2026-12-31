@@ -451,6 +451,10 @@
   box-shadow: -12px 0 32px rgba(0, 0, 0, 0.22);
 }
 
+:root[data-app="mobile"].phone-chats-dragging :is(.main, .phone-tabbar) {
+  will-change: transform;
+}
+
 :root[data-app="mobile"] .shell--sidebar-open .phone-tabbar,
 :root[data-app="mobile"].phone-chats-dragging .phone-tabbar {
   border-bottom-left-radius: var(--phone-card-radius);

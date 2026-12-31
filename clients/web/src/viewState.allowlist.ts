@@ -109,6 +109,11 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   "mobile/phoneLayout.ts": {
     measure: ["split"],
   },
+  // The chat whose rows have all been measured, by its first row: how much
+  // of it the phone goes on drawing beyond the screen.
+  "mobile/rowsAhead.ts": {
+    measure: ["measured"],
+  },
   // The open extension's tab in the tab bar: the route its page was last
   // on, kept while the chat shows so the tab goes back there. Derived from
   // ui.route as it was; known remainder: it does not outlive a reload.

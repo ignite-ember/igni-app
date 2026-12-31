@@ -36,6 +36,43 @@ test("a swipe right shows the chats, and a swipe left puts them away", async ({ 
   await expect(page.getByRole("button", { name: "Show chats" })).toHaveAttribute("aria-pressed", "false");
 });
 
+test("the card is ready before it has to move, and a scroll or a tap leaves nothing behind", async ({
+  page,
+  backend,
+  appUrl,
+}) => {
+  await openPhone(page, backend, appUrl);
+  // One finger from (100, 330) through `moves`, then up; what the page
+  // was after each: ready to move, and moved.
+  const touch = (moves: [number, number][]) =>
+    page.evaluate((moves) => {
+      const target = document.elementFromPoint(100, 330)!;
+      const fire = (type: string, x: number, y: number) => {
+        const p = { identifier: 1, target, clientX: x, clientY: y };
+        const down = type === "touchend" ? [] : [p];
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        Object.defineProperties(event, {
+          touches: { value: down },
+          targetTouches: { value: down },
+          changedTouches: { value: [p] },
+        });
+        target.dispatchEvent(event);
+        const ready = document.documentElement.classList.contains("phone-chats-dragging");
+        return `${ready ? "ready" : "idle"}${document.querySelector<HTMLElement>(".main")!.style.transform ? " moved" : ""}`;
+      };
+      const seen = [fire("touchstart", 100, 330), ...moves.map(([x, y]) => fire("touchmove", x, y))];
+      const [x, y] = moves[moves.length - 1];
+      return [...seen, fire("touchend", x, y)];
+    }, moves);
+
+  // A few pixels sideways, and lifted: a tap.
+  expect(await touch([[101, 330], [103, 330]])).toEqual(["idle", "idle", "ready", "idle"]);
+  // A few pixels sideways, then down the page: a scroll.
+  expect(await touch([[103, 330], [103, 380]])).toEqual(["idle", "ready", "idle", "idle"]);
+  // A swipe: ready first, then moved.
+  expect((await touch([[103, 330], [160, 330]])).slice(0, 3)).toEqual(["idle", "ready", "ready moved"]);
+});
+
 test("the tab bar opens each page, and Chat comes back", async ({ page, backend, appUrl }) => {
   await openPhone(page, backend, appUrl);
   const tabs = page.getByRole("navigation", { name: "Main" });
