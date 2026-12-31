@@ -12,6 +12,9 @@ import { host } from "../lib/host";
 import { Notifier } from "../notifications/notifier";
 import { useUpdateCheck } from "./useUpdateCheck";
 
+const onPhone = vi.hoisted(() => ({ value: false }));
+vi.mock("../mobile", () => ({ isMobileApp: () => onPhone.value }));
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -31,6 +34,20 @@ function rig(answer: unknown) {
 const disabled = { available: false, current_version: "1.0.5", latest_version: "", checks_disabled: true };
 
 describe("useUpdateCheck", () => {
+  it("offers nothing in igni mobile, which its app store updates", async () => {
+    onPhone.value = true;
+    try {
+      const { hook, notify, windowModel } = rig({ available: true, current_version: "1.0.31", latest_version: "1.0.32" });
+      await act(() => hook.result.current.check(true));
+      expect(host.checkUpdate).not.toHaveBeenCalled();
+      expect(notify).not.toHaveBeenCalled();
+      expect(windowModel.openDialog).not.toHaveBeenCalled();
+      expect(hook.result.current.pendingUpdate).toBeNull();
+    } finally {
+      onPhone.value = false;
+    }
+  });
+
   it("says checks are off, not 'up to date', when the policy turned them off", async () => {
     const { hook, notify } = rig(disabled);
     await act(() => hook.result.current.check(false));

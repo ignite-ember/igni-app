@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { WindowModel } from "../clientState";
 import { host } from "../lib/host";
+import { isMobileApp } from "../mobile";
 import type { Notifier } from "../notifications/notifier";
 import type { IgniClient } from "../protocol/client";
 import { UpdateInfo } from "./updateInfo";
@@ -49,6 +50,10 @@ export function useUpdateCheck(
   );
   const check = useCallback(
     async (silent = false) => {
+      // igni mobile updates through its app store. The version the backend
+      // would name here is that of the igni it connects to, which is not
+      // this phone's to install.
+      if (isMobileApp()) return;
       try {
         const raw = await (host.checkUpdate() ?? client.rpc<unknown>("check_for_update"));
         const info = UpdateInfo.parse(raw);
