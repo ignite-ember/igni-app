@@ -43,9 +43,13 @@ pub(crate) struct SpeechLanguages {
 
 #[tauri::command]
 pub(crate) async fn igni_speech_languages() -> SpeechLanguages {
-    tauri::async_runtime::spawn_blocking(native::languages)
+    let found = tauri::async_runtime::spawn_blocking(native::languages)
         .await
-        .unwrap_or_default()
+        .unwrap_or_default();
+    // Here rather than in `native::languages`, which the tests call: they
+    // fetch nothing.
+    native::fetch(&found.languages);
+    found
 }
 
 /// Start listening, in `language` or else the keyboard's; answers the
@@ -83,6 +87,7 @@ mod native {
     extern "C" {
         fn igni_speech_languages() -> *mut c_char;
         fn igni_speech_free(text: *mut c_char);
+        fn igni_speech_fetch(languages: *const c_char);
         fn igni_speech_start(id: u64, language: *const c_char, heard: extern "C" fn(u64, *const c_char));
         fn igni_speech_stop(id: u64);
         fn igni_speech_cancel(id: u64);
@@ -104,6 +109,16 @@ mod native {
             igni_speech_free(json);
             read.unwrap_or_default()
         }
+    }
+
+    /// Have the languages' models fetched, in the background, where this
+    /// Mac lacks them, so the first dictation in each need not wait.
+    pub fn fetch(languages: &[String]) {
+        let Some(list) = serde_json::to_string(languages).ok().and_then(|l| CString::new(l).ok()) else {
+            return;
+        };
+        // SAFETY: Swift copies the list before it returns.
+        unsafe { igni_speech_fetch(list.as_ptr()) }
     }
 
     pub fn start(events: Channel<SpeechEvent>, language: Option<String>) -> u64 {
@@ -160,6 +175,8 @@ mod native {
     pub fn languages() -> SpeechLanguages {
         SpeechLanguages::default()
     }
+
+    pub fn fetch(_languages: &[String]) {}
 
     /// The page shows no microphone here; were it to ask, it hears why not.
     pub fn start(events: Channel<SpeechEvent>, _language: Option<String>) -> u64 {

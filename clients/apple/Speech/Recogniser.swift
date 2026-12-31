@@ -132,6 +132,20 @@ final class AnalyzerRecogniser: Recogniser, @unchecked Sendable {
         try await analyzer.prepareToAnalyze(in: format)
     }
 
+    /// Fetch this language's model if this device lacks it, without giving
+    /// up another's: false when it had to be left for its first use.
+    func fetchAhead() async -> Bool {
+        if await AssetInventory.status(forModules: [model.module]) == .installed { return true }
+        let held = await AssetInventory.reservedLocales
+        guard held.contains(locale) || held.count < AssetInventory.maximumReservedLocales else { return false }
+        do {
+            try await AssetInventory.assetInstallationRequest(supporting: [model.module])?.downloadAndInstall()
+            return true
+        } catch {
+            return false
+        }
+    }
+
     /// The system lets an app hold so many languages' models; a new one
     /// takes the place of another.
     private func makeRoom() async {

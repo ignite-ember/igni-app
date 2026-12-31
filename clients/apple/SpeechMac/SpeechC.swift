@@ -35,6 +35,13 @@ public func speechLanguages() -> UnsafeMutablePointer<CChar>? {
     return answer.lock.withLock { answer.json }.flatMap { String(data: $0, encoding: .utf8) }.flatMap { strdup($0) }
 }
 
+/// Fetch the models of `languages`, a JSON list, in the background.
+@_cdecl("igni_speech_fetch")
+public func speechFetch(_ languages: UnsafePointer<CChar>) {
+    guard let list = try? JSONDecoder().decode([String].self, from: Data(String(cString: languages).utf8)) else { return }
+    Task.detached(priority: .utility) { await SpeechModels.shared.fetch(list) }
+}
+
 @_cdecl("igni_speech_free")
 public func speechFree(_ text: UnsafeMutablePointer<CChar>?) { free(text) }
 
