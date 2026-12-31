@@ -71,6 +71,15 @@ describe("the chat on the keyboard", () => {
     }
   });
 
+  it("goes in front of the messages, which may stay where they are, until it lands", () => {
+    $(".conversation").scrollTop = 200;
+    const area = $("#area");
+    show();
+    expect(area.classList.contains("phone-ride-over")).toBe(true);
+    land();
+    expect(area.classList.contains("phone-ride-over")).toBe(false);
+  });
+
   it("draws only the messages near the screen while it rides", () => {
     const list = $(".conversation");
     list.innerHTML = `<div data-item-index="0"></div><div data-item-index="1"></div>`;

@@ -70,6 +70,8 @@ interface Places {
   scroller: HTMLElement;
   /** Move with the composer. */
   under: HTMLElement[];
+  /** Those of them below the messages: the composer, and what is by it. */
+  below: HTMLElement[];
   cat: HTMLElement | null;
 }
 
@@ -80,11 +82,12 @@ function places(doc: Document): Places | null {
   const scroller = frame?.querySelector<HTMLElement>(".conversation");
   if (!main || !frame || !scroller || !main.querySelector(".composer")) return null;
   const all = Array.from(main.children) as HTMLElement[];
+  const below = all.slice(all.indexOf(frame) + 1);
   const under = [
-    ...all.slice(all.indexOf(frame) + 1),
+    ...below,
     ...(Array.from(frame.children) as HTMLElement[]).filter((el) => el !== scroller && !el.matches(".sr-only")),
   ];
-  return { scroller, under, cat: main.querySelector<HTMLElement>(".phone-cat") };
+  return { scroller, under, below, cat: main.querySelector<HTMLElement>(".phone-cat") };
 }
 
 /** Where things are, in the layout as it is now. */
@@ -155,7 +158,7 @@ export function ride(keyboard: number, apply: () => void, undo: () => void, doc:
   if (view.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
   const what = places(doc);
   if (!what || typeof what.scroller.animate !== "function") return false;
-  const { scroller, under, cat } = what;
+  const { scroller, under, below, cat } = what;
 
   const at = scroller.scrollTop;
   const before = measure(what);
@@ -191,6 +194,9 @@ export function ride(keyboard: number, apply: () => void, undo: () => void, doc:
     return true;
   }
   const bringBack = lighten(scroller, view.innerHeight);
+  // Read further up, the messages stay, and the composer goes over them.
+  const over = below.filter((el) => view.getComputedStyle(el).position === "static");
+  over.forEach((el) => el.classList.add("phone-ride-over"));
 
   const place = (px: number, rest: string) => ({ transform: `translateY(${(-px).toFixed(2)}px)${rest}` });
   // Where they are now, until all is painted: the ride then starts on time.
@@ -213,6 +219,7 @@ export function ride(keyboard: number, apply: () => void, undo: () => void, doc:
     }
     moves.forEach((m) => m.cancel());
     bringBack();
+    over.forEach((el) => el.classList.remove("phone-ride-over"));
     putBack?.();
   };
   landing = done;

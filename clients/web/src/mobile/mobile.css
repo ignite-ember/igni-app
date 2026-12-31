@@ -116,6 +116,25 @@
   padding: 0 var(--space-5) var(--space-6);
 }
 
+/* What rides the keyboard over the messages (keyboardRide.ts): in front of
+   them (.conversation is at 1), on the chat's own ground, which reaches
+   down to the keyboard. At rest nothing is behind it. */
+:root[data-app="mobile"] .phone-ride-over {
+  position: relative;
+  z-index: 2;
+}
+
+:root[data-app="mobile"] .phone-ride-over::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100dvh;
+  background: var(--bg);
+}
+
 :root[data-app="mobile"] .statusline {
   gap: var(--space-4);
 }
