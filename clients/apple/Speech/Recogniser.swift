@@ -21,13 +21,9 @@ enum Recognisers {
     /// The recogniser for `language`, or nil if this device has none.
     static func make(_ language: String) async -> (any Recogniser)? {
         let locale = Locale(identifier: language)
-        // The simulator's analyzer installs its models and then takes no
-        // format of sound at all, so there the older recogniser listens.
-        #if !targetEnvironment(simulator)
         if #available(iOS 26, macOS 26, *), let found = await AnalyzerRecogniser.make(for: locale) {
             return found
         }
-        #endif
         #if os(iOS)
         return TaskRecogniser(locale: locale)
         #else
@@ -132,8 +128,9 @@ final class AnalyzerRecogniser: Recogniser, @unchecked Sendable {
             throw SpeechFailure.modelUnavailable
         }
         format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [model.module])
-        // Not the download's fault, so not said to be.
-        guard format != nil else { throw SpeechFailure.failed }
+        // The iPhone simulator installs the model and then takes no format
+        // of sound: it has no dictation, whatever the download did.
+        guard format != nil else { throw SpeechFailure.unsupported }
         try await analyzer.prepareToAnalyze(in: format)
     }
 

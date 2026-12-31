@@ -2061,6 +2061,15 @@
   padding-top: 0;
 }
 
+/* A toast says all of it: a phone has no pointer to hover the rest with. */
+:root[data-app="mobile"] .ncard--toast .ncard-body {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+}
+
 /* ── Alerts ────────────────────────────────────────────────────────
    The desktop's dialogs (the folder's trust, an extension's question) as
    iOS 26 draws an alert: a floating card, its

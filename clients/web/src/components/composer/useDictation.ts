@@ -66,7 +66,7 @@ export function failureToast(why: SpeechFailure, phone: boolean): { text: string
     case "no-microphone":
       return { text: "No microphone found", body: "Connect one, then try again." };
     case "unsupported":
-      return { text: "Your language can't be dictated here", body: "This device doesn't recognise it yet." };
+      return { text: "Dictation isn't available here", body: "This device can't recognise speech in your language." };
     case "model-unavailable":
       return { text: "The speech model couldn't be downloaded", body: "Check your internet connection, then try again." };
     case "failed":

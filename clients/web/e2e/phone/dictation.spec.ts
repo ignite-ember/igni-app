@@ -105,3 +105,15 @@ test("a held microphone chooses the language", async ({ page, backend, appUrl },
   // The hold only opened the menu: nothing listens.
   expect(await calls(page)).toEqual([]);
 });
+
+test("why it could not listen is said in full", async ({ page, backend, appUrl }) => {
+  await withDictation(page);
+  await openPhone(page, backend, appUrl);
+  await page.getByRole("button", { name: "Dictate" }).click();
+  await expect.poll(() => calls(page)).toEqual(["start"]);
+  await hear(page, { kind: "failed", reason: "unsupported" });
+  const why = page.getByText("This device can't recognise speech in your language.");
+  await expect(why).toBeVisible();
+  const cut = await why.evaluate((el) => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight + 1);
+  expect(cut, "the message is cut off").toBe(false);
+});

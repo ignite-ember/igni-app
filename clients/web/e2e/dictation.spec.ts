@@ -46,8 +46,9 @@ test("the bars rise with the voice, and the words land with the caret after them
   await page.locator(".composer").screenshot({ path: info.outputPath("resting.png") });
   await mic.click();
   await hear(page, { kind: "listening", language: "uk-UA" });
+  // Once the bars are drawn: five at their resting fifth.
+  await expect.poll(() => height(page)).toBeCloseTo(1, 1);
   const quiet = await height(page);
-  expect(quiet).toBeGreaterThan(0);
   await hear(page, { kind: "level", level: 0.9 });
   await expect.poll(() => height(page)).toBeGreaterThan(quiet * 2);
   await hear(page, { kind: "text", text: "Run the tests" });
