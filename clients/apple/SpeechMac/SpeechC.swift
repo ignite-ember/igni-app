@@ -10,30 +10,48 @@ public typealias SpeechHeard = @convention(c) (UInt64, UnsafePointer<CChar>) -> 
 
 @MainActor private var current: (id: UInt64, session: SpeechSession)?
 
-/// Whether igni can take dictation here. Blocks for a moment, so call it off the
-/// main thread.
-@_cdecl("igni_speech_available")
-public func speechAvailable() -> Bool {
-    let done = DispatchSemaphore(value: 0)
+/// The languages to dictate in here, as JSON (`SpeechLanguages.wire`), for
+/// `igni_speech_free`. Blocks for a moment, so call it off the main thread.
+@_cdecl("igni_speech_languages")
+public func speechLanguages() -> UnsafeMutablePointer<CChar>? {
     let answer = Answer()
+    let read = DispatchSemaphore(value: 0)
+    DispatchQueue.main.async {
+        let (enabled, current) = MainActor.assumeIsolated { (Keyboards.enabled, Keyboards.current) }
+        answer.lock.withLock { answer.keyboards = (enabled, current) }
+        read.signal()
+    }
+    // A main thread that is busy, or a program without one that runs (the
+    // Rust tests): the system's languages still stand.
+    _ = read.wait(timeout: .now() + 1)
+    let (enabled, current) = answer.lock.withLock { answer.keyboards }
+    let done = DispatchSemaphore(value: 0)
     Task.detached {
-        answer.yes = await SpeechSession.available()
+        let found = await SpeechLanguages.find(keyboards: enabled, keyboard: current)
+        answer.lock.withLock { answer.json = try? JSONSerialization.data(withJSONObject: found.wire) }
         done.signal()
     }
     done.wait()
-    return answer.yes
+    return answer.lock.withLock { answer.json }.flatMap { String(data: $0, encoding: .utf8) }.flatMap { strdup($0) }
 }
+
+@_cdecl("igni_speech_free")
+public func speechFree(_ text: UnsafeMutablePointer<CChar>?) { free(text) }
 
 private final class Answer: @unchecked Sendable {
-    var yes = false
+    let lock = NSLock()
+    var keyboards: ([String], String?) = ([], nil)
+    var json: Data?
 }
 
-/// Start dictation `id`, ending the one before it.
+/// Start dictation `id` in `language`, or the keyboard's if null, ending
+/// the one before it.
 @_cdecl("igni_speech_start")
-public func speechStart(_ id: UInt64, _ heard: @escaping SpeechHeard) {
+public func speechStart(_ id: UInt64, _ language: UnsafePointer<CChar>?, _ heard: @escaping SpeechHeard) {
+    let language = language.map { String(cString: $0) }
     Task { @MainActor in
         current?.session.cancel()
-        let session = SpeechSession { event in
+        let session = SpeechSession(language: language) { event in
             guard let json = try? JSONSerialization.data(withJSONObject: event.wire),
                   let text = String(data: json, encoding: .utf8) else { return }
             text.withCString { heard(id, $0) }

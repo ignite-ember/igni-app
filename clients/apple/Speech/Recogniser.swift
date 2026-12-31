@@ -4,6 +4,7 @@ import Speech
 
 /// Sound in, words out, all on this device.
 protocol Recogniser: AnyObject, Sendable {
+    var locale: Locale { get }
     /// Get the language ready. `downloading` is called if its model has to
     /// be fetched first.
     func prepare(downloading: @escaping @Sendable () -> Void) async throws
@@ -17,20 +18,23 @@ protocol Recogniser: AnyObject, Sendable {
 }
 
 enum Recognisers {
-    /// The recogniser for the first of the person's languages that this
-    /// device knows, or nil. The languages are the system's own list, not
-    /// the app's, which is only in English.
-    static func pick(_ languages: [String] = Locale.preferredLanguages) async -> (any Recogniser)? {
-        for language in languages {
-            let locale = Locale(identifier: language)
-            if #available(iOS 26, macOS 26, *), let found = await AnalyzerRecogniser.make(for: locale) {
-                return found
-            }
-            #if os(iOS)
-            if let found = TaskRecogniser(locale: locale) { return found }
-            #endif
+    /// The recogniser for `language`, or nil if this device has none.
+    static func make(_ language: String) async -> (any Recogniser)? {
+        let locale = Locale(identifier: language)
+        if #available(iOS 26, macOS 26, *), let found = await AnalyzerRecogniser.make(for: locale) {
+            return found
         }
+        #if os(iOS)
+        return TaskRecogniser(locale: locale)
+        #else
         return nil
+        #endif
+    }
+
+    /// `language` as this device recognises it: a person's `uk-US`,
+    /// Ukrainian in the United States, is `uk-UA`. Nil if it can't.
+    static func supported(_ language: String) async -> String? {
+        await make(language)?.locale.identifier(.bcp47)
     }
 }
 
@@ -86,6 +90,7 @@ final class AnalyzerRecogniser: Recogniser, @unchecked Sendable {
         }
     }
 
+    let locale: Locale
     private let model: Model
     private let analyzer: SpeechAnalyzer
     private var reading: Task<Void, Never>?
@@ -97,15 +102,16 @@ final class AnalyzerRecogniser: Recogniser, @unchecked Sendable {
 
     static func make(for locale: Locale) async -> AnalyzerRecogniser? {
         if SpeechTranscriber.isAvailable, let known = await SpeechTranscriber.supportedLocale(equivalentTo: locale) {
-            return AnalyzerRecogniser(.speech(SpeechTranscriber(locale: known, preset: .progressiveTranscription)))
+            return AnalyzerRecogniser(known, .speech(SpeechTranscriber(locale: known, preset: .progressiveTranscription)))
         }
         if let known = await DictationTranscriber.supportedLocale(equivalentTo: locale) {
-            return AnalyzerRecogniser(.dictation(DictationTranscriber(locale: known, preset: .progressiveLongDictation)))
+            return AnalyzerRecogniser(known, .dictation(DictationTranscriber(locale: known, preset: .progressiveLongDictation)))
         }
         return nil
     }
 
-    private init(_ model: Model) {
+    private init(_ locale: Locale, _ model: Model) {
+        self.locale = locale
         self.model = model
         analyzer = SpeechAnalyzer(modules: [model.module])
         (input, more) = AsyncStream.makeStream()
@@ -113,6 +119,7 @@ final class AnalyzerRecogniser: Recogniser, @unchecked Sendable {
 
     func prepare(downloading: @escaping @Sendable () -> Void) async throws {
         do {
+            await makeRoom()
             if let request = try await AssetInventory.assetInstallationRequest(supporting: [model.module]) {
                 downloading()
                 try await request.downloadAndInstall()
@@ -123,6 +130,14 @@ final class AnalyzerRecogniser: Recogniser, @unchecked Sendable {
         format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [model.module])
         guard format != nil else { throw SpeechFailure.modelUnavailable }
         try await analyzer.prepareToAnalyze(in: format)
+    }
+
+    /// The system lets an app hold so many languages' models; a new one
+    /// takes the place of another.
+    private func makeRoom() async {
+        let held = await AssetInventory.reservedLocales
+        if held.count < AssetInventory.maximumReservedLocales || held.contains(locale) { return }
+        if let other = held.first { await AssetInventory.release(reservedLocale: other) }
     }
 
     func start(heard: @escaping @Sendable (String) -> Void, failed: @escaping @Sendable () -> Void) async throws {
@@ -196,6 +211,7 @@ final class AnalyzerRecogniser: Recogniser, @unchecked Sendable {
 /// would send the sound to Apple, so a language it can't do on the device
 /// counts as one it can't do.
 final class TaskRecogniser: Recogniser, @unchecked Sendable {
+    var locale: Locale { recogniser.locale }
     private let recogniser: SFSpeechRecognizer
     private let request = SFSpeechAudioBufferRecognitionRequest()
     private var task: SFSpeechRecognitionTask?
@@ -204,7 +220,11 @@ final class TaskRecogniser: Recogniser, @unchecked Sendable {
     private var finishing = false
 
     init?(locale: Locale) {
-        guard let recogniser = SFSpeechRecognizer(locale: locale), recogniser.supportsOnDeviceRecognition else { return nil }
+        // It takes a region it knows, or none: Ukrainian in the United
+        // States is Ukrainian in its own.
+        let likely = Locale.Language(identifier: Locale.Language(identifier: locale.identifier).languageCode?.identifier ?? "")
+        let home = Locale(identifier: likely.maximalIdentifier)
+        guard let recogniser = SFSpeechRecognizer(locale: locale) ?? SFSpeechRecognizer(locale: home), recogniser.supportsOnDeviceRecognition else { return nil }
         self.recogniser = recogniser
         request.requiresOnDeviceRecognition = true
         request.shouldReportPartialResults = true

@@ -28,8 +28,11 @@ export interface DictationDraft {
 
 export interface DictationOptions {
   port: SpeechPort;
+  /** `null` goes by the keyboard. */
+  language: string | null;
   draft: DictationDraft;
-  onPhase: (phase: DictationPhase) => void;
+  /** `language` is the one it listens in, once it is known. */
+  onPhase: (phase: DictationPhase, language: string | null) => void;
   onLevel: (level: number) => void;
   onFailed: (why: SpeechFailure) => void;
   /** It ended with its words in the draft; `caret` is just after them. */
@@ -44,11 +47,17 @@ export class Dictation {
   /** What the draft holds if only this dictation wrote to it. */
   private written = "";
   private caret = 0;
+  private language: string | null = null;
 
   constructor(private readonly options: DictationOptions) {}
 
   get on(): boolean {
     return this.phase !== "off";
+  }
+
+  /** Just after its words, or where they will go. */
+  get end(): number {
+    return this.caret;
   }
 
   /** Listen, and put the words at `caret` in the draft. */
@@ -61,7 +70,7 @@ export class Dictation {
     this.caret = caret;
     this.enter("starting");
     // Dropped, it may still be spoken to: nothing it hears then counts.
-    const run = this.options.port.start((event) => {
+    const run = this.options.port.start(this.options.language, (event) => {
       if (this.on) this.hear(event);
     });
     if (this.on) this.run = run;
@@ -91,6 +100,7 @@ export class Dictation {
     switch (event.kind) {
       case "preparing":
       case "listening":
+        this.language = event.language;
         // Stop was pressed before the microphone was on.
         if (this.phase !== "finishing") this.enter(event.kind);
         return;
@@ -132,6 +142,6 @@ export class Dictation {
 
   private enter(phase: DictationPhase): void {
     this.phase = phase;
-    this.options.onPhase(phase);
+    this.options.onPhase(phase, this.language);
   }
 }

@@ -4,11 +4,19 @@ import Foundation
 // Runs the recogniser over a sound file, as the microphone would give it:
 //   clients/apple/check.sh          what it hears of a spoken sentence
 //   speech-check status             whether it needs a download first
+//   speech-check languages          what this Mac's person is offered
+// SPEECH_LANGUAGE is the file's language, en-US if unset.
 // Needs no microphone, so it asks for no permission.
 
 setvbuf(stdout, nil, _IOLBF, 0)
 let arguments = CommandLine.arguments.dropFirst()
-guard let recogniser = await Recognisers.pick(["en-US"]) else {
+let language = ProcessInfo.processInfo.environment["SPEECH_LANGUAGE"] ?? "en-US"
+if arguments.first == "languages" {
+    let found = await SpeechLanguages.here()
+    print("offered \(found.offered.joined(separator: " ")), now \(found.current ?? "none")")
+    exit(0)
+}
+guard let recogniser = await Recognisers.make(language) else {
     print("unsupported")
     exit(3)
 }

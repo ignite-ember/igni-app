@@ -18,8 +18,8 @@ export type SpeechFailure =
 
 export type SpeechEvent =
   /** The language's model is being fetched; the microphone is off. */
-  | { kind: "preparing" }
-  | { kind: "listening" }
+  | { kind: "preparing"; language: string }
+  | { kind: "listening"; language: string }
   /** Everything heard since the start; later words can change earlier ones. */
   | { kind: "text"; text: string }
   /** How loud it is now, 0 to 1. */
@@ -36,9 +36,42 @@ export interface SpeechRun {
   cancel: () => void;
 }
 
+/** The languages to dictate in here, as BCP 47 (`uk-UA`). */
+export interface SpeechLanguages {
+  /** The person's own that the device recognises. None: no dictation. */
+  languages: string[];
+  /** The one the keyboard says now: listened in unless one is chosen. */
+  current: string | null;
+}
+
 export interface SpeechPort {
-  available: () => Promise<boolean>;
-  start: (on: (event: SpeechEvent) => void) => SpeechRun;
+  languages: () => Promise<SpeechLanguages>;
+  /** Listen in `language`, or with `null` in the keyboard's. */
+  start: (language: string | null, on: (event: SpeechEvent) => void) => SpeechRun;
+}
+
+export const NO_LANGUAGES: SpeechLanguages = { languages: [], current: null };
+
+/** The languages as the native side sent them. */
+export function parseSpeechLanguages(raw: unknown): SpeechLanguages {
+  const { languages, current } = (raw ?? {}) as Record<string, unknown>;
+  if (!Array.isArray(languages)) return NO_LANGUAGES;
+  return {
+    languages: languages.filter((l): l is string => typeof l === "string"),
+    current: typeof current === "string" ? current : null,
+  };
+}
+
+/** `language` by name: "Ukrainian", or with its region where `all` has
+ *  the language twice. */
+export function languageName(language: string, all: readonly string[] = []): string {
+  const base = (l: string) => l.split("-")[0];
+  const twice = all.filter((l) => base(l) === base(language)).length > 1;
+  try {
+    return new Intl.DisplayNames(["en"], { type: "language" }).of(twice ? language : base(language)) ?? language;
+  } catch {
+    return language;
+  }
 }
 
 const FAILURES: readonly string[] = [
@@ -53,10 +86,11 @@ const FAILURES: readonly string[] = [
 /** An event as the native side sent it, or `null` for anything else. */
 export function parseSpeechEvent(raw: unknown): SpeechEvent | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const { kind, text, level, reason } = raw as Record<string, unknown>;
+  const { kind, text, level, reason, language } = raw as Record<string, unknown>;
   switch (kind) {
     case "preparing":
     case "listening":
+      return { kind, language: typeof language === "string" ? language : "" };
     case "ended":
       return { kind };
     case "text":
@@ -78,21 +112,21 @@ export function desktopSpeech(w: Window = window): SpeechPort | null {
   const Channel = core?.Channel;
   if (!invoke || !Channel) return null;
   return {
-    available: async () => {
+    languages: async () => {
       try {
-        return (await invoke("igni_speech_available")) === true;
+        return parseSpeechLanguages(await invoke("igni_speech_languages"));
       } catch {
         // An older shell under a newer page.
-        return false;
+        return NO_LANGUAGES;
       }
     },
-    start: (on) => {
+    start: (language, on) => {
       const events = new Channel();
       events.onmessage = (raw) => {
         const event = parseSpeechEvent(raw);
         if (event) on(event);
       };
-      const id = invoke("igni_speech_start", { events });
+      const id = invoke("igni_speech_start", { events, language });
       id.catch(() => on({ kind: "failed", reason: "failed" }));
       const send = (command: string) => () =>
         void id.then((known) => invoke(command, { id: known })).catch(() => undefined);

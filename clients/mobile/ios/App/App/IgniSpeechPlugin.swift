@@ -9,7 +9,7 @@ public class IgniSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "IgniSpeechPlugin"
     public let jsName = "IgniSpeech"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "languages", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancel", returnType: CAPPluginReturnPromise),
@@ -17,20 +17,26 @@ public class IgniSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @MainActor private var current: (id: Int, session: SpeechSession)?
 
-    @objc func available(_ call: CAPPluginCall) {
-        Task { call.resolve(["available": await SpeechSession.available()]) }
+    public override func load() {
+        Task { @MainActor in Keyboards.watch() }
     }
 
-    /// Start dictation `id`, ending the one before it. Its events come as
+    /// What can be dictated here (`SpeechLanguages.wire`).
+    @objc func languages(_ call: CAPPluginCall) {
+        Task { call.resolve(await SpeechLanguages.here().wire) }
+    }
+
+    /// Start dictation `id` in `language`, or the keyboard's, ending the one before it. Its events come as
     /// `speech`, each with the id.
     @objc func start(_ call: CAPPluginCall) {
         guard let id = call.getInt("id") else {
             call.reject("start needs an id")
             return
         }
+        let language = call.getString("language")
         Task { @MainActor in
             self.current?.session.cancel()
-            let session = SpeechSession { [weak self] event in
+            let session = SpeechSession(language: language) { [weak self] event in
                 var data = event.wire
                 data["id"] = id
                 self?.notifyListeners("speech", data: data)

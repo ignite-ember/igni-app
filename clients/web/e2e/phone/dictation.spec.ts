@@ -6,7 +6,7 @@
  */
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures/embed";
-import { axeViolations, openPhone, smallTargets } from "./phone";
+import { axeViolations, hold, openPhone, settle, smallTargets } from "./phone";
 
 interface StandIn {
   __igniSpeech: unknown;
@@ -24,7 +24,7 @@ async function withDictation(page: Page) {
       w.__igniSpeechCalls.push(name);
     };
     w.__igniSpeech = {
-      available: async () => ({ available: true }),
+      languages: async () => ({ languages: ["en-US", "uk-UA"], current: "uk-UA" }),
       start: note("start"),
       stop: note("stop"),
       cancel: note("cancel"),
@@ -61,12 +61,12 @@ for (const theme of ["light", "dark"] as const) {
 
     await mic.click();
     await expect.poll(() => calls(page)).toEqual(["start"]);
-    await hear(page, { kind: "listening" });
+    await hear(page, { kind: "listening", language: "uk-UA" });
     await hear(page, { kind: "level", level: 0.8 });
     await hear(page, { kind: "text", text: "Why does the build fail?" });
     const editor = page.getByRole("textbox", { name: "Message" });
     await expect(editor).toHaveText("Why does the build fail?");
-    const stop = page.getByRole("button", { name: "Stop dictating" });
+    const stop = page.getByRole("button", { name: "Stop dictating in Ukrainian" });
     await expect(stop).toHaveAttribute("aria-pressed", "true");
     // Nothing moves under the finger, and Send stays a tap apart.
     expect(await stop.boundingBox()).toEqual(resting);
@@ -86,3 +86,22 @@ for (const theme of ["light", "dark"] as const) {
     await expect(editor).toHaveText("");
   });
 }
+
+test("a held microphone chooses the language", async ({ page, backend, appUrl }, info) => {
+  await withDictation(page);
+  await openPhone(page, backend, appUrl);
+  const pixel = info.project.name === "pixel";
+  await hold(page, page.getByRole("button", { name: "Dictate" }), pixel);
+  const menu = page.getByRole("menu", { name: "Dictation language" });
+  await expect(menu).toBeVisible();
+  await settle(page);
+  expect(await smallTargets(page, pixel ? 48 : 44)).toEqual([]);
+  expect(await axeViolations(page)).toEqual([]);
+  await page.screenshot({ path: info.outputPath("menu.png") });
+  // A tap right after a hold is taken for the finger lifting (longPress.ts).
+  await page.waitForTimeout(600);
+  await menu.getByRole("menuitemradio", { name: "Ukrainian", exact: true }).click();
+  await expect(menu).toHaveCount(0);
+  // The hold only opened the menu: nothing listens.
+  expect(await calls(page)).toEqual([]);
+});

@@ -6,7 +6,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import type { WindowModel } from "../../clientState";
-import { desktopSpeech, type SpeechFailure, type SpeechPort } from "../../lib/speech";
+import {
+  desktopSpeech,
+  languageName,
+  NO_LANGUAGES,
+  type SpeechFailure,
+  type SpeechLanguages,
+  type SpeechPort,
+} from "../../lib/speech";
 import { isMobileApp, phoneSpeech } from "../../mobile";
 import type { ComposerEditor } from "./ComposerEditor";
 import { Dictation, type DictationPhase } from "./Dictation";
@@ -18,6 +25,34 @@ export interface DictationApi {
   toggle: () => void;
   /** The element that shows the loudness, as `--level`. */
   meter: RefObject<HTMLSpanElement | null>;
+  /** The languages there are to choose from, and the keyboard's now. */
+  offered: SpeechLanguages;
+  /** The language chosen on this device; `null` goes by the keyboard. */
+  choice: string | null;
+  choose: (language: string | null) => void;
+  /** Look again at what is offered and what the keyboard says. */
+  refresh: () => void;
+  /** The one it is listening in; `null` until it is known. */
+  language: string | null;
+}
+
+const CHOICE_KEY = "igni:dictation-language";
+
+function storedChoice(): string | null {
+  try {
+    return window.localStorage?.getItem(CHOICE_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+function storeChoice(language: string | null): void {
+  try {
+    if (language) window.localStorage?.setItem(CHOICE_KEY, language);
+    else window.localStorage?.removeItem(CHOICE_KEY);
+  } catch {
+    // Storage blocked: the choice lasts until the window closes.
+  }
 }
 
 /** What the person is told, and what they can do about it. */
@@ -50,7 +85,10 @@ export function useDictation({
   windowModel: WindowModel;
 }): DictationApi | null {
   const [port, setPort] = useState<SpeechPort | null>(null);
+  const [offered, setOffered] = useState<SpeechLanguages>(NO_LANGUAGES);
+  const [choice, setChoice] = useState<string | null>(storedChoice);
   const [phase, setPhase] = useState<DictationPhase>("off");
+  const [language, setLanguage] = useState<string | null>(null);
   const meter = useRef<HTMLSpanElement>(null);
   const dictation = useRef<Dictation | null>(null);
   // The words come long after the render that started listening.
@@ -63,8 +101,10 @@ export function useDictation({
     const found = phoneSpeech() ?? desktopSpeech();
     if (!found) return;
     let gone = false;
-    void found.available().then((yes) => {
-      if (yes && !gone) setPort(found);
+    void found.languages().then((there) => {
+      if (there.languages.length === 0 || gone) return;
+      setOffered(there);
+      setPort(found);
     });
     return () => {
       gone = true;
@@ -72,26 +112,26 @@ export function useDictation({
     };
   }, []);
 
-  const toggle = useCallback(() => {
-    if (!port) return;
-    if (dictation.current?.on) {
-      dictation.current.stop();
-      return;
-    }
+  // A language no longer offered is as none chosen, until it is back.
+  const chosen = choice !== null && offered.languages.includes(choice) ? choice : null;
+
+  const listen = useCallback((port: SpeechPort, language: string | null, caret: number) => {
     const phone = isMobileApp();
     const begun = new Dictation({
       port,
+      language,
       draft: {
         read: () => latest.current.binding.current().text,
         write: (text) => latest.current.binding.setText(text),
       },
-      onPhase: (next) => {
+      onPhase: (next, spoken) => {
         setPhase(next);
+        setLanguage(spoken);
         if (next === "preparing") {
           latest.current.windowModel.toast({
-            text: "Getting dictation ready",
+            text: spoken ? `Getting ${languageName(spoken)} ready` : "Getting dictation ready",
             kind: "info",
-            body: "Your device downloads its speech model once.",
+            body: "Your device downloads the language once.",
           });
         }
       },
@@ -103,7 +143,33 @@ export function useDictation({
       },
     });
     dictation.current = begun;
-    begun.start(latest.current.editor.caretOr(latest.current.binding.current().text.length));
+    begun.start(caret);
+  }, []);
+
+  const toggle = useCallback(() => {
+    if (!port) return;
+    if (dictation.current?.on) dictation.current.stop();
+    else listen(port, chosen, latest.current.editor.caretOr(latest.current.binding.current().text.length));
+  }, [port, chosen, listen]);
+
+  const choose = useCallback(
+    (next: string | null) => {
+      setChoice(next);
+      storeChoice(next);
+      // Chosen mid-dictation: go on in it, after the words so far.
+      const under = dictation.current;
+      if (!port || !under?.on) return;
+      under.cancel();
+      listen(port, next, under.end);
+    },
+    [port, listen],
+  );
+
+  const refresh = useCallback(() => {
+    void port?.languages().then((there) => {
+      // Asked and not answered: what was offered still is.
+      if (there.languages.length > 0) setOffered(there);
+    });
   }, [port]);
 
   const { text } = binding.draft;
@@ -118,6 +184,8 @@ export function useDictation({
     if (!on) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      // The language menu's own, while it is open.
+      if (e.target instanceof Element && e.target.closest(".mic-menu")) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       dictation.current?.stop();
@@ -126,5 +194,5 @@ export function useDictation({
     return () => window.removeEventListener("keydown", onKey, true);
   }, [on]);
 
-  return port ? { phase, toggle, meter } : null;
+  return port ? { phase, toggle, meter, offered, choice: chosen, choose, refresh, language } : null;
 }

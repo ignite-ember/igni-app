@@ -3,12 +3,12 @@
  * the device alone. `src/lib/speech.ts` says what it answers with; Android
  * and a browser have none.
  */
-import { parseSpeechEvent, type SpeechEvent, type SpeechPort } from "../lib/speech";
+import { NO_LANGUAGES, parseSpeechEvent, parseSpeechLanguages, type SpeechEvent, type SpeechPort } from "../lib/speech";
 import { isIosApp } from "./mobileApp";
 
 interface SpeechPlugin {
-  available(): Promise<{ available: boolean }>;
-  start(options: { id: number }): Promise<void>;
+  languages(): Promise<unknown>;
+  start(options: { id: number; language?: string }): Promise<void>;
   stop(options: { id: number }): Promise<void>;
   cancel(options: { id: number }): Promise<void>;
   addListener(name: "speech", on: (event: { id: number }) => void): Promise<unknown>;
@@ -38,19 +38,19 @@ function speechPlugin(): Promise<{ speech: SpeechPlugin }> {
 }
 
 const PORT: SpeechPort = {
-  available: async () => {
+  languages: async () => {
     try {
       const { speech } = await speechPlugin();
-      return (await speech.available()).available;
+      return parseSpeechLanguages(await speech.languages());
     } catch {
-      return false;
+      return NO_LANGUAGES;
     }
   },
-  start: (on) => {
+  start: (language, on) => {
     const id = next++;
     listeners.set(id, on);
     const started = speechPlugin().then(async ({ speech }) => {
-      await speech.start({ id });
+      await speech.start(language ? { id, language } : { id });
       return speech;
     });
     started.catch(() => {

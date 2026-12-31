@@ -1170,14 +1170,15 @@ describe("embedding", () => {
 
 describe("dictation", () => {
   afterEach(() => {
+    localStorage.clear();
     delete window.__TAURI__;
   });
 
   /** Mount in a desktop app that can take dictation, or can't. */
-  async function mountDesktop(can = true) {
+  async function mountDesktop(languages = ["en-US"], current = languages[0]) {
     let channel: { onmessage: (m: unknown) => void } | null = null;
     const invoke = vi.fn(async (cmd: string, _args?: Record<string, unknown>): Promise<unknown> => {
-      if (cmd === "igni_speech_available") return can;
+      if (cmd === "igni_speech_languages") return { languages, current };
       return cmd === "igni_speech_start" ? 1 : null;
     });
     class Channel {
@@ -1199,14 +1200,14 @@ describe("dictation", () => {
     await flush();
     expect(browser.container.querySelector(".mic-btn")).toBeNull();
     cleanup();
-    expect((await mountDesktop(false)).mic()).toBeNull();
+    expect((await mountDesktop([])).mic()).toBeNull();
   });
 
   it("puts what is said in the draft, beside Send, and sends nothing by itself", async () => {
     const { mic, say, windowModel, props, sendButton, invoke } = await mountDesktop();
-    expect(mic()!.nextElementSibling).toBe(sendButton());
+    expect(mic()!.parentElement!.nextElementSibling).toBe(sendButton());
     act(() => mic()!.click());
-    say({ kind: "listening" });
+    say({ kind: "listening", language: "en-US" });
     say({ kind: "level", level: 0.5 });
     say({ kind: "text", text: "Run the tests." });
     await flush();
@@ -1239,7 +1240,7 @@ describe("dictation", () => {
     const app = vi.fn();
     window.addEventListener("keydown", app);
     act(() => mic()!.click());
-    say({ kind: "listening" });
+    say({ kind: "listening", language: "en-US" });
     press(editor, "Escape");
     await flush();
     expect(invoke).toHaveBeenCalledWith("igni_speech_stop", { id: 1 });
@@ -1261,5 +1262,78 @@ describe("dictation", () => {
       body: "Turn on Microphone for igni in System Settings › Privacy & Security.",
     });
     expect(mic()!.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  /** The microphone's menu, opened with a right-click. */
+  async function openMenu({ container, mic }: Pick<Awaited<ReturnType<typeof mountDesktop>>, "container" | "mic">) {
+    act(() => void mic()!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })));
+    await flush();
+    return Array.from(container.querySelectorAll<HTMLButtonElement>(".mic-menu button"));
+  }
+  const started = (invoke: ReturnType<typeof vi.fn>) =>
+    invoke.mock.calls.filter(([cmd]) => cmd === "igni_speech_start").map(([, args]) => args.language);
+
+  it("with one language, has no menu and names none", async () => {
+    const view = await mountDesktop();
+    expect(await openMenu(view)).toEqual([]);
+    act(() => view.mic()!.click());
+    view.say({ kind: "listening", language: "en-US" });
+    expect(view.container.querySelector(".mic-lang")).toBeNull();
+  });
+
+  it("goes by the keyboard, and says which language it listens in", async () => {
+    const view = await mountDesktop(["en-US", "uk-UA"], "uk-UA");
+    act(() => view.mic()!.click());
+    expect(started(view.invoke)).toEqual([null]);
+    view.say({ kind: "listening", language: "uk-UA" });
+    expect(view.container.querySelector(".mic-lang")!.textContent).toBe("UK");
+    expect(view.mic()!.getAttribute("aria-label")).toBe("Stop dictating in Ukrainian");
+  });
+
+  it("listens in the language chosen, and still does after igni opens again", async () => {
+    const view = await mountDesktop(["en-US", "uk-UA"]);
+    const items = await openMenu(view);
+    expect(items.map((i) => i.textContent)).toEqual(["Keyboard languageEnglish", "English", "Ukrainian"]);
+    expect(items.map((i) => i.getAttribute("aria-checked"))).toEqual(["true", "false", "false"]);
+    act(() => items[2].click());
+    expect(view.container.querySelector(".mic-menu")).toBeNull();
+    expect(started(view.invoke)).toEqual([]);
+    cleanup();
+
+    const again = await mountDesktop(["en-US", "uk-UA"]);
+    act(() => again.mic()!.click());
+    expect(started(again.invoke)).toEqual(["uk-UA"]);
+    cleanup();
+
+    // Its keyboard and language were taken off the computer.
+    const without = await mountDesktop(["en-US"]);
+    act(() => without.mic()!.click());
+    expect(started(without.invoke)).toEqual([null]);
+  });
+
+  it("changed while it listens, goes on in the new language after the words so far", async () => {
+    const view = await mountDesktop(["en-US", "uk-UA"]);
+    act(() => view.mic()!.click());
+    view.say({ kind: "listening", language: "en-US" });
+    view.say({ kind: "text", text: "Run it." });
+    const items = await openMenu(view);
+    act(() => items[2].click());
+    await flush();
+    expect(view.invoke).toHaveBeenCalledWith("igni_speech_cancel", { id: 1 });
+    expect(started(view.invoke)).toEqual([null, "uk-UA"]);
+    view.say({ kind: "listening", language: "uk-UA" });
+    view.say({ kind: "text", text: "Дякую." });
+    expect(view.windowModel.get("composer").text).toBe("Run it. Дякую.");
+  });
+
+  it("Escape closes the menu, and the dictation goes on", async () => {
+    const view = await mountDesktop(["en-US", "uk-UA"]);
+    act(() => view.mic()!.click());
+    view.say({ kind: "listening", language: "en-US" });
+    const items = await openMenu(view);
+    press(items[0], "Escape");
+    expect(view.container.querySelector(".mic-menu")).toBeNull();
+    expect(view.invoke).not.toHaveBeenCalledWith("igni_speech_stop", { id: 1 });
+    expect(view.mic()!.getAttribute("aria-pressed")).toBe("true");
   });
 });

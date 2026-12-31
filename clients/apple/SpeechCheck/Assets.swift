@@ -14,7 +14,6 @@ enum SpeechAssets {
             let model = DictationTranscriber(locale: locale, preset: .progressiveLongDictation)
             out.append("dictation \(locale.identifier): \(await AssetInventory.status(forModules: [model]))")
         }
-        out.append("preferred here: \(await Recognisers.pick() == nil ? "none" : "supported")")
         return out.joined(separator: "\n")
     }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { desktopSpeech, parseSpeechEvent } from "./speech";
+import { desktopSpeech, languageName, parseSpeechEvent } from "./speech";
 
 /** A desktop shell whose commands answer as `invoke` does. */
 function shell(invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>) {
@@ -36,18 +36,19 @@ describe("the desktop app's dictation", () => {
 
   it("is not available under a shell without the command", async () => {
     const { w } = shell(() => Promise.reject(new Error("command not found")));
-    expect(await desktopSpeech(w)!.available()).toBe(false);
+    expect((await desktopSpeech(w)!.languages()).languages).toEqual([]);
   });
 
   it("starts on a channel, and stops the dictation it started", async () => {
     const invoke = vi.fn(async (cmd: string, _args?: Record<string, unknown>): Promise<unknown> =>
-      cmd === "igni_speech_start" ? 7 : cmd === "igni_speech_available",
+      cmd === "igni_speech_start" ? 7 : { languages: ["en-US", "uk-UA"], current: "uk-UA" },
     );
     const { w, channels } = shell(invoke);
     const port = desktopSpeech(w)!;
-    expect(await port.available()).toBe(true);
+    expect(await port.languages()).toEqual({ languages: ["en-US", "uk-UA"], current: "uk-UA" });
     const heard = vi.fn();
-    const run = port.start(heard);
+    const run = port.start("uk-UA", heard);
+    expect(invoke).toHaveBeenLastCalledWith("igni_speech_start", { events: channels[0], language: "uk-UA" });
     channels[0].onmessage({ kind: "text", text: "hi" });
     channels[0].onmessage({ kind: "unknown" });
     expect(heard).toHaveBeenCalledExactlyOnceWith({ kind: "text", text: "hi" });
@@ -60,7 +61,12 @@ describe("the desktop app's dictation", () => {
   it("fails when the shell refuses to start", async () => {
     const { w } = shell(() => Promise.reject(new Error("no")));
     const heard = vi.fn();
-    desktopSpeech(w)!.start(heard);
+    desktopSpeech(w)!.start(null, heard);
     await vi.waitFor(() => expect(heard).toHaveBeenCalledWith({ kind: "failed", reason: "failed" }));
   });
+});
+
+it("names a language, with its region only where that tells two apart", () => {
+  expect(languageName("uk-UA", ["en-US", "uk-UA"])).toBe("Ukrainian");
+  expect(languageName("en-GB", ["en-US", "en-GB"])).toBe("British English");
 });

@@ -3,8 +3,8 @@
 //! The recognising is Apple's, on this computer, in Swift
 //! (`clients/apple/Speech`, built and linked by `build.rs`). This carries
 //! it to the window: the page starts a dictation with a channel, and gets
-//! its events there. On Windows and Linux `igni_speech_available` answers
-//! no, and the page shows no microphone.
+//! its events there. On Windows and Linux `igni_speech_languages` answers
+//! with none, and the page shows no microphone.
 
 use tauri::ipc::Channel;
 
@@ -13,8 +13,8 @@ use tauri::ipc::Channel;
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub(crate) enum SpeechEvent {
     /// The language's model is being fetched.
-    Preparing,
-    Listening,
+    Preparing { language: String },
+    Listening { language: String },
     /// Everything heard since the start.
     Text { text: String },
     /// How loud it is, 0 to 1.
@@ -31,19 +31,29 @@ impl SpeechEvent {
     }
 }
 
-/// Whether igni can take dictation on this computer.
-#[tauri::command]
-pub(crate) async fn igni_speech_available() -> bool {
-    tauri::async_runtime::spawn_blocking(native::available)
-        .await
-        .unwrap_or(false)
+/// The languages a person can dictate in on this computer; none where igni
+/// can't take dictation.
+#[derive(Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub(crate) struct SpeechLanguages {
+    languages: Vec<String>,
+    /// The one the keyboard says now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    current: Option<String>,
 }
 
-/// Start listening; answers the dictation's id. One at a time: a start
+#[tauri::command]
+pub(crate) async fn igni_speech_languages() -> SpeechLanguages {
+    tauri::async_runtime::spawn_blocking(native::languages)
+        .await
+        .unwrap_or_default()
+}
+
+/// Start listening, in `language` or else the keyboard's; answers the
+/// dictation's id. One at a time: a start
 /// ends the dictation before it, whichever window it was in.
 #[tauri::command]
-pub(crate) fn igni_speech_start(events: Channel<SpeechEvent>) -> u64 {
-    native::start(events)
+pub(crate) fn igni_speech_start(events: Channel<SpeechEvent>, language: Option<String>) -> u64 {
+    native::start(events, language)
 }
 
 /// Finish: the last words still come, then `ended`.
@@ -61,18 +71,19 @@ pub(crate) fn igni_speech_cancel(id: u64) {
 #[cfg(target_os = "macos")]
 mod native {
     use std::collections::HashMap;
-    use std::ffi::{c_char, CStr};
+    use std::ffi::{c_char, CStr, CString};
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::{LazyLock, Mutex};
 
     use tauri::ipc::Channel;
 
-    use super::SpeechEvent;
+    use super::{SpeechEvent, SpeechLanguages};
 
     // clients/apple/SpeechMac/SpeechC.swift
     extern "C" {
-        fn igni_speech_available() -> bool;
-        fn igni_speech_start(id: u64, heard: extern "C" fn(u64, *const c_char));
+        fn igni_speech_languages() -> *mut c_char;
+        fn igni_speech_free(text: *mut c_char);
+        fn igni_speech_start(id: u64, language: *const c_char, heard: extern "C" fn(u64, *const c_char));
         fn igni_speech_stop(id: u64);
         fn igni_speech_cancel(id: u64);
     }
@@ -81,18 +92,30 @@ mod native {
     /// Where each dictation's events go, until its last.
     static LISTENERS: LazyLock<Mutex<HashMap<u64, Channel<SpeechEvent>>>> = LazyLock::new(Mutex::default);
 
-    pub fn available() -> bool {
-        // SAFETY: takes nothing and answers a bool.
-        unsafe { igni_speech_available() }
+    pub fn languages() -> SpeechLanguages {
+        // SAFETY: answers null or a NUL-terminated string that is ours
+        // until it is given back, once, here.
+        unsafe {
+            let json = igni_speech_languages();
+            if json.is_null() {
+                return SpeechLanguages::default();
+            }
+            let read = serde_json::from_slice(CStr::from_ptr(json).to_bytes());
+            igni_speech_free(json);
+            read.unwrap_or_default()
+        }
     }
 
-    pub fn start(events: Channel<SpeechEvent>) -> u64 {
+    pub fn start(events: Channel<SpeechEvent>, language: Option<String>) -> u64 {
+        let language = language.and_then(|l| CString::new(l).ok());
         let id = NEXT.fetch_add(1, Ordering::Relaxed);
         if let Ok(mut listeners) = LISTENERS.lock() {
             listeners.insert(id, events);
         }
-        // SAFETY: `heard` is a plain function, there for the program's life.
-        unsafe { igni_speech_start(id, heard) };
+        let language = language.as_ref().map_or(std::ptr::null(), |l| l.as_ptr());
+        // SAFETY: `heard` is a plain function, there for the program's
+        // life; Swift copies `language` before it returns.
+        unsafe { igni_speech_start(id, language, heard) };
         id
     }
 
@@ -132,14 +155,14 @@ mod native {
 mod native {
     use tauri::ipc::Channel;
 
-    use super::SpeechEvent;
+    use super::{SpeechEvent, SpeechLanguages};
 
-    pub fn available() -> bool {
-        false
+    pub fn languages() -> SpeechLanguages {
+        SpeechLanguages::default()
     }
 
     /// The page shows no microphone here; were it to ask, it hears why not.
-    pub fn start(events: Channel<SpeechEvent>) -> u64 {
+    pub fn start(events: Channel<SpeechEvent>, _language: Option<String>) -> u64 {
         let _ = events.send(SpeechEvent::Failed {
             reason: "unsupported".into(),
         });
@@ -159,8 +182,14 @@ mod tests {
     #[test]
     fn the_events_keep_their_shape_from_swift_to_the_page() {
         for (json, event) in [
-            (serde_json::json!({"kind": "preparing"}), SpeechEvent::Preparing),
-            (serde_json::json!({"kind": "listening"}), SpeechEvent::Listening),
+            (
+                serde_json::json!({"kind": "preparing", "language": "uk-UA"}),
+                SpeechEvent::Preparing { language: "uk-UA".into() },
+            ),
+            (
+                serde_json::json!({"kind": "listening", "language": "en-US"}),
+                SpeechEvent::Listening { language: "en-US".into() },
+            ),
             (
                 serde_json::json!({"kind": "text", "text": "open the readme"}),
                 SpeechEvent::Text { text: "open the readme".into() },
@@ -188,7 +217,7 @@ mod tests {
     fn only_the_end_and_a_failure_are_last() {
         assert!(SpeechEvent::Ended.is_last());
         assert!(SpeechEvent::Failed { reason: "failed".into() }.is_last());
-        assert!(!SpeechEvent::Listening.is_last());
+        assert!(!SpeechEvent::Listening { language: "en-US".into() }.is_last());
         assert!(!SpeechEvent::Text { text: String::new() }.is_last());
     }
 
@@ -197,6 +226,9 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn the_swift_engine_answers() {
-        let _ = native::available();
+        let found = native::languages();
+        // The one it would listen in is one of those it offers.
+        assert_eq!(found.current.is_some(), !found.languages.is_empty());
+        assert!(found.current.iter().all(|one| found.languages.contains(one)));
     }
 }

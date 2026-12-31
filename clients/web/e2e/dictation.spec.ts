@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
           onmessage: (m: unknown) => void = () => {};
         },
         invoke: async (cmd: string, args?: { events?: StandIn["__heard"] }) => {
-          if (cmd === "igni_speech_available") return true;
+          if (cmd === "igni_speech_languages") return { languages: ["en-US", "uk-UA"], current: "uk-UA" };
           if (cmd === "igni_speech_start") {
             w.__heard = args!.events;
             return 1;
@@ -45,7 +45,7 @@ test("the bars rise with the voice, and the words land with the caret after them
   await expect(mic).toBeEnabled({ timeout: 15_000 });
   await page.locator(".composer").screenshot({ path: info.outputPath("resting.png") });
   await mic.click();
-  await hear(page, { kind: "listening" });
+  await hear(page, { kind: "listening", language: "uk-UA" });
   const quiet = await height(page);
   expect(quiet).toBeGreaterThan(0);
   await hear(page, { kind: "level", level: 0.9 });
@@ -53,7 +53,7 @@ test("the bars rise with the voice, and the words land with the caret after them
   await hear(page, { kind: "text", text: "Run the tests" });
   await page.locator(".composer").screenshot({ path: info.outputPath("listening.png") });
 
-  await page.getByRole("button", { name: "Stop dictating" }).click();
+  await page.getByRole("button", { name: "Stop dictating in Ukrainian" }).click();
   await hear(page, { kind: "text", text: "Run the tests." });
   await hear(page, { kind: "ended" });
   const editor = page.getByRole("textbox", { name: "Message" });
@@ -66,6 +66,22 @@ test("with reduced motion the bars stand still", async ({ page, appUrl }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(appUrl);
   await page.getByRole("button", { name: "Dictate" }).click({ timeout: 15_000 });
-  await hear(page, { kind: "listening" });
+  await hear(page, { kind: "listening", language: "uk-UA" });
   await expect(page.locator(".mic-wave i").first()).toHaveCSS("animation-name", "none");
+});
+
+test("a right-click on the microphone chooses the language", async ({ page, appUrl }, info) => {
+  await page.goto(appUrl);
+  const mic = page.getByRole("button", { name: "Dictate" });
+  await mic.click({ button: "right", timeout: 15_000 });
+  const menu = page.getByRole("menu", { name: "Dictation language" });
+  await expect(menu.getByRole("menuitemradio", { name: "Keyboard language" })).toBeFocused();
+  await page.screenshot({ path: info.outputPath("menu.png") });
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(menu).toHaveCount(0);
+  await mic.click({ button: "right" });
+  await expect(menu.getByRole("menuitemradio", { name: "English", exact: true })).toHaveAttribute("aria-checked", "true");
+  await page.mouse.click(5, 300);
+  await expect(menu).toHaveCount(0);
 });

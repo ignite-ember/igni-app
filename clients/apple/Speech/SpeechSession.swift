@@ -13,9 +13,9 @@ import Speech
 /// calls it through `SpeechC.swift`.
 enum SpeechEvent: Equatable, Sendable {
     /// The language's model is being fetched; the microphone is still off.
-    case preparing
+    case preparing(language: String)
     /// The microphone is on.
-    case listening
+    case listening(language: String)
     /// Everything heard since the start. Later words can change earlier ones.
     case text(String)
     /// How loud it is now, 0 to 1.
@@ -28,8 +28,8 @@ enum SpeechEvent: Equatable, Sendable {
     /// As the page reads it (clients/web/src/lib/speech.ts).
     var wire: [String: Any] {
         switch self {
-        case .preparing: return ["kind": "preparing"]
-        case .listening: return ["kind": "listening"]
+        case .preparing(let language): return ["kind": "preparing", "language": language]
+        case .listening(let language): return ["kind": "listening", "language": language]
         case .text(let text): return ["kind": "text", "text": text]
         case .level(let level): return ["kind": "level", "level": Double(level)]
         case .ended: return ["kind": "ended"]
@@ -58,6 +58,8 @@ final class SpeechSession {
 
     private enum Phase { case starting, listening, finishing, over }
 
+    /// The person's choice, or nil to go by the keyboard.
+    private let choice: String?
     private let send: (SpeechEvent) -> Void
     private var phase = Phase.starting
     private var recogniser: (any Recogniser)?
@@ -65,13 +67,9 @@ final class SpeechSession {
     private var lastHeard = Date()
     private var watch: Task<Void, Never>?
 
-    init(send: @escaping (SpeechEvent) -> Void) {
+    init(language choice: String?, send: @escaping (SpeechEvent) -> Void) {
+        self.choice = choice
         self.send = send
-    }
-
-    /// Whether any of the person's languages is recognised here.
-    nonisolated static func available() async -> Bool {
-        await Recognisers.pick() != nil
     }
 
     func start() {
@@ -106,11 +104,12 @@ final class SpeechSession {
         do {
             guard AVCaptureDevice.default(for: .audio) != nil else { throw SpeechFailure.noMicrophone }
             guard await AVCaptureDevice.requestAccess(for: .audio) else { throw SpeechFailure.microphoneDenied }
-            guard let recogniser = await Recognisers.pick() else { throw SpeechFailure.unsupported }
+            guard let language = await SpeechLanguages.here().pick(choice),
+                  let recogniser = await Recognisers.make(language) else { throw SpeechFailure.unsupported }
             guard phase == .starting else { return }
             self.recogniser = recogniser
             try await recogniser.prepare { [weak self] in
-                Task { @MainActor in self?.sayPreparing() }
+                Task { @MainActor in self?.sayPreparing(language) }
             }
             guard phase == .starting else { return }
             try await recogniser.start(
@@ -126,7 +125,7 @@ final class SpeechSession {
             self.microphone = microphone
             try microphone.start()
             phase = .listening
-            send(.listening)
+            send(.listening(language: language))
             watchForQuiet()
         } catch {
             let gone = recogniser
@@ -135,8 +134,8 @@ final class SpeechSession {
         }
     }
 
-    private func sayPreparing() {
-        if phase == .starting { send(.preparing) }
+    private func sayPreparing(_ language: String) {
+        if phase == .starting { send(.preparing(language: language)) }
     }
 
     private func heard(_ text: String) {

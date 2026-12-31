@@ -8,20 +8,25 @@ function begin(text = "", caret = text.length) {
   let say: (event: SpeechEvent) => void = () => {};
   const run = { stop: vi.fn(), cancel: vi.fn() };
   const port: SpeechPort = {
-    available: async () => true,
-    start: (on) => {
+    languages: async () => ({ languages: ["en-US"], current: "en-US" }),
+    start: (_language, on) => {
       say = on;
       return run;
     },
   };
   const phases: DictationPhase[] = [];
+  const languages: (string | null)[] = [];
   const onLevel = vi.fn();
   const onFailed = vi.fn();
   const onDone = vi.fn();
   const dictation = new Dictation({
     port,
+    language: null,
     draft: { read: () => draft, write: (t) => (draft = t) },
-    onPhase: (p) => phases.push(p),
+    onPhase: (p, language) => {
+      phases.push(p);
+      languages.push(language);
+    },
     onLevel,
     onFailed,
     onDone,
@@ -31,6 +36,7 @@ function begin(text = "", caret = text.length) {
     dictation,
     run,
     phases,
+    languages,
     onLevel,
     onFailed,
     onDone,
@@ -46,7 +52,7 @@ function begin(text = "", caret = text.length) {
 describe("where the words go", () => {
   it("rewrites them in place as the recogniser changes its mind", () => {
     const d = begin();
-    d.say({ kind: "listening" });
+    d.say({ kind: "listening", language: "en-US" });
     d.say({ kind: "text", text: "open the red" });
     d.say({ kind: "text", text: "Open the readme." });
     expect(d.draft()).toBe("Open the readme.");
@@ -81,8 +87,8 @@ describe("where the words go", () => {
 describe("when it is over", () => {
   it("goes from asked for, to listening, to the last words, to off", () => {
     const d = begin();
-    d.say({ kind: "preparing" });
-    d.say({ kind: "listening" });
+    d.say({ kind: "preparing", language: "en-US" });
+    d.say({ kind: "listening", language: "en-US" });
     d.dictation.stop();
     expect(d.run.stop).toHaveBeenCalledOnce();
     d.say({ kind: "text", text: "last words" });
@@ -94,7 +100,7 @@ describe("when it is over", () => {
   it("stopped before the microphone was on, does not come back to listening", () => {
     const d = begin();
     d.dictation.stop();
-    d.say({ kind: "listening" });
+    d.say({ kind: "listening", language: "en-US" });
     expect(d.phases).toEqual(["starting", "finishing"]);
   });
 
@@ -114,6 +120,14 @@ describe("when it is over", () => {
     d.type("");
     d.say({ kind: "text", text: "send this please" });
     expect(d.draft()).toBe("");
+  });
+
+  it("knows the language it listens in, and where its words end", () => {
+    const d = begin("Fix now", 3);
+    d.say({ kind: "listening", language: "uk-UA" });
+    d.say({ kind: "text", text: "це" });
+    expect(d.languages.at(-1)).toBe("uk-UA");
+    expect(d.dictation.end).toBe("Fix це".length);
   });
 
   it("goes on through its own writes", () => {

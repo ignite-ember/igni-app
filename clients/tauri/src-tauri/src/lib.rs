@@ -95,7 +95,7 @@ pub fn run() {
             cloud::commands::account_rpc,
             cloud::commands::cloud_page_origin,
             menu::igni_menu_shortcut,
-            speech::igni_speech_available,
+            speech::igni_speech_languages,
             speech::igni_speech_start,
             speech::igni_speech_stop,
             speech::igni_speech_cancel,

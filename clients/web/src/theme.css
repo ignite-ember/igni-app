@@ -4862,6 +4862,70 @@ button.activity-file-chip:focus-visible {
   color: var(--bg, #262624);
 }
 
+.mic-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* The language it listens in, on the tile's corner: only where there is
+   more than one. It takes no room, so nothing moves as it comes. */
+.mic-lang {
+  position: absolute;
+  top: -7px;
+  right: -8px;
+  min-width: 18px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--bg-surface, #30302e);
+  border: 1px solid var(--border, #4a4a45);
+  color: var(--fg, #f0efea);
+  font-family: var(--font-ui);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 12px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.popup-menu.mic-menu {
+  left: auto;
+  right: 0;
+  width: max-content;
+  min-width: 200px;
+  max-width: calc(100vw - 32px);
+  z-index: 60;
+}
+
+.mic-menu .popup-item {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 100%;
+  color: var(--fg, #f0efea);
+  font-family: var(--font-ui);
+  text-align: left;
+}
+
+/* The one the arrows are on is filled, as under a pointer: no ring too. */
+.mic-menu .popup-item:is(:hover, :focus-visible) {
+  background: var(--bg-raised, #3a3a37);
+  outline: none;
+  box-shadow: none;
+}
+
+.mic-menu .mic-check {
+  flex-shrink: 0;
+  width: 14px;
+  align-self: center;
+  display: inline-flex;
+}
+
+.mic-menu .desc {
+  margin-left: auto;
+}
+
 /* Five bars. How tall each stands is the voice's loudness times its own
    share, the middle ones the most; under that a slow sway, each bar in
    its own time, says it is listening through a silence too. */

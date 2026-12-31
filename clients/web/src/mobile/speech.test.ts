@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const native = vi.hoisted(() => ({
   hear: (_event: Record<string, unknown>) => {},
   speech: {
-    available: vi.fn(async () => ({ available: true })),
+    languages: vi.fn(async () => ({ languages: ["en-US"], current: "en-US" })),
     start: vi.fn(async (_o: { id: number }) => {}),
     stop: vi.fn(async (_o: { id: number }) => {}),
     cancel: vi.fn(async (_o: { id: number }) => {}),
@@ -40,13 +40,14 @@ describe("dictation on the phone", () => {
 
   it("gives each dictation its own events, and none after its last", async () => {
     const port = phoneSpeech()!;
-    expect(await port.available()).toBe(true);
+    expect((await port.languages()).languages).toEqual(["en-US"]);
     const first = vi.fn();
     const second = vi.fn();
-    const run = port.start(first);
-    port.start(second);
+    const run = port.start("uk-UA", first);
+    port.start(null, second);
     await vi.waitFor(() => expect(native.speech.start).toHaveBeenCalledTimes(2));
     const [a, b] = native.speech.start.mock.calls.map(([o]) => o.id);
+    expect(native.speech.start.mock.calls).toEqual([[{ id: a, language: "uk-UA" }], [{ id: b }]]);
     native.hear({ id: a, kind: "ended" });
     native.hear({ id: a, kind: "text", text: "late" });
     native.hear({ id: b, kind: "text", text: "hi" });
@@ -59,7 +60,7 @@ describe("dictation on the phone", () => {
   it("fails when the app refuses to start", async () => {
     native.speech.start.mockRejectedValueOnce(new Error("no"));
     const heard = vi.fn();
-    phoneSpeech()!.start(heard);
+    phoneSpeech()!.start(null, heard);
     await vi.waitFor(() => expect(heard).toHaveBeenCalledWith({ kind: "failed", reason: "failed" }));
   });
 });

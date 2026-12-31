@@ -3504,6 +3504,11 @@
 /* With the microphone in the row the model's name sits under the middle of
    the line to type on: the row moves down by as much as the taps in it
    reach above it, so the two don't share any. */
+:root[data-app="mobile"] .mic-menu .popup-item {
+  min-height: var(--tap);
+  align-items: center;
+}
+
 :root[data-app="mobile"] .composer-bar:has(.mic-btn) {
   margin-top: calc(var(--tap) / 2 - 16px);
 }
@@ -3517,11 +3522,12 @@
   margin-left: calc(var(--tap) - 32px);
 }
 
-:root[data-app="mobile"] .composer-bar :is(.send-btn, .mic-btn) {
+:root[data-app="mobile"] .composer-bar :is(.send-btn, .mic-wrap) {
   margin-left: calc(var(--tap) / 2 - 14px);
 }
 
-:root[data-app="mobile"] .composer-bar .mic-btn + .send-btn {
+:root[data-app="mobile"] .composer-bar .mic-wrap + .send-btn {
+  /* Beside a tap of its own, not over it. */
   margin-left: calc(var(--tap) - 30px);
 }
 
