@@ -19,37 +19,50 @@
  * chat, nothing in one that is too short to scroll or read further up.
  */
 
-/** iOS's keyboard slides for 0.25 s on a curve of its own (UIKit's curve
- *  7), which this bezier follows closely. */
-export const RIDE_MS = 250;
+/** iOS's keyboard slides for 0.38 s on a curve of its own (UIKit's curve
+ *  7), which this bezier follows closely, for what the page eases. */
+export const RIDE_MS = 383;
 export const RIDE_CURVE = "cubic-bezier(0.38, 0.7, 0.125, 1)";
 
-/** How far along {@link RIDE_CURVE} the keyboard is at `x` of its time. */
-export function along(x: number): number {
-  const at = (a: number, b: number, t: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t ** 2 * (1 - t) + t ** 3;
-  let low = 0;
-  let high = 1;
-  for (let i = 0; i < 24; i++) {
-    const mid = (low + high) / 2;
-    if (at(0.38, 0.125, mid) < x) low = mid;
-    else high = mid;
-  }
-  return at(0.7, 1, (low + high) / 2);
+/** The keyboard as measured on an iPhone (iOS 27): a spring that does not
+ *  swing, setting off a little after the page hears of it. */
+const SPRING = 0.0233;
+const SETS_OFF_MS = 10;
+/** When less than a px of its way is left. */
+const SETTLED_MS = 400;
+/** What the composer is behind by as it starts, it makes up in this time. */
+const CATCH_UP_MS = 180;
+/** A frame of a 120 Hz screen. */
+const FRAME_MS = 1000 / 120;
+/** From the page starting a ride to iOS showing it, which would go unseen:
+ *  the ride stands still for as long. Frames of its own, not a `delay`,
+ *  after which WebKit hands it to iOS only then, and as late again. */
+const TO_SCREEN = 3;
+
+/** How much of its way the keyboard has gone, `ms` after the page heard. */
+export function along(ms: number): number {
+  if (ms >= SETTLED_MS) return 1;
+  const x = Math.max(0, ms - SETS_OFF_MS) * SPRING;
+  return 1 - (1 + x) * Math.exp(-x);
 }
 
-/** A step for each frame of a 120 Hz screen. */
-const STEPS = 30;
-
 /**
- * How far up something is, at each step of a keyboard coming up `keyboard`
- * px, or going, when it is `by` px up with the keyboard in place: all but
- * the last `by` px of the keyboard's way it stays at rest.
+ * How far up something is, frame by frame from `late` ms after the page
+ * heard of the keyboard, when it is `by` px up with the keyboard in place:
+ * all but the last `by` px of the keyboard's way it stays at rest.
+ *
+ * The page takes some frames to start, and the keyboard does not wait. It
+ * starts from where it is all the same, and draws level on the way: a step
+ * to where it should be by then would be seen as a move of its own.
  */
-export function path(by: number, keyboard: number, up: boolean): number[] {
+export function path(by: number, keyboard: number, up: boolean, late: number): number[] {
   const way = Math.max(keyboard, by);
-  return Array.from({ length: STEPS + 1 }, (_, i) => {
-    const gone = i === STEPS ? 1 : along(i / STEPS);
-    return Math.max(0, way * (up ? gone : 1 - gone) - (way - by));
+  const at = (ms: number) => Math.max(0, way * (up ? along(ms) : 1 - along(ms)) - (way - by));
+  const behind = (up ? 0 : by) - at(late);
+  const steps = Math.ceil(Math.max(SETTLED_MS - late, CATCH_UP_MS) / FRAME_MS);
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const x = Math.min(1, (i * FRAME_MS) / CATCH_UP_MS);
+    return at(late + i * FRAME_MS) + behind * (1 - x * x * (3 - 2 * x));
   });
 }
 
@@ -108,6 +121,21 @@ export function ready(doc: Document = document): void {
   };
 }
 
+/**
+ * Takes the messages a screen or more out of sight out of the drawing, and
+ * returns what brings them back. iOS paints every wide block (code, a
+ * table) inside something it moves, near or not: 38 of them held the ride
+ * up by 40 ms.
+ */
+function lighten(scroller: HTMLElement, screen: number): () => void {
+  const far = Array.from(scroller.querySelectorAll<HTMLElement>("[data-item-index]")).filter((row) => {
+    const { top, bottom } = row.getBoundingClientRect();
+    return bottom < -screen || top > 2 * screen;
+  });
+  far.forEach((row) => row.style.setProperty("visibility", "hidden"));
+  return () => far.forEach((row) => row.style.removeProperty("visibility"));
+}
+
 let landing: (() => void) | null = null;
 
 /** Finish the ride under way at once. */
@@ -122,6 +150,7 @@ export function land(): void {
  */
 export function ride(keyboard: number, apply: () => void, undo: () => void, doc: Document = document): boolean {
   land();
+  const heard = performance.now();
   const view = doc.defaultView ?? window;
   if (view.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
   const what = places(doc);
@@ -146,25 +175,29 @@ export function ride(keyboard: number, apply: () => void, undo: () => void, doc:
   if (up) undo();
   else if (scroll) scroller.scrollTop = at + scroll;
 
-  const moves: Animation[] = [];
-  const move = (el: HTMLElement, by: number) => {
+  const riders: { el: HTMLElement; by: number; rest: string }[] = [];
+  const add = (el: HTMLElement, by: number) => {
     if (Math.abs(by) < 0.5) return;
     // Added to a transform it already has (the button back to the end is
     // centred by one).
     const own = view.getComputedStyle(el).transform;
-    const rest = own === "none" ? "" : ` ${own}`;
-    const frames = path(Math.abs(by), Math.abs(keyboard), up).map((px) => ({
-      transform: `translateY(${-px.toFixed(2)}px)${rest}`,
-    }));
-    moves.push(el.animate(frames, { duration: RIDE_MS, easing: "linear", fill: "both" }));
+    riders.push({ el, by: Math.abs(by), rest: own === "none" ? "" : ` ${own}` });
   };
-  under.forEach((el) => move(el, lift));
-  move(scroller, messages);
-  if (cat) move(cat, withCat);
-  if (moves.length === 0) {
+  under.forEach((el) => add(el, lift));
+  add(scroller, messages);
+  if (cat) add(cat, withCat);
+  if (riders.length === 0) {
     if (up) apply();
     return true;
   }
+  const bringBack = lighten(scroller, view.innerHeight);
+
+  const place = (px: number, rest: string) => ({ transform: `translateY(${(-px).toFixed(2)}px)${rest}` });
+  // Where they are now, until all is painted: the ride then starts on time.
+  let moves = riders.map(({ el, by, rest }) => {
+    const here = place(up ? 0 : by, rest);
+    return el.animate([here, here], { duration: SETTLED_MS, fill: "both" });
+  });
 
   // iOS draws the caret itself, and leaves it behind on the way up.
   const field = up && doc.activeElement instanceof HTMLElement ? doc.activeElement : null;
@@ -179,10 +212,23 @@ export function ride(keyboard: number, apply: () => void, undo: () => void, doc:
       if (scroll && scroller.isConnected) scroller.scrollTop += scroll;
     }
     moves.forEach((m) => m.cancel());
+    bringBack();
     putBack?.();
   };
   landing = done;
-  moves[0].finished.then(done, () => undefined);
+  const go = () => {
+    if (landing !== done) return;
+    const held = moves;
+    const late = performance.now() - heard + TO_SCREEN * FRAME_MS;
+    moves = riders.map(({ el, by, rest }) => {
+      const way = path(by, Math.abs(keyboard), up, late);
+      const frames = [...Array<number>(TO_SCREEN).fill(way[0]), ...way].map((px) => place(px, rest));
+      return el.animate(frames, { duration: (frames.length - 1) * FRAME_MS, easing: "linear", fill: "both" });
+    });
+    held.forEach((m) => m.cancel());
+    moves[0].finished.then(done, () => undefined);
+  };
+  view.requestAnimationFrame(() => view.requestAnimationFrame(go));
   return true;
 }
 
