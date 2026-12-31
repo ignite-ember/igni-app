@@ -28,6 +28,7 @@ import { PasteHandler } from "./PasteHandler";
 import { UPLOADED_TO_CLOUD, useAttachments, type AttachmentsApi } from "./useAttachments";
 import { useCompletionMenu, type CompletionMenuApi } from "./useCompletionMenu";
 import { useComposerDraft } from "./useComposerDraft";
+import { useDictation, type DictationApi } from "./useDictation";
 
 export interface ComposerBehaviour {
   controller: ComposerController;
@@ -35,6 +36,8 @@ export interface ComposerBehaviour {
   attachments: AttachmentsApi;
   paste: PasteHandler;
   registry: CodePillRegistry;
+  /** `null` where there is no dictation. */
+  dictation: DictationApi | null;
 }
 
 export function useComposerController({
@@ -99,6 +102,8 @@ export function useComposerController({
     [],
   );
 
+  const dictation = useDictation({ binding, editor, windowModel });
+
   const paste = new PasteHandler({
     client,
     registry,
@@ -107,5 +112,5 @@ export function useComposerController({
     addFiles: attachments.addFiles,
   });
 
-  return { controller, completion, attachments, paste, registry };
+  return { controller, completion, attachments, paste, registry, dictation };
 }

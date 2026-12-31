@@ -22,6 +22,14 @@ export class ComposerEditor {
     });
   }
 
+  /** Hand the person the caret, at `offset`. */
+  focusAt(offset: number): void {
+    requestAnimationFrame(() => {
+      this.ref.current?.focus();
+      this.ref.current?.setCaretAt(offset);
+    });
+  }
+
   /** The caret to the end once the draft just written has rendered. */
   caretToEndSoon(): void {
     requestAnimationFrame(() => this.ref.current?.caretToEnd());

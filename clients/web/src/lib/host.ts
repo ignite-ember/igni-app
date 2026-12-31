@@ -66,7 +66,11 @@ export interface NotifyPayload {
 
 /** The slice of Tauri's global API (`withGlobalTauri`) igni calls. */
 interface TauriGlobal {
-  core?: { invoke?: (cmd: string, args?: Record<string, unknown>) => Promise<unknown> };
+  core?: {
+    invoke?: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
+    /** What a command sends messages back on. */
+    Channel?: new () => { onmessage: (message: unknown) => void };
+  };
   window?: {
     getCurrentWindow?: () => {
       label?: string;

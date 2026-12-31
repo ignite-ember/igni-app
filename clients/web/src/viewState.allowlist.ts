@@ -258,6 +258,10 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   "components/composer/useComposerPopup.ts": {
     menu: ["popup"],
   },
+  "components/composer/useDictation.ts": {
+    data: ["port"],
+    pending: ["phase"],
+  },
   "components/FPSCounter.tsx": {
     measure: ["fps"],
     device: ["visible"],

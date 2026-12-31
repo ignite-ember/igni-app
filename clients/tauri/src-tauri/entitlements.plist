@@ -16,6 +16,9 @@
     spawned venv to find its libpython / native deps; hardened
     runtime strips these unless this entitlement is present.
 
+  - device.audio-input: dictation (``src/speech.rs``). Hardened runtime
+    refuses the microphone without it, whatever the person answers.
+
   Network access is implicit for GUI apps; no entitlement needed.
   Outgoing-network sandbox is NOT applied here — igni is a
   developer tool with full filesystem + outbound HTTP requirements.
@@ -30,6 +33,8 @@
     <key>com.apple.security.cs.disable-library-validation</key>
     <true/>
     <key>com.apple.security.cs.allow-dyld-environment-variables</key>
+    <true/>
+    <key>com.apple.security.device.audio-input</key>
     <true/>
 </dict>
 </plist>

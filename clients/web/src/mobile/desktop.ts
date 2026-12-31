@@ -61,6 +61,7 @@ export const useAskArrivals: typeof Mobile.useAskArrivals = noop;
 export const mobileWsUrl: typeof Mobile.mobileWsUrl = () => "";
 export const mobileWsProtocols: typeof Mobile.mobileWsProtocols = () => undefined;
 export const phoneSignOut: typeof Mobile.phoneSignOut = off;
+export const phoneSpeech: typeof Mobile.phoneSpeech = nothing;
 export const SignInGate: typeof Mobile.SignInGate = ({ children }) => children;
 export const PhoneServerChip = inert<typeof Mobile.PhoneServerChip>(nothing);
 export const PhoneServerRow = inert<typeof Mobile.PhoneServerRow>(nothing);

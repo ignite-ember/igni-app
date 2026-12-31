@@ -49,6 +49,7 @@ export { PhoneApproval } from "./PhoneApproval";
 export { PhoneApprovalsInbox } from "./PhoneApprovals";
 export { isAskNotice, useAskArrivals } from "./askNotices";
 export { mobileWsProtocols, mobileWsUrl, phoneSignOut } from "./session";
+export { phoneSpeech } from "./speech";
 export { SignInGate } from "./PhoneSignIn";
 export { PhoneServerChip, PhoneServerRow, PhoneSettingsSheet } from "./PhoneSettings";
 

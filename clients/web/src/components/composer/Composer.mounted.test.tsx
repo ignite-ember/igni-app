@@ -1167,3 +1167,99 @@ describe("embedding", () => {
     expect(editor.textContent).toBe("from an extension");
   });
 });
+
+describe("dictation", () => {
+  afterEach(() => {
+    delete window.__TAURI__;
+  });
+
+  /** Mount in a desktop app that can take dictation, or can't. */
+  async function mountDesktop(can = true) {
+    let channel: { onmessage: (m: unknown) => void } | null = null;
+    const invoke = vi.fn(async (cmd: string, _args?: Record<string, unknown>): Promise<unknown> => {
+      if (cmd === "igni_speech_available") return can;
+      return cmd === "igni_speech_start" ? 1 : null;
+    });
+    class Channel {
+      onmessage: (m: unknown) => void = () => {};
+      constructor() {
+        channel = this;
+      }
+    }
+    window.__TAURI__ = { core: { invoke, Channel } };
+    const view = mount();
+    await flush();
+    const mic = () => view.container.querySelector<HTMLButtonElement>(".mic-btn");
+    const say = (event: Record<string, unknown>) => act(() => channel!.onmessage(event));
+    return { ...view, invoke, mic, say };
+  }
+
+  it("shows no microphone in a browser, or where the computer has no dictation", async () => {
+    const browser = mount();
+    await flush();
+    expect(browser.container.querySelector(".mic-btn")).toBeNull();
+    cleanup();
+    expect((await mountDesktop(false)).mic()).toBeNull();
+  });
+
+  it("puts what is said in the draft, beside Send, and sends nothing by itself", async () => {
+    const { mic, say, windowModel, props, sendButton, invoke } = await mountDesktop();
+    expect(mic()!.nextElementSibling).toBe(sendButton());
+    act(() => mic()!.click());
+    say({ kind: "listening" });
+    say({ kind: "level", level: 0.5 });
+    say({ kind: "text", text: "Run the tests." });
+    await flush();
+    expect(windowModel.get("composer").text).toBe("Run the tests.");
+    expect(mic()!.getAttribute("aria-label")).toBe("Stop dictating");
+    expect(mic()!.querySelector<HTMLElement>(".mic-wave")!.style.getPropertyValue("--level")).toBe("0.50");
+
+    act(() => mic()!.click());
+    await flush();
+    expect(invoke).toHaveBeenCalledWith("igni_speech_stop", { id: 1 });
+    say({ kind: "ended" });
+    expect(mic()!.getAttribute("aria-pressed")).toBe("false");
+    expect(props.actions.onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("Send while listening sends the words and turns the microphone off", async () => {
+    const { mic, say, windowModel, props, sendButton, invoke } = await mountDesktop();
+    act(() => mic()!.click());
+    say({ kind: "text", text: "Run the tests." });
+    act(() => sendButton()!.click());
+    await flush();
+    expect(props.actions.onSubmit).toHaveBeenCalledExactlyOnceWith("Run the tests.");
+    expect(invoke).toHaveBeenCalledWith("igni_speech_cancel", { id: 1 });
+    say({ kind: "text", text: "Run the tests. Please." });
+    expect(windowModel.get("composer").text).toBe("");
+  });
+
+  it("Escape stops the listening and does not reach the run", async () => {
+    const { mic, say, editor, invoke } = await mountDesktop();
+    const app = vi.fn();
+    window.addEventListener("keydown", app);
+    act(() => mic()!.click());
+    say({ kind: "listening" });
+    press(editor, "Escape");
+    await flush();
+    expect(invoke).toHaveBeenCalledWith("igni_speech_stop", { id: 1 });
+    expect(app).not.toHaveBeenCalled();
+    say({ kind: "ended" });
+    press(editor, "Escape");
+    expect(app).toHaveBeenCalledOnce();
+    window.removeEventListener("keydown", app);
+  });
+
+  it("says what to do when the microphone is refused", async () => {
+    const { mic, say, windowModel } = await mountDesktop();
+    const toast = vi.spyOn(windowModel, "toast");
+    act(() => mic()!.click());
+    say({ kind: "failed", reason: "microphone-denied" });
+    expect(toast).toHaveBeenCalledWith({
+      kind: "error",
+      text: "igni can't use the microphone",
+      body: "Turn on Microphone for igni in System Settings › Privacy & Security.",
+    });
+    expect(mic()!.getAttribute("aria-pressed")).toBe("false");
+  });
+});

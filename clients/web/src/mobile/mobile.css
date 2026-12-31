@@ -3476,11 +3476,11 @@
  */
 /* `--tap` itself is ui-phone's (44 px, 48 on Android). */
 
-:root[data-app="mobile"] :is(.slash-btn, .send-btn, .composer-mode, .dock-btn, .ios-search-field, .code-block-copy, .code-block-toggle) {
+:root[data-app="mobile"] :is(.slash-btn, .send-btn, .mic-btn, .composer-mode, .dock-btn, .ios-search-field, .code-block-copy, .code-block-toggle) {
   position: relative;
 }
 
-:root[data-app="mobile"] :is(.slash-btn, .send-btn, .composer-mode, .dock-btn, .ios-search-field, .code-block-copy, .code-block-toggle)::after {
+:root[data-app="mobile"] :is(.slash-btn, .send-btn, .mic-btn, .composer-mode, .dock-btn, .ios-search-field, .code-block-copy, .code-block-toggle)::after {
   content: "";
   position: absolute;
   top: 50%;
@@ -3501,6 +3501,13 @@
   gap: 0;
 }
 
+/* With the microphone in the row the model's name sits under the middle of
+   the line to type on: the row moves down by as much as the taps in it
+   reach above it, so the two don't share any. */
+:root[data-app="mobile"] .composer-bar:has(.mic-btn) {
+  margin-top: calc(var(--tap) / 2 - 16px);
+}
+
 :root[data-app="mobile"] .composer-bar .slash-btn {
   width: 32px;
   height: 32px;
@@ -3510,8 +3517,12 @@
   margin-left: calc(var(--tap) - 32px);
 }
 
-:root[data-app="mobile"] .composer-bar .send-btn {
+:root[data-app="mobile"] .composer-bar :is(.send-btn, .mic-btn) {
   margin-left: calc(var(--tap) / 2 - 14px);
+}
+
+:root[data-app="mobile"] .composer-bar .mic-btn + .send-btn {
+  margin-left: calc(var(--tap) - 30px);
 }
 
 :root[data-app="mobile"] .composer-dock {

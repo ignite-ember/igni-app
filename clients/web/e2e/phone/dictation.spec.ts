@@ -1,0 +1,88 @@
+/**
+ * Dictation on igni mobile (src/mobile/speech.ts, composer/MicButton.tsx).
+ * A browser has no on-device recogniser, so the page is handed a stand-in
+ * for the `IgniSpeech` plugin and the test says what it hears. Android has
+ * no dictation yet; there these check only that nothing shows.
+ */
+import type { Page } from "@playwright/test";
+import { expect, test } from "../fixtures/embed";
+import { axeViolations, openPhone, smallTargets } from "./phone";
+
+interface StandIn {
+  __igniSpeech: unknown;
+  __igniSpeechId: number;
+  __igniSpeechCalls: string[];
+  __igniSpeechHear: (event: Record<string, unknown>) => void;
+}
+
+async function withDictation(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as StandIn;
+    w.__igniSpeechCalls = [];
+    const note = (name: string) => async ({ id }: { id: number }) => {
+      w.__igniSpeechId = id;
+      w.__igniSpeechCalls.push(name);
+    };
+    w.__igniSpeech = {
+      available: async () => ({ available: true }),
+      start: note("start"),
+      stop: note("stop"),
+      cancel: note("cancel"),
+      addListener: async (_name: string, on: (e: Record<string, unknown>) => void) => {
+        w.__igniSpeechHear = on;
+      },
+    };
+  });
+}
+
+const calls = (page: Page) => page.evaluate(() => (window as unknown as StandIn).__igniSpeechCalls);
+const hear = (page: Page, event: Record<string, unknown>) =>
+  page.evaluate((e) => {
+    const w = window as unknown as StandIn;
+    w.__igniSpeechHear({ id: w.__igniSpeechId, ...e });
+  }, event);
+
+test("a phone without dictation shows no microphone", async ({ page, backend, appUrl }) => {
+  await openPhone(page, backend, appUrl);
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Dictate" })).toHaveCount(0);
+});
+
+for (const theme of ["light", "dark"] as const) {
+  test(`dictate, see the words, send them: ${theme}`, async ({ page, backend, appUrl }, info) => {
+    await withDictation(page);
+    await openPhone(page, backend, appUrl, theme);
+    const least = info.project.name === "pixel" ? 48 : 44;
+    const mic = page.getByRole("button", { name: "Dictate" });
+    await expect(mic).toBeVisible();
+    expect(await smallTargets(page, least)).toEqual([]);
+    const resting = (await mic.boundingBox())!;
+    await page.locator(".composer").screenshot({ path: info.outputPath("resting.png") });
+
+    await mic.click();
+    await expect.poll(() => calls(page)).toEqual(["start"]);
+    await hear(page, { kind: "listening" });
+    await hear(page, { kind: "level", level: 0.8 });
+    await hear(page, { kind: "text", text: "Why does the build fail?" });
+    const editor = page.getByRole("textbox", { name: "Message" });
+    await expect(editor).toHaveText("Why does the build fail?");
+    const stop = page.getByRole("button", { name: "Stop dictating" });
+    await expect(stop).toHaveAttribute("aria-pressed", "true");
+    // Nothing moves under the finger, and Send stays a tap apart.
+    expect(await stop.boundingBox()).toEqual(resting);
+    expect(await smallTargets(page, least)).toEqual([]);
+    expect(await axeViolations(page)).toEqual([]);
+    // No keyboard: the words are not typed.
+    await expect(editor).not.toBeFocused();
+    await page.locator(".composer").screenshot({ path: info.outputPath("listening.png") });
+
+    await stop.click();
+    await hear(page, { kind: "ended" });
+    await expect(mic).toBeVisible();
+    await expect(editor).not.toBeFocused();
+    expect(await calls(page)).toEqual(["start", "stop"]);
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.locator(".msg-user").last()).toContainText("Why does the build fail?");
+    await expect(editor).toHaveText("");
+  });
+}

@@ -19,6 +19,7 @@ mod macos;
 mod menu;
 mod runtime;
 mod shell_spans;
+mod speech;
 #[cfg(test)]
 mod tls_testing;
 mod update_policy;
@@ -94,6 +95,10 @@ pub fn run() {
             cloud::commands::account_rpc,
             cloud::commands::cloud_page_origin,
             menu::igni_menu_shortcut,
+            speech::igni_speech_available,
+            speech::igni_speech_start,
+            speech::igni_speech_stop,
+            speech::igni_speech_cancel,
         ])
         .setup(|app| {
             let handle = app.handle();

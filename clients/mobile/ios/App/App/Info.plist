@@ -37,6 +37,10 @@
 	<string>$(AppIdentifierPrefix)$(IGNI_APP_ID).shared</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>igni listens while you dictate a message, after you tap the microphone.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>igni turns what you dictate into text. This happens on your device.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>igni uses Face ID to unlock, so only you can open it.</string>
 	<key>NSSupportsLiveActivities</key>

@@ -79,6 +79,10 @@ Description, for both stores:
 
 - Face ID's reason is set: "igni uses Face ID to unlock, so only you can
   open it."
+- The microphone's and speech recognition's reasons are set, for dictating a
+  message. The words are recognised on the iPhone; no sound is sent anywhere
+  or kept, so the privacy answer above stands. Speech recognition is asked
+  for on iOS 16 to 18 only.
 - Export compliance: igni uses the system's encryption only (TLS, the
   Keychain, P-256 signing in the Secure Enclave). If that qualifies for the
   exemption, set `ITSAppUsesNonExemptEncryption` to `NO` in Info.plist.
