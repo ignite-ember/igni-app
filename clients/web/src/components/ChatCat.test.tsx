@@ -10,7 +10,7 @@ vi.mock("./BotAvatar", () => ({
   BotAvatar: ({ look }: { look: { state: string } }) => <span className="avatar" data-state={look.state} />,
 }));
 
-import { ChatCat, WelcomeCatSpot, catTransform } from "./ChatCat";
+import { ChatCat, WelcomeCatSpot, catTransform, centreTransform } from "./ChatCat";
 
 const rect = (left: number, top: number, width: number, height: number) =>
   ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top }) as DOMRect;
@@ -72,5 +72,50 @@ describe("ChatCat", () => {
     expect(container.querySelector<HTMLElement>(".chat-cat-fur")!.style.transform).toBe(
       catTransform(BOX, null, COMPOSER),
     );
+  });
+
+  it("waits in the middle at the opening, whatever comes in or shifts meanwhile, then glides", () => {
+    vi.stubGlobal("innerWidth", 402);
+    vi.stubGlobal("innerHeight", 874);
+    let box = rect(200, 13, 38, 38);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      if (this.classList.contains("composer")) return COMPOSER;
+      return this.classList.contains("welcome-cat-spot") ? SPOT : box;
+    });
+    let held = true;
+    let release = () => {};
+    const opening = {
+      holdsCat: () => held,
+      ready: vi.fn(),
+      onRelease: (go: () => void) => {
+        release = go;
+        return () => {};
+      },
+      glideMs: 1100,
+      dots: false,
+    };
+    const app = (empty: boolean) => (
+      <main className="main">
+        {empty && <WelcomeCatSpot />}
+        <div className="composer" />
+        <ChatCat look={{ state: "idle", mood: "neutral" }} opening={opening} />
+      </main>
+    );
+    const { container, rerender } = render(app(true));
+    const fur = container.querySelector<HTMLElement>(".chat-cat-fur")!;
+    const state = () => container.querySelector(".avatar")!.getAttribute("data-state");
+
+    // The saved chat comes in, then the status bar's room.
+    rerender(app(false));
+    box = rect(200, 75, 38, 38);
+    act(() => vi.advanceTimersByTime(100));
+    expect(fur.style.transform).toBe(centreTransform(box, 402, 874));
+    expect(state()).toBe("idle");
+    expect(opening.ready).toHaveBeenCalled();
+
+    held = false;
+    act(() => release());
+    expect(fur.style.transform).toBe(catTransform(box, null, COMPOSER));
+    expect(fur.style.transition).toBe("");
   });
 });

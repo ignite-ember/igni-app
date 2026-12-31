@@ -265,13 +265,25 @@ export function ChatCat({
     // Where it starts is not a move: no glide when the app opens, where
     // it waits in the middle until it has been drawn, then pops in.
     if (!placed.current) fit();
-    const shown = place(placed.current);
+    // Nor is it one while it waits there: a saved chat coming in takes the
+    // empty chat's spot away, and the cat stays in the middle all the same.
+    const shown = place(placed.current && !start?.holdsCat());
     let drawn = 0;
     // The empty chat's spot is found just after the first look for it, so
     // without an opening it is placed once it has been drawn at rest.
     if (start) placed.current = true;
     else drawn = requestAnimationFrame(() => (placed.current = true));
+    // The status bar's room may come only after the first look, and moves
+    // the cat's box without resizing anything: while it waits in the
+    // middle it is kept there frame by frame, before it is seen off it.
+    const held = () => {
+      if (!start?.holdsCat()) return;
+      if (f.style.transform !== where()) place(false);
+      holding = requestAnimationFrame(held);
+    };
+    let holding = 0;
     if (shown && start?.holdsCat()) {
+      holding = requestAnimationFrame(held);
       drawn = requestAnimationFrame(() => {
         drawn = requestAnimationFrame(start.ready);
       });
@@ -316,6 +328,7 @@ export function ChatCat({
         setHopping(false);
       }
       cancelAnimationFrame(drawn);
+      cancelAnimationFrame(holding);
       stopOpening?.();
       resized.disconnect();
       paging.disconnect();
