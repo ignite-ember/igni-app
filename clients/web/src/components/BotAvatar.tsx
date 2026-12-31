@@ -1,5 +1,5 @@
 /**
- * The sidebar's cat: an Open Bot Avatar (MIT, github.com/DominikScholz/
+ * igni's cat, in the chat: an Open Bot Avatar (MIT, github.com/DominikScholz/
  * open-bot-avatar) that shows what igni is doing.
  */
 
@@ -66,7 +66,7 @@ export function BotAvatar({ look, size = 30 }: { look: AvatarLook; size?: number
         label: LABELS[look.state],
       });
     } catch {
-      // No canvas here (a test DOM): the sidebar works without the cat.
+      // No canvas here (a test DOM): the chat works without the cat.
     }
     return () => {
       avatar.current?.destroy();
@@ -83,7 +83,7 @@ export function BotAvatar({ look, size = 30 }: { look: AvatarLook; size?: number
   return (
     <div
       ref={host}
-      className="sidebar-bot-avatar"
+      className="bot-avatar"
       data-state={look.state}
       style={{ width: size, height: size }}
     />

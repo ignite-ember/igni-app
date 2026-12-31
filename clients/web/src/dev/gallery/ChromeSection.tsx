@@ -6,7 +6,6 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import type { AvatarLook } from "../../chat/botAvatarLook";
 import { ChatItemFactory } from "../../chat/chatItemFactory";
 import { ChatItemIds } from "../../chat/chatItemIds";
 import type { ChatItem } from "../../chat/chatItem";
@@ -78,7 +77,6 @@ const SESSIONS: SessionEntry[] = [
   { session_id: "deadbeef33", name: "Draft the onboarding email", folder: "", last_message_at: now - 86_400_000 },
 ];
 const CURRENT = "ebbc7eff21";
-const WORKING: AvatarLook = { state: "working", mood: "neutral" };
 
 const CATALOG: ComposerCatalog = {
   skills: [{ name: "/commit", description: "Write a commit for the staged changes" }],
@@ -369,7 +367,6 @@ function SidebarSample({ status = STATUS, auth }: { status?: StatusUpdate; auth?
       auth={auth}
       onLogIn={NOOP}
       onLogOut={NOOP}
-      avatar={WORKING}
     />
   );
 }

@@ -3,7 +3,6 @@ import type { SidebarLayout } from "../chat/sidebarLayout";
 import type { AuthPhase } from "../chat/useShellStatus";
 import type { Sidebar as SidebarModel } from "../clientState";
 import type { SessionStates } from "../chat/sessionStates";
-import type { AvatarLook } from "../chat/botAvatarLook";
 import type { ScheduledRunIndex } from "../chat/scheduledRunIndex";
 import type { Contributions } from "../extensions/contributions";
 import type { NotificationCounts } from "../notifications/model";
@@ -38,8 +37,6 @@ export interface AppSidebarProps {
   auth?: AuthPhase;
   onLogIn: () => void;
   onLogOut: () => void;
-  /** What the cat beside New chat shows. */
-  avatar?: AvatarLook;
   /** How each scheduled run ended. */
   runs?: ScheduledRunIndex;
 }
@@ -67,7 +64,6 @@ export function AppSidebar({
   auth,
   onLogIn,
   onLogOut,
-  avatar,
   runs,
 }: AppSidebarProps) {
   const openLink = (kind: string) => {
@@ -99,7 +95,6 @@ export function AppSidebar({
       auth={auth}
       onLogIn={onLogIn}
       onLogOut={onLogOut}
-      avatar={avatar}
       runs={runs}
     />
   );

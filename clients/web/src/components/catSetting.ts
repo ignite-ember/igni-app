@@ -1,6 +1,8 @@
 /**
- * Whether the sidebar shows the cat: a preference of this device, kept
- * in localStorage, shared by the account menu's switch and the sidebar.
+ * Whether the chat shows the cat: a preference of this device, kept in
+ * localStorage, shared by the account menu's switch and the chat. The key
+ * dates from when the cat sat in the sidebar; renaming it would lose the
+ * choice of those who hid it.
  */
 
 import { useCallback, useSyncExternalStore } from "react";

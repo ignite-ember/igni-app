@@ -12,9 +12,6 @@ import type { StatusUpdate } from "../protocol/messages";
 import type { ChatActivity } from "../chat/sessionStates";
 import { splitScheduledRuns } from "../chat/scheduledRunGroups";
 import type { ScheduledRunIndex } from "../chat/scheduledRunIndex";
-import type { AvatarLook } from "../chat/botAvatarLook";
-import { BotAvatar } from "./BotAvatar";
-import { useCatShown } from "./catSetting";
 import { NewChatIcon, PhoneSectionLinks, PhoneSpaces, phoneLinkIcon, phoneLinkLabel, usePhoneLayout } from "../mobile";
 
 export interface SessionEntry {
@@ -116,7 +113,6 @@ export function Sidebar({
   auth,
   onLogIn,
   onLogOut,
-  avatar,
   runs,
   openRunGroups = [],
 }: {
@@ -159,8 +155,6 @@ export function Sidebar({
   auth?: AuthPhase;
   onLogIn: () => void;
   onLogOut: () => void;
-  /** The cat beside New chat, showing what igni is doing; absent draws none. */
-  avatar?: AvatarLook;
   /** How each scheduled run ended, for the marks on the run rows. */
   runs?: ScheduledRunIndex;
   /** The task groups open at first (by task id); every other starts collapsed. */
@@ -171,7 +165,6 @@ export function Sidebar({
     client,
     status ? JSON.stringify([status.cloud_connected, status.cloud_org, status.theme ?? null]) : "",
   );
-  const [catShown] = useCatShown();
   // igni mobile on a phone: New chat and the links within thumb reach.
   const phone = usePhoneLayout();
   // Which folder groups are collapsed (by folder key).
@@ -271,7 +264,6 @@ export function Sidebar({
               is excluded from the drag region so it stays clickable. */}
           {!phone && (
             <div className="sidebar-head">
-              {avatar && catShown && <BotAvatar look={avatar} />}
               <button type="button" className="sidebar-new-chat" onClick={onNewChat}>
                 + New chat
               </button>

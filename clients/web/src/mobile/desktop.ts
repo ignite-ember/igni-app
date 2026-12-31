@@ -51,7 +51,6 @@ export const PhoneFiles = inert<typeof Mobile.PhoneFiles>(nothing);
 export const PhoneArtifact = inert<typeof Mobile.PhoneArtifact>(nothing);
 export const PhoneDirectoryPicker = inert<typeof Mobile.PhoneDirectoryPicker>(nothing);
 export const PhoneCat = inert<typeof Mobile.PhoneCat>(nothing);
-export const WelcomeCatSpot = inert<typeof Mobile.WelcomeCatSpot>(nothing);
 export const OpeningMark = inert<typeof Mobile.OpeningMark>(nothing);
 export const NewChatIcon = inert<typeof Mobile.NewChatIcon>(nothing);
 export const PhoneApproval = inert<typeof Mobile.PhoneApproval>(nothing);

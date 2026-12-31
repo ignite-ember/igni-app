@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as path from "node:path";
 
+import { setCatShown } from "./catSetting";
 import { WelcomeScreen } from "./WelcomeScreen";
 
 const CSS = readFileSync(
@@ -41,6 +42,28 @@ function renderWelcome(onCommand = vi.fn(), modelConfigured = true) {
   );
   return onCommand;
 }
+
+describe("WelcomeScreen — the cat in place of the mark", () => {
+  const draw = (groupMark: string | null) =>
+    render(
+      <WelcomeScreen groupName="igni" groupMark={groupMark} status={null} onLogin={vi.fn()} onCommand={vi.fn()} />,
+    ).container;
+
+  it("leaves the cat its spot, and shows igni's mark where the cat is hidden", () => {
+    expect(draw(null).querySelector(".welcome-cat-spot")).not.toBeNull();
+    cleanup();
+    setCatShown(false);
+    const hidden = draw(null);
+    setCatShown(true);
+    expect(hidden.querySelector(".welcome-mark")).not.toBeNull();
+  });
+
+  it("keeps a group's own mark", () => {
+    const own = draw("data:image/png;base64,AA==");
+    expect(own.querySelector(".welcome-mark img")).not.toBeNull();
+    expect(own.querySelector(".welcome-cat-spot")).toBeNull();
+  });
+});
 
 describe("WelcomeScreen", () => {
   it("draws its commands as the app's cards, in the app's grid", () => {

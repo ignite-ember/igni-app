@@ -40,7 +40,7 @@ export { IosScreen, IosSearchField, IosSegmented, NavButton } from "./Ios";
 export { PhoneFiles } from "./PhoneFiles";
 export { PhoneArtifact } from "./PhoneArtifact";
 export { PhoneDirectoryPicker } from "./PhoneDirectoryPicker";
-export { PhoneCat, WelcomeCatSpot } from "./PhoneCat";
+export { PhoneCat } from "./PhoneCat";
 export { OpeningMark } from "./OpeningMark";
 export { PhoneSectionLinks, phoneLinkIcon, phoneLinkLabel, type SectionLink } from "./sidebarLinks";
 export { PhoneSpaces } from "./PhoneSpaces";

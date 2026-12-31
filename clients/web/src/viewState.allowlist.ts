@@ -444,7 +444,7 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   },
   // Whether the cat is moving between the empty chat and the composer,
   // as its three dots.
-  "mobile/PhoneCat.tsx": {
+  "components/ChatCat.tsx": {
     animation: ["hopping"],
   },
   // Whether this opening shows igni's mark (the cat is off): fixed as the
