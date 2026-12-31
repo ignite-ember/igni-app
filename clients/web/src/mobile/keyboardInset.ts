@@ -18,7 +18,7 @@
  */
 import { useEffect } from "react";
 
-import { RIDE_CURVE, RIDE_MS, land, ride } from "./keyboardRide";
+import { RIDE_CURVE, RIDE_MS, land, ready, ride } from "./keyboardRide";
 
 interface View {
   height: number;
@@ -74,6 +74,7 @@ export function useKeyboardInset(enabled: boolean): void {
       const rides =
         ios &&
         ride(
+          inset - was,
           () => to(inset, "none"),
           () => to(was, "none"),
         );
@@ -84,6 +85,9 @@ export function useKeyboardInset(enabled: boolean): void {
     const shown = (e: Event) => {
       native = Math.max(0, Math.round(Number((e as Event & { keyboardHeight?: number }).keyboardHeight) || 0));
       update();
+    };
+    const near = (e: FocusEvent) => {
+      if (e.target instanceof Element && e.target.closest(".composer")) ready();
     };
     const hidden = () => {
       native = 0;
@@ -96,6 +100,8 @@ export function useKeyboardInset(enabled: boolean): void {
     if (ios) {
       window.addEventListener("keyboardWillShow", shown);
       window.addEventListener("keyboardWillHide", hidden);
+      document.addEventListener("focusin", near);
+      document.addEventListener("focusout", near);
     }
     return () => {
       view?.removeEventListener("resize", update);
@@ -103,6 +109,8 @@ export function useKeyboardInset(enabled: boolean): void {
       if (ios) {
         window.removeEventListener("keyboardWillShow", shown);
         window.removeEventListener("keyboardWillHide", hidden);
+        document.removeEventListener("focusin", near);
+        document.removeEventListener("focusout", near);
       }
       land();
       root.style.removeProperty("--keyboard-inset");

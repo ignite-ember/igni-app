@@ -2,7 +2,7 @@
 /** What moves with the keyboard, by how much, and which layout it ends in. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { land, ride } from "./keyboardRide";
+import { land, path, ready, ride } from "./keyboardRide";
 
 const KEYBOARD = 300;
 let up = false;
@@ -37,12 +37,52 @@ afterEach(() => {
 });
 
 const $ = (selector: string) => document.querySelector<HTMLElement>(selector)!;
-const show = () => ride(() => (up = true), () => (up = false));
-const hide = () => ride(() => (up = false), () => (up = true));
+const show = (keyboard = KEYBOARD) => ride(keyboard, () => (up = true), () => (up = false));
+const hide = () => ride(-KEYBOARD, () => (up = false), () => (up = true));
 const to = (selector: string) => moved.get($(selector))?.at(-1)?.transform;
 const from = (selector: string) => moved.get($(selector))?.[0].transform;
 
 describe("the chat on the keyboard", () => {
+  it("waits for the keyboard to reach it, then goes with it", () => {
+    // The keyboard comes 328 px up, 90 of them over the tab bar.
+    const keyboard = path(328, 328, true);
+    const composer = path(238, 328, true);
+    expect(composer.filter((px) => px === 0).length).toBeGreaterThan(3);
+    keyboard.forEach((px, i) => expect(composer[i]).toBeCloseTo(Math.max(0, px - 90), 6));
+    expect(composer.at(-1)).toBe(238);
+    const back = path(238, 328, false);
+    path(328, 328, false).forEach((px, i) => expect(back[i]).toBeCloseTo(Math.max(0, px - 90), 6));
+    expect(back.at(-1)).toBe(0);
+  });
+
+  it("has its layers made before it moves, and gives them back as it lands", () => {
+    const area = $("#area");
+    ready();
+    expect(area.style.willChange).toBe("transform");
+    show();
+    expect(area.style.willChange).toBe("transform");
+    land();
+    expect(area.style.willChange).toBe("");
+  });
+
+  it("gives them back when no keyboard comes", () => {
+    vi.useFakeTimers();
+    ready();
+    vi.advanceTimersByTime(1000);
+    vi.useRealTimers();
+    expect($("#area").style.willChange).toBe("");
+  });
+
+  it("hides the caret, which iOS would leave behind, until it lands", () => {
+    const field = $(".composer");
+    field.tabIndex = 0;
+    field.focus();
+    show();
+    expect(field.style.caretColor).toBe("transparent");
+    land();
+    expect(field.style.caretColor).toBe("");
+  });
+
   it("moves up first, and takes the new layout as it lands, at the end of the chat", async () => {
     $(".conversation").scrollTop = 1000;
     expect(show()).toBe(true);

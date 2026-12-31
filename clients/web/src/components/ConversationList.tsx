@@ -15,6 +15,7 @@ import type { ChatItemHandlers } from "./chatItems/handlers";
 import { ArrowDownIcon } from "./Icons";
 import { Button } from "./page/Button";
 import { WorkflowLiveChips, workflowInView } from "./WorkflowLiveChips";
+import { isMobileApp } from "../mobile";
 
 /** Room above the first message, so its edit/delete chip clears the
  *  frosted header's drag region, plus 20px of air. Same as
@@ -23,6 +24,13 @@ const HEADER_SPACER_PX = 98;
 
 /** How far past the viewport Virtuoso renders, each way. */
 const OVERSCAN = { top: 400, bottom: 800 } as const;
+
+/** On a phone, 35 screens each way: all of most chats. A row that comes in
+ *  above while a finger scrolls has a guessed height until it is measured,
+ *  and what is on screen is a frame out of place by the difference (246 px
+ *  on an iPhone, for each row). Rows already there move nothing, and iOS
+ *  scrolls them at its own 120 frames a second. */
+const PHONE_OVERSCAN = { top: 30_000, bottom: 30_000 } as const;
 
 /** The typing indicator under the last message while a run is live. */
 function TypingFooter({ runPhase }: { runPhase: RunPhase }) {
@@ -188,7 +196,7 @@ export function ConversationList({
           scroll.setScrollEl(el as HTMLElement | null);
           setScrollerEl(el instanceof HTMLElement ? el : null);
         }}
-        increaseViewportBy={OVERSCAN}
+        increaseViewportBy={isMobileApp() ? PHONE_OVERSCAN : OVERSCAN}
         itemContent={(_row, row) => {
           if (row.kind === "activity") {
             const { group } = row;

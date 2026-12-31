@@ -10,6 +10,10 @@
  * lands, on the way down the layout comes first. Either way what moves
  * holds all it needs to show.
  *
+ * The keyboard comes from under the screen's edge, the composer from above
+ * the tab bar: it stays until the keyboard's top edge reaches it, and goes
+ * on with it from there, the two as one ({@link path}).
+ *
  * The composer, and what is under the conversation, move by all of it.
  * The messages move by as much as they scroll: all of it at the end of a
  * chat, nothing in one that is too short to scroll or read further up.
@@ -19,6 +23,35 @@
  *  7), which this bezier follows closely. */
 export const RIDE_MS = 250;
 export const RIDE_CURVE = "cubic-bezier(0.38, 0.7, 0.125, 1)";
+
+/** How far along {@link RIDE_CURVE} the keyboard is at `x` of its time. */
+export function along(x: number): number {
+  const at = (a: number, b: number, t: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t ** 2 * (1 - t) + t ** 3;
+  let low = 0;
+  let high = 1;
+  for (let i = 0; i < 24; i++) {
+    const mid = (low + high) / 2;
+    if (at(0.38, 0.125, mid) < x) low = mid;
+    else high = mid;
+  }
+  return at(0.7, 1, (low + high) / 2);
+}
+
+/** A step for each frame of a 120 Hz screen. */
+const STEPS = 30;
+
+/**
+ * How far up something is, at each step of a keyboard coming up `keyboard`
+ * px, or going, when it is `by` px up with the keyboard in place: all but
+ * the last `by` px of the keyboard's way it stays at rest.
+ */
+export function path(by: number, keyboard: number, up: boolean): number[] {
+  const way = Math.max(keyboard, by);
+  return Array.from({ length: STEPS + 1 }, (_, i) => {
+    const gone = i === STEPS ? 1 : along(i / STEPS);
+    return Math.max(0, way * (up ? gone : 1 - gone) - (way - by));
+  });
+}
 
 interface Places {
   scroller: HTMLElement;
@@ -52,6 +85,29 @@ function measure({ scroller }: Places) {
   };
 }
 
+/** How long the layers wait for a keyboard that may not come. */
+const READY_MS = 800;
+let putBack: (() => void) | null = null;
+
+/**
+ * The keyboard is about to come or go: the caret has just moved in or out
+ * of the composer. What will ride gets its own layer now, so that it is
+ * painted by the time it moves.
+ */
+export function ready(doc: Document = document): void {
+  if (landing || putBack) return;
+  const what = places(doc);
+  if (!what) return;
+  const all = [...what.under, ...(what.cat ? [what.cat] : [])];
+  all.forEach((el) => el.style.setProperty("will-change", "transform"));
+  const timer = setTimeout(() => putBack?.(), READY_MS);
+  putBack = () => {
+    putBack = null;
+    clearTimeout(timer);
+    all.forEach((el) => el.style.removeProperty("will-change"));
+  };
+}
+
 let landing: (() => void) | null = null;
 
 /** Finish the ride under way at once. */
@@ -61,9 +117,10 @@ export function land(): void {
 
 /**
  * Take the chat to the layout `apply` makes, back to the one `undo`
- * makes. `false` when nothing here can ride: the caller then applies it.
+ * makes, as the keyboard's top edge moves by `keyboard` px. `false` when
+ * nothing here can ride: the caller then applies it.
  */
-export function ride(apply: () => void, undo: () => void, doc: Document = document): boolean {
+export function ride(keyboard: number, apply: () => void, undo: () => void, doc: Document = document): boolean {
   land();
   const view = doc.defaultView ?? window;
   if (view.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
@@ -96,13 +153,10 @@ export function ride(apply: () => void, undo: () => void, doc: Document = docume
     // centred by one).
     const own = view.getComputedStyle(el).transform;
     const rest = own === "none" ? "" : ` ${own}`;
-    const [from, to] = up ? [0, -by] : [by, 0];
-    moves.push(
-      el.animate(
-        [{ transform: `translateY(${from}px)${rest}` }, { transform: `translateY(${to}px)${rest}` }],
-        { duration: RIDE_MS, easing: RIDE_CURVE, fill: "both" },
-      ),
-    );
+    const frames = path(Math.abs(by), Math.abs(keyboard), up).map((px) => ({
+      transform: `translateY(${-px.toFixed(2)}px)${rest}`,
+    }));
+    moves.push(el.animate(frames, { duration: RIDE_MS, easing: "linear", fill: "both" }));
   };
   under.forEach((el) => move(el, lift));
   move(scroller, messages);
@@ -112,14 +166,20 @@ export function ride(apply: () => void, undo: () => void, doc: Document = docume
     return true;
   }
 
+  // iOS draws the caret itself, and leaves it behind on the way up.
+  const field = up && doc.activeElement instanceof HTMLElement ? doc.activeElement : null;
+  field?.style.setProperty("caret-color", "transparent");
+
   const done = () => {
     if (landing !== done) return;
     landing = null;
+    field?.style.removeProperty("caret-color");
     if (up) {
       apply();
       if (scroll && scroller.isConnected) scroller.scrollTop += scroll;
     }
     moves.forEach((m) => m.cancel());
+    putBack?.();
   };
   landing = done;
   moves[0].finished.then(done, () => undefined);
