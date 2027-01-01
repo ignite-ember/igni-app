@@ -30,6 +30,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as http from "node:http";
 
+import { appProcesses, endSession } from "./app-exit.mjs";
 import { Session } from "./webdriver.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -219,8 +220,15 @@ async function startDriver(env) {
 }
 
 async function stopDriver() {
-  if (session) await session.quit();
+  const ending = session;
   session = null;
+  if (!WIN && driver) {
+    const killed = await endSession({ quit: ending && (() => ending.quit()), driver, bin: APP });
+    driver = null;
+    if (killed.length) console.log(`  the driver left the app running; killed ${killed.join(", ")}`);
+  } else if (ending) {
+    await ending.quit();
+  }
   if (app) {
     // A window close, as a person quits: taskkill without /F sends WM_CLOSE.
     try {
@@ -777,13 +785,19 @@ async function firstLaunch() {
     await shot("07-deep-link");
   });
 
-  await step("ENT-032", "quitting the app leaves no backend behind", async () => {
+  // Windows closes the window, as a person does. On Linux the driver kills
+  // the app, so there it is the backend's parent watchdog that is tested.
+  await step("ENT-032", `${WIN ? "quitting" : "killing"} the app leaves no backend behind`, async () => {
     if (backends(project).length === 0) throw new Error("no backend was running for the project before quit");
     await stopDriver();
     const end = Date.now() + 30_000;
     while (backends(project).length && Date.now() < end) await sleep(1_000);
     const left = backends(project);
-    if (left.length) throw new Error(`backend still running after quit:\n${left.join("\n")}`);
+    if (left.length) {
+      const alive = WIN ? [] : appProcesses(APP);
+      const shell = WIN ? "the app was closed" : alive.length ? `the app still runs: ${alive.join(", ")}` : "the app is gone";
+      throw new Error(`backend still running after quit (${shell}):\n${left.join("\n")}`);
+    }
   });
   model.proc.kill();
 }

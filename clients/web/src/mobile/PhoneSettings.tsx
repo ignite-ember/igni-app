@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { LockIcon } from "../components/Icons";
 import { IosList, IosRow, IosScreen, NavButton } from "./Ios";
@@ -9,6 +9,7 @@ import { signOut, useSession } from "./session";
 import { isOwnBuild } from "./signIn";
 import { LockSettings } from "./PhoneLock";
 import { DeviceSettings } from "./PhoneDevice";
+import { useSheetDrag } from "./useSheetDrag";
 
 const SHEET_MS = 320;
 
@@ -110,6 +111,8 @@ function SettingsSheet() {
     setClosing(true);
     window.setTimeout(closeSettingsSheet, SHEET_MS);
   };
+  const sheet = useRef<HTMLDivElement>(null);
+  useSheetDrag(sheet, close);
   /** Keep the typed gateway; false where it cannot be one. A new one
    *  reconnects the app, so it is kept on Done, not on every letter. */
   const save = (): boolean => {
@@ -133,7 +136,7 @@ function SettingsSheet() {
 
   return (
     <div className={`ios-sheet-overlay${closing ? " is-closing" : ""}`} onClick={close}>
-      <div className="ios-sheet phone-settings" role="dialog" aria-modal="true" aria-label="Server" onClick={(e) => e.stopPropagation()}>
+      <div ref={sheet} className="ios-sheet phone-settings" role="dialog" aria-modal="true" aria-label="Server" onClick={(e) => e.stopPropagation()}>
         <div className="ios-sheet-grabber" aria-hidden="true" />
         <div className="ios-sheet-body">
           <IosScreen

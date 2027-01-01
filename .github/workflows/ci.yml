@@ -61,6 +61,9 @@ jobs:
       - name: latest.json and the updater signature stash
         run: node --test scripts/latest-json.test.mjs
 
+      - name: The desktop suite ends the app before its driver
+        run: node --test clients/tauri/e2e/app-exit.test.mjs
+
   web:
     runs-on: ${{ matrix.os }}
     strategy:

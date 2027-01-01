@@ -6,10 +6,9 @@ const opening = vi.hoisted(() => ({ watcher: null as null | (() => void), phase:
 
 vi.mock("../components/BotAvatar", () => ({ BotAvatar: () => <span className="avatar" /> }));
 vi.mock("./opening", () => ({
-  GLIDE_IN_MS: 1100,
+  CAT_IN_MS: 300,
   catReady: () => {},
   holdsCat: () => opening.phase === "cat",
-  openingDots: () => false,
   openingPhase: () => opening.phase,
   watchOpening: (w: () => void) => {
     opening.watcher = w;
@@ -17,7 +16,6 @@ vi.mock("./opening", () => ({
       opening.watcher = null;
     };
   },
-  watchOpeningDots: () => () => {},
 }));
 
 import { PERCH_CAT, catTransform } from "../components/ChatCat";
@@ -76,12 +74,18 @@ describe("PhoneCat", () => {
     expect(fur.style.opacity).toBe("1");
   });
 
-  it("takes its perch at once when the chat is in view as the opening lets it go", () => {
+  it("comes in on the composer, small already, when the opening lets it go: seen neither on the way nor at its big size", () => {
+    vi.useFakeTimers();
     const { container } = chat(false);
     const fur = container.querySelector<HTMLElement>(".phone-cat-fur")!;
     opening.phase = "in";
     act(() => opening.watcher?.());
+    expect(fur.style.transform).toBe(catTransform(BOX, null, COMPOSER, PERCH_CAT));
+    expect(fur.style.transition).toMatch(/^opacity 140ms (ease )?300ms/);
+
+    act(() => vi.advanceTimersByTime(1000));
     expect(fur.style.opacity).toBe("");
-    expect(fur.style.transform).toBe(catTransform(BOX, null, COMPOSER));
+    expect(fur.style.transform).toBe(catTransform(BOX, null, COMPOSER, PERCH_CAT));
+    vi.useRealTimers();
   });
 });

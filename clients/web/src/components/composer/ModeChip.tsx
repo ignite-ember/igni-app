@@ -78,6 +78,7 @@ export function ModeChip({
                 <div
                   key={m.value}
                   role="menuitem"
+                  aria-current={m.value === current || undefined}
                   aria-disabled={off || undefined}
                   className={`popup-item ${m.value === current ? "active" : ""}${"danger" in m && m.danger ? " is-danger" : ""}${off ? " is-locked" : ""}`}
                   onClick={() => {

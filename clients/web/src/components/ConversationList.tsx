@@ -15,7 +15,7 @@ import type { ChatItemHandlers } from "./chatItems/handlers";
 import { ArrowDownIcon } from "./Icons";
 import { Button } from "./page/Button";
 import { WorkflowLiveChips, workflowInView } from "./WorkflowLiveChips";
-import { stopFling, useOpensAtEnd, useRowsAhead } from "../mobile";
+import { exactRows, stopFling, useOpensAtEnd, useRowsAhead } from "../mobile";
 
 /** Room above the first message, so its edit/delete chip clears the
  *  frosted header's drag region, plus 20px of air. Same as
@@ -192,6 +192,7 @@ export function ConversationList({
           setScrollerEl(el instanceof HTMLElement ? el : null);
         }}
         increaseViewportBy={room}
+        {...exactRows()}
         itemContent={(_row, row) => {
           if (row.kind === "activity") {
             const { group } = row;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { phoneConfirm, usePhoneLayout } from "../../mobile";
 import type { IgniClient } from "../../protocol/client";
 import { Drawer } from "./Drawer";
 import { PageEmpty } from "../page/PageEmpty";
@@ -41,6 +42,7 @@ export function LoopPanel({
   onResume: (prompt: string) => void;
   onClose: () => void;
 }) {
+  const phone = usePhoneLayout();
   const [status, setStatus] = useState<LoopStatus | null>(null);
 
   const refresh = useCallback(async () => {
@@ -63,6 +65,17 @@ export function LoopPanel({
     } finally {
       void refresh();
     }
+  };
+
+  const stop = async () => {
+    const sure =
+      !phone ||
+      (await phoneConfirm({
+        title: "Stop this loop?",
+        message: "Its remaining iterations won’t run.",
+        action: "Stop loop",
+      }));
+    if (sure) await act("cancel_pending_loop");
   };
 
   const resumeLoop = async () => {
@@ -117,7 +130,7 @@ export function LoopPanel({
               ) : (
                 <Button onClick={() => act("loop_pause")}>Pause</Button>
               )}
-              <Button variant="danger" onClick={() => act("cancel_pending_loop")}>
+              <Button variant="danger" onClick={() => void stop()}>
                 Stop loop
               </Button>
             </div>

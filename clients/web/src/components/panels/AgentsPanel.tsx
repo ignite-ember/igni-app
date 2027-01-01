@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { phoneConfirm, usePhoneLayout } from "../../mobile";
 import type { IgniClient } from "../../protocol/client";
 import { PageHeaderControls } from "../page/PageHeaderControls";
 import { Drawer } from "./Drawer";
@@ -49,8 +50,17 @@ export function AgentsPanel({
   const selected =
     selectedName === null ? null : (agents?.find((a) => (a.name ?? "") === selectedName) ?? null);
 
+  const phone = usePhoneLayout();
   const keep = async (agent: AgentRow, choice: KeepChoice) => {
     const name = agent.name || "";
+    if (phone && choice === "discard") {
+      const sure = await phoneConfirm({
+        title: `Discard ${name}?`,
+        message: "It was made in this session and is saved nowhere else.",
+        action: "Discard agent",
+      });
+      if (!sure) return;
+    }
     setBusy(name);
     try {
       if (choice === "discard") await client.rpc("discard_ephemeral_agent", { name });

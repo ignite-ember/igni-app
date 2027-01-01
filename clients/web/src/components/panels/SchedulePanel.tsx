@@ -3,6 +3,7 @@
  *  output reads, a level down. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { IgniClient } from "../../protocol/client";
+import { phoneConfirm, usePhoneLayout } from "../../mobile";
 import { Drawer } from "./Drawer";
 import { ClockIcon, XIcon } from "../Icons";
 import { CardAction } from "../page/CardAction";
@@ -88,6 +89,9 @@ export function SchedulePanel({
   const [selected, setSelected] = useState<ScheduledTask | null>(null);
   // A new task being made, a level down like a task's own page.
   const [making, setMaking] = useState(false);
+  // On a phone the form is a sheet over the list, which stays as it is.
+  const phone = usePhoneLayout();
+  const inPlace = !phone && making;
   // Where the list was scrolled when a task opened, to land there again.
   const anchor = useRef<HTMLDivElement>(null);
   const listScroll = useRef(0);
@@ -95,8 +99,8 @@ export function SchedulePanel({
 
   useLayoutEffect(() => {
     const el = scroller();
-    if (el) el.scrollTop = selected || making ? 0 : listScroll.current;
-  }, [selected, making]);
+    if (el) el.scrollTop = selected || inPlace ? 0 : listScroll.current;
+  }, [selected, inPlace]);
 
   const open = (task: ScheduledTask) => {
     listScroll.current = scroller()?.scrollTop ?? 0;
@@ -122,6 +126,15 @@ export function SchedulePanel({
 
   const cancel = async (t: ScheduledTask) => {
     if (!t.id) return;
+    const sure =
+      !phone ||
+      (await phoneConfirm({
+        title: `Cancel “${taskName(t)}”?`,
+        message: "It won’t run again. What its runs said so far stays.",
+        action: "Cancel task",
+        cancel: "Keep it",
+      }));
+    if (!sure) return;
     await client.rpc("cancel_scheduled_task", { task_id: t.id });
     void refresh();
   };
@@ -151,7 +164,7 @@ export function SchedulePanel({
     },
   };
   // No tabs or search over an empty list.
-  const headerExtras = current || making ? undefined : !hasTasks ? (
+  const headerExtras = current || inPlace ? undefined : !hasTasks ? (
     <PageHeaderControls add={add} />
   ) : (
     <PageTabs<FilterKey>
@@ -181,19 +194,19 @@ export function SchedulePanel({
     <Drawer
       title="Scheduled tasks"
       levels={{
-        labels: making ? ["New task"] : current ? [taskName(current)] : [],
+        labels: inPlace ? ["New task"] : current ? [taskName(current)] : [],
         onTruncate: () => {
           setSelected(null);
           setMaking(false);
         },
       }}
       // The task's page opens with its own name in the hero.
-      titleInBody={current !== null && !making}
+      titleInBody={current !== null && !inPlace}
       headerExtras={headerExtras}
       onClose={onClose}
     >
       <div ref={anchor} className="tasks-page">
-        {making ? (
+        {making && (
           <TaskEditor
             client={client}
             onCancel={() => setMaking(false)}
@@ -203,7 +216,8 @@ export function SchedulePanel({
               void refresh();
             }}
           />
-        ) : current ? (
+        )}
+        {inPlace ? null : current ? (
           <TaskDetail
             task={current}
             client={client}

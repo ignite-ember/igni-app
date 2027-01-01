@@ -2,6 +2,7 @@
  *  to it (install a catalog entry; enable, disable or remove an
  *  installed one). */
 
+import { phoneConfirm, usePhoneLayout } from "../../../mobile";
 import { Button } from "../../page/Button";
 import { EntityHero } from "../../page/EntityHero";
 import { HeroChip } from "../../page/HeroChip";
@@ -44,6 +45,17 @@ export function PluginDetailPage({
   const { about, sourceLabel } = resolved.display;
   const busy = isRunning(PluginAction.plugin(about.name));
   const caps = capabilitySummary(contents);
+  const phone = usePhoneLayout();
+  const remove = async (plugin: InstalledPlugin) => {
+    const sure =
+      !phone ||
+      (await phoneConfirm({
+        title: `Remove ${about.name}?`,
+        message: "Its agents, skills, hooks and tools go with it.",
+        action: "Remove plugin",
+      }));
+    if (sure) onRemove(plugin);
+  };
   return (
     <div className="entity-detail">
       <EntityHero
@@ -70,7 +82,7 @@ export function PluginDetailPage({
               <Button disabled={busy} onClick={() => onToggle(resolved.plugin)}>
                 {resolved.plugin.enabled ? "Disable" : "Enable"}
               </Button>
-              <Button variant="danger" disabled={busy} onClick={() => onRemove(resolved.plugin)}>
+              <Button variant="danger" disabled={busy} onClick={() => void remove(resolved.plugin)}>
                 Remove
               </Button>
             </>

@@ -522,43 +522,14 @@
   border-left: none;
 }
 
-/* The permission-mode menu hangs from its own button on a desktop and
-   ran off the left edge here; on a phone it spans the composer dock. */
+/* The mode and model menus hang over the composer's trailing end, where
+   their buttons are. */
 :root[data-app="mobile"] .composer-dock {
   position: relative;
 }
 
 :root[data-app="mobile"] .composer-mode-wrap {
   position: static;
-}
-
-:root[data-app="mobile"] .popup-menu.send-mode-menu {
-  top: auto;
-  bottom: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  width: auto;
-  max-width: none;
-}
-
-/* The model menu: as wide as its longest name, up to the composer's
-   width, hanging over the model chip at the composer's right. Names in
-   the system font, as the chip shows them (they are names, not
-   commands), and never cut: a name too long for the screen wraps. */
-:root[data-app="mobile"] .popup-menu.model-menu {
-  left: auto;
-  right: 8px;
-  width: max-content;
-  min-width: 200px;
-  max-width: calc(100% - 16px);
-}
-
-:root[data-app="mobile"] .model-menu .popup-item .cmd {
-  min-width: 0;
-  flex-shrink: 1;
-  font-family: inherit;
-  font-weight: 500;
-  overflow-wrap: anywhere;
 }
 
 /* Popovers anchored in the composer fit the screen they open on. */
@@ -767,17 +738,6 @@
   letter-spacing: -0.01em;
 }
 
-/* A field with its button (add a marketplace, install from a URL):
-   the field across the width, the button under it, both full width. */
-:root[data-app="mobile"] :is(.plugins-add-market, .plugins-install-row) {
-  flex-wrap: wrap;
-}
-
-:root[data-app="mobile"] :is(.plugins-add-market, .plugins-install-row) > :is(.panel-input, .button) {
-  flex: 1 1 100%;
-  min-width: 0;
-}
-
 /* A touch leaves iOS's emulated hover on what was tapped until the
    next tap elsewhere, so an icon button kept its hover circle after
    doing its job. Pressing dims it (above); an open menu still lights
@@ -790,11 +750,6 @@
    card's longest unbroken word set the column (576 px on Plugins). */
 :root[data-app="mobile"] .card-grid {
   grid-template-columns: minmax(0, 1fr);
-}
-
-/* A menu's checkmark in the tint, as iOS draws a picked item. */
-:root[data-app="mobile"] .control-menu-item > svg {
-  color: var(--ios-tint);
 }
 
 /* A page's top row: its title where the chats button was, then its
@@ -812,8 +767,8 @@
   /* On the content's left edge (18 px), under the header's own 10. */
   padding-left: 8px;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 12px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 12px), transparent);
 }
 
 :root[data-app="mobile"] .header-title .page-title {
@@ -1084,20 +1039,17 @@
 
 /* ── igni mobile: the opening (opening.ts) ──────────────────────────
  * The page comes up on igni's background, the launch screen's colour,
- * with only the cat on it: it pops in in the middle of the screen, then
- * glides to its place (PhoneCat.tsx) as the rest fades in a beat
- * behind it. The cat's ancestors stay; all beside them is hidden. */
-:root[data-app="mobile"]:is([data-opening="cover"], [data-opening="cat"]) :is(#root > :not(.shell), .shell > :not(.main), .main > :not(.app-header), .main > .app-header > :not(.app-header-cat)),
-:root[data-app="mobile"]:is([data-opening="cover"], [data-opening="cat"]) .shell::after {
+ * with only the cat on it: it pops in in the middle of the screen and goes
+ * again there; then the rest fades in, and the cat in its place
+ * (PhoneCat.tsx). The cat's ancestors stay; all beside them is hidden. */
+:root[data-app="mobile"]:is([data-opening="cover"], [data-opening="cat"], [data-opening="leave"]) :is(#root > :not(.shell), .shell > :not(.main), .main > :not(.app-header), .main > .app-header > :not(.app-header-cat)),
+:root[data-app="mobile"]:is([data-opening="cover"], [data-opening="cat"], [data-opening="leave"]) .shell::after {
   opacity: 0;
 }
 
-/* The rest fades in as the cat lands, once its dots have crossed the
-   screen (GLIDE_IN_MS, DOTS_MS in opening.ts): dots over text fading in
-   would be noise. */
 :root[data-app="mobile"][data-opening="in"] :is(#root > :not(.shell), .shell > :not(.main), .main > :not(.app-header), .main > .app-header > :not(.app-header-cat)),
 :root[data-app="mobile"][data-opening="in"] .shell::after {
-  transition: opacity 0.45s ease 0.5s;
+  transition: opacity 0.4s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1109,15 +1061,6 @@
 
 :root[data-app="mobile"][data-opening="cover"] .phone-cat-fur > * {
   opacity: 0;
-}
-
-/* The glide in is slower than the cat's other moves, and eases in as
-   well as out, so the three dots it turns into on the way (opening.ts,
-   DOTS_MS) are seen crossing the screen (GLIDE_IN_MS). */
-@media (prefers-reduced-motion: no-preference) {
-  :root[data-app="mobile"][data-opening="in"] .phone-cat-fur {
-    transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1);
-  }
 }
 
 /* With the cat off, igni's mark (OpeningMark.tsx): it pops in in the
@@ -1145,13 +1088,25 @@
 :root[data-app="mobile"][data-opening="in"] .opening-mark {
   opacity: 0;
   transition:
-    transform 0.7s cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 0.3s ease 0.55s;
+    transform 0.5s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.25s ease 0.35s;
 }
 
 /* A spring: it grows past its size and settles back (POP_MS). */
 :root[data-app="mobile"][data-opening="cat"] .phone-cat-fur > * {
   animation: phone-cat-pop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* And away again, there (LEAVE_MS). */
+:root[data-app="mobile"][data-opening="leave"] .phone-cat-fur > * {
+  animation: phone-cat-leave 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes phone-cat-leave {
+  to {
+    opacity: 0;
+    transform: scale(0.6);
+  }
 }
 
 @keyframes phone-cat-pop {
@@ -1198,6 +1153,48 @@
 :root[data-app="mobile"] .welcome-mark {
   margin-top: auto;
   justify-content: center;
+}
+
+/* No model yet: the screen's own words and one button across it, as iOS
+   sets a thing up, not a box in the middle. */
+:root[data-app="mobile"] .welcome-setup {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  margin: 20px auto 0;
+  padding: 0;
+  border: none;
+  background: none;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+:root[data-app="mobile"] .welcome-setup > .welcome-setup-lead {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--fg);
+}
+
+:root[data-app="mobile"] .welcome-setup > .welcome-setup-note {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--fg-muted);
+}
+
+:root[data-app="mobile"] .welcome-setup-actions {
+  margin: 14px 0 12px;
+}
+
+:root[data-app="mobile"] .welcome-setup-actions .button {
+  flex: 1;
+  height: auto;
+  min-height: 50px;
+  border-radius: 25px;
+  font-size: 17px;
+  font-weight: 600;
 }
 
 :root[data-app="mobile"] .welcome-caps.card-grid {
@@ -1664,8 +1661,9 @@
 }
 
 :root[data-app="mobile"] .notify-panel--ios .notify-chips {
-  margin: 0;
-  padding: 0 16px 14px;
+  /* Clear of the switch above, and further for Android's taller taps. */
+  margin: calc((26px - var(--tap)) / 2 + 6px + 2 * (var(--tap) - 44px)) 0 calc((26px - var(--tap)) / 2);
+  padding: calc((var(--tap) - 26px) / 2) 16px calc((var(--tap) - 26px) / 2 + 14px);
 }
 
 :root[data-app="mobile"] .notify-panel--ios .notify-days {
@@ -2084,6 +2082,12 @@
   padding-top: 0;
 }
 
+/* Over the composer, which the keyboard lifts (toastsOverComposer.ts). */
+:root[data-app="mobile"] .toasts {
+  right: calc(16px + var(--safe-right));
+  bottom: calc(var(--phone-tabbar-h) + var(--toasts-over, 0px) + 12px);
+}
+
 /* A toast says all of it: a phone has no pointer to hover the rest with. */
 :root[data-app="mobile"] .ncard--toast .ncard-body {
   display: -webkit-box;
@@ -2229,6 +2233,23 @@
   }
 }
 
+/* iOS's reds for more contrast: the plain ones are 3.4:1 as words on a
+   light screen, and 4.5:1 is what reads. The dark one a step lighter still,
+   for a message's bubble. */
+:root[data-app="mobile"] {
+  --ios-red: #ff7b73;
+}
+
+:root[data-app="mobile"]:is([data-theme="light"], [data-theme="auto"][data-os-prefers-light="1"]) {
+  --ios-red: #d70015;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-app="mobile"]:not([data-theme="dark"]) {
+    --ios-red: #d70015;
+  }
+}
+
 /* igni mobile: menus and popups at a finger's size (the dialogs and
    popups pass). A destructive choice is iOS's red, not the theme's
    coral, which reads as the retired orange on a phone. */
@@ -2323,12 +2344,6 @@
 
 :root[data-app="mobile"] .cat-switch:focus-visible {
   outline-color: var(--ios-tint);
-}
-
-/* A chat's long-press menu in the chats. */
-:root[data-app="mobile"] .control-menu-item {
-  min-height: var(--tap);
-  font-size: 16px;
 }
 
 /* ---- Sections sheet (More in the chats panel's links) ----
@@ -3854,4 +3869,1198 @@
 :root[data-app="mobile"] .session-group-add {
   width: var(--tap);
   height: var(--tap);
+}
+
+/* ── igni mobile: the pages' own parts ──────────────────────────────
+ * A page of igni's (agents, plugins, scheduled tasks, …) and each thing's
+ * own page, on a phone. The status chips belong to the chat: over a page
+ * they sat on its title, or on the icon of a page that heads itself, so a
+ * page has none, as an iOS screen has nothing of another screen's. */
+:root[data-app="mobile"] .main--paged > .app-header .header-status-chips {
+  display: none;
+}
+
+/* Five tabs or more keep their words and give up their counts, each as
+   wide as its word needs, so the last is whole at the screen's edge. */
+:root[data-app="mobile"] .page-tabs:has(> :nth-child(5)) {
+  grid-auto-columns: auto;
+}
+
+:root[data-app="mobile"] .page-tabs:has(> :nth-child(5)) .page-tab {
+  padding-inline: 2px;
+}
+
+:root[data-app="mobile"] .page-tabs:has(> :nth-child(5)) .page-tab-count {
+  display: none;
+}
+
+/* Android's taps are 48: its tabs and search sit that much further apart. */
+:root[data-app="mobile"] .page-head :is(.page-tabs, .page-search-ios) {
+  margin-block: calc(var(--tap) - 44px);
+}
+
+:root[data-app="mobile"] .page-head .page-tabs {
+  margin-top: calc(2 * (var(--tap) - 44px));
+}
+
+/* A path, a command or a name is read whole: it wraps where it must. */
+:root[data-app="mobile"] :is(.plan-panel-body, .plan-card-tasks) {
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"] .plan-panel-body :not(pre) > code {
+  white-space: normal;
+}
+
+:root[data-app="mobile"] :is(.hooks-row-ident, .watcher-cmd, .watcher-lastline) {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"] .watcher-log {
+  overflow-wrap: anywhere;
+}
+
+/* A field on a page: iOS's filled one, a tap tall. */
+:root[data-app="mobile"] .watcher-filter {
+  height: var(--tap);
+  min-width: 0;
+  padding: 0 12px;
+  border: none;
+  border-radius: 10px;
+  background: var(--ios-fill);
+}
+
+/* What a toast offers says all of it: the button grows with its words. */
+:root[data-app="mobile"] .button.ncard-action {
+  height: auto;
+  min-height: var(--tap);
+  padding: 10px 14px;
+  line-height: 20px;
+}
+
+/* Help's commands in the text's colour, as every control is. */
+:root[data-app="mobile"] .help-command {
+  min-height: var(--tap);
+  padding: 10px 0;
+}
+
+:root[data-app="mobile"] .help-command-name {
+  color: var(--fg);
+}
+
+/* ── igni mobile: forms as iOS's (PhoneForm.tsx) ──────────────────── */
+
+:root[data-app="mobile"] .phone-form {
+  min-width: 0;
+}
+
+/* The page already has its margins. */
+:root[data-app="mobile"] .phone-form .ios-section {
+  margin-inline: 0;
+}
+
+/* The desktop's card around a form steps aside: the groups are cards. */
+:root[data-app="mobile"] .detail-section:has(.phone-form) {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+:root[data-app="mobile"] .detail-section:has(.phone-form) > .detail-section-head {
+  padding: 0;
+  margin: 8px 0 16px;
+}
+
+:root[data-app="mobile"] .detail-section:has(.phone-form) > .detail-section-head .detail-section-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg);
+}
+
+:root[data-app="mobile"] .phone-form-field {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+:root[data-app="mobile"] .phone-form-field > .phone-form-label {
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+
+:root[data-app="mobile"] .phone-form-field :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  box-shadow: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 17px !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+:root[data-app="mobile"] .phone-form-field input {
+  height: var(--tap);
+  min-height: 0;
+  /* The row's own room is the field's to tap. */
+  margin-block: -8px;
+}
+
+:root[data-app="mobile"] .phone-form-field > .phone-form-label:not(.ui-visually-hidden) + input {
+  margin-top: -4px;
+}
+
+:root[data-app="mobile"] .phone-form-field textarea {
+  min-height: calc(3 * 24px);
+  line-height: 24px;
+  resize: none;
+  overflow: hidden;
+}
+
+:root[data-app="mobile"] .phone-form-field input[type="number"]::-webkit-inner-spin-button {
+  display: none;
+}
+
+:root[data-app="mobile"] .phone-form .is-mono {
+  font-family: var(--font-mono);
+}
+
+:root[data-app="mobile"] .phone-form ::placeholder {
+  color: var(--fg-faint);
+}
+
+/* A short value beside its name, at the row's end. */
+:root[data-app="mobile"] .phone-form-field.is-beside {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+
+:root[data-app="mobile"] .phone-form-field.is-beside > .phone-form-label {
+  font-size: 17px;
+  color: var(--fg);
+}
+
+:root[data-app="mobile"] .phone-form-field.is-beside > input {
+  flex: 1 1 80px;
+  width: auto;
+  margin-block: -8px !important;
+  text-align: right;
+  color: var(--fg);
+}
+
+:root[data-app="mobile"] .phone-form-problem {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 15px;
+  color: var(--ios-red);
+}
+
+/* A choice behind the system's picker, which opens from the whole row. */
+:root[data-app="mobile"] .phone-form-picker {
+  gap: 8px;
+  color: var(--fg-muted);
+}
+
+:root[data-app="mobile"] .phone-form-picker > .phone-form-label,
+:root[data-app="mobile"] .phone-form-switch > .phone-form-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--fg);
+}
+
+:root[data-app="mobile"] .phone-form-value {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"] .phone-form-picker > svg {
+  flex: none;
+}
+
+:root[data-app="mobile"] .phone-form-picker > select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+:root[data-app="mobile"] .phone-form-picker:focus-within {
+  background: var(--ios-pressed);
+}
+
+:root[data-app="mobile"] .phone-form-switch .ios-switch::before {
+  content: "";
+  position: absolute;
+  inset: calc((31px - var(--tap)) / 2) 0;
+}
+
+/* The choices: what each means under it, a check on the picked one. */
+:root[data-app="mobile"] .phone-form-choice-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"] .phone-form-choice-desc {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--fg-muted);
+}
+
+:root[data-app="mobile"] .phone-form-choice > svg {
+  flex: none;
+  color: var(--ios-tint);
+}
+
+:root[data-app="mobile"] .phone-form-choice[aria-checked="false"] > svg {
+  visibility: hidden;
+}
+
+:root[data-app="mobile"] .phone-form-button {
+  color: var(--ios-tint);
+  font-weight: 500;
+}
+
+:root[data-app="mobile"] .phone-form-button.is-danger {
+  color: var(--ios-red);
+  font-weight: 400;
+}
+
+:root[data-app="mobile"] .phone-form-button:disabled {
+  color: var(--fg-faint);
+}
+
+:root[data-app="mobile"] .phone-form-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 16px;
+}
+
+:root[data-app="mobile"] .phone-form-actions > .ios-prominent {
+  flex: none;
+  width: 100%;
+}
+
+/* A marketplace: its whole address, on as many lines as that takes. */
+:root[data-app="mobile"] .phone-form-market {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"] .phone-form-market-name {
+  font-weight: 600;
+}
+
+:root[data-app="mobile"] :is(.phone-form-market-url, .phone-form-market-meta) {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--fg-muted);
+}
+
+/* ── igni mobile: the composer's `/` and `@` menus ──────────────────
+ * Rows a finger hits, what a command does under its name and whole; the
+ * button that opens them darkens rather than turning orange. */
+:root[data-app="mobile"] .popup-menu:not(.mic-menu, .send-mode-menu, .model-menu) {
+  padding: 6px 0;
+  border: none;
+  border-radius: 24px;
+  background: var(--ios-menu);
+  box-shadow:
+    0 0 0 0.5px var(--ios-separator),
+    0 12px 48px rgba(0, 0, 0, 0.24);
+}
+
+:root[data-app="mobile"] .popup-menu:not(.mic-menu, .send-mode-menu, .model-menu) .popup-item {
+  position: relative;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 1px;
+  min-height: var(--tap);
+  padding: 8px 16px;
+  border-radius: 0;
+}
+
+:root[data-app="mobile"] .popup-menu:not(.mic-menu, .send-mode-menu, .model-menu) .popup-item + .popup-item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 16px;
+  border-top: 0.5px solid var(--ios-separator);
+}
+
+:root[data-app="mobile"] .popup-menu:not(.mic-menu, .send-mode-menu, .model-menu) .popup-item :is(.cmd, .desc) {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"] .popup-menu:not(.mic-menu, .send-mode-menu, .model-menu) .popup-item .desc {
+  line-height: 20px;
+  color: var(--fg-muted);
+}
+
+:root[data-app="mobile"] .slash-btn:is(:hover, .open) {
+  border-color: var(--border);
+  color: var(--fg-muted);
+}
+
+:root[data-app="mobile"] .slash-btn.open {
+  background: var(--ios-fill-strong);
+  border-color: transparent;
+  color: var(--fg);
+  transform: none;
+}
+
+:root[data-app="mobile"] .mode-badge:is(.command, :not([class*="mode-badge--"])) {
+  flex: none;
+  margin-left: 8px;
+  border-color: transparent;
+  background: var(--ios-fill);
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+:root[data-app="mobile"] .composer-editable:is(.mode-shell, .mode-command) {
+  color: var(--fg);
+}
+
+/* ── igni mobile: pictures and diagrams under two fingers ─────────── */
+
+:root[data-app="mobile"] .files-zoom-bar .button {
+  min-height: var(--tap);
+}
+
+:root[data-app="mobile"] .files-zoom-pane {
+  touch-action: pan-x pan-y;
+}
+
+:root[data-app="mobile"] .phone-diagram {
+  position: relative;
+}
+
+/* The two buttons on a row of their own, over the drawing. */
+:root[data-app="mobile"] .phone-diagram .mermaid-diagram {
+  padding: calc(var(--tap) + 4px) 12px 16px;
+}
+
+:root[data-app="mobile"] .phone-diagram .mermaid-diagram > div {
+  min-width: 0;
+}
+
+:root[data-app="mobile"] :is(.diagram-copy, .phone-diagram-open) {
+  top: 2px;
+  width: var(--tap);
+  height: var(--tap);
+}
+
+:root[data-app="mobile"] .diagram-copy {
+  right: 2px;
+}
+
+:root[data-app="mobile"] .phone-diagram-open {
+  position: absolute;
+  right: calc(var(--tap) + 2px);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--fg-muted);
+}
+
+:root[data-app="mobile"] .phone-diagram-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: var(--safe-top) 0 0;
+  outline: none;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+:root[data-app="mobile"] .phone-diagram-bar {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 8px;
+}
+
+:root[data-app="mobile"] .phone-diagram-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+
+:root[data-app="mobile"] .phone-diagram-canvas {
+  flex: none;
+  margin: auto;
+}
+
+:root[data-app="mobile"] .phone-diagram-canvas > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── Tap targets on the pages and in the chat's cards ─────────────── */
+
+/* Not the chat's down button, which floats: `relative`, it would take a
+   row from the chat. */
+:root[data-app="mobile"] :is(.page-tab, .notify-chip, .thinking-toggle, .activity-thinking-toggle, .loop-iteration-toggle, .chip-status, .header-status-chips > .btn, .msg-att-chip, .file-pill, .mention-chip, .button--sm:not(.send-btn, .scroll-to-bottom)) {
+  position: relative;
+}
+
+:root[data-app="mobile"] :is(.page-tab, .notify-chip, .thinking-toggle, .activity-thinking-toggle, .loop-iteration-toggle, .chip-status, .msg-att-chip, .file-pill, .mention-chip, .button--sm:not(.send-btn))::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--tap));
+  height: var(--tap);
+  transform: translate(-50%, -50%);
+}
+
+:root[data-app="mobile"] :is(.xcard-head, button.workflow-run-head, .activity-thought .thinking-toggle, .wall-input) {
+  min-height: var(--tap);
+}
+
+/* What follows a card's head starts a little inside it: the head's taps
+   are the head's. */
+:root[data-app="mobile"] :is(.activity-head, .activity-thought .thinking-toggle) {
+  position: relative;
+  z-index: 1;
+}
+
+/* A file named in a message: its line is a tap tall, so the files on the
+   line under it keep their own taps. */
+:root[data-app="mobile"] .msg-user :is(.mention-chip-wrap, .file-pill-wrap) {
+  padding-block: calc((var(--tap) - 26px) / 2);
+}
+
+/* A file sent with a message: its tap keeps clear of the row under it. */
+:root[data-app="mobile"] .msg-att-chip {
+  margin-block: calc((var(--tap) - 32px) / 2);
+}
+
+/* The Inbox's filter swipes sideways, and what scrolls cuts off what is
+   drawn past it: room above and below for the taps. */
+:root[data-app="mobile"] .notify-chips {
+  position: relative;
+  z-index: 1;
+  padding-block: calc((var(--tap) - 26px) / 2);
+  margin-block: calc((26px - var(--tap)) / 2);
+}
+
+/* The desktop's pill of choices (a task's approvals, a workflow's
+   secrets) as iOS's segmented control. */
+:root[data-app="mobile"] .backend-switch-control {
+  width: 100%;
+  max-width: none;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 2px;
+  border: none;
+  border-radius: 9px;
+  background: var(--ios-fill);
+}
+
+:root[data-app="mobile"] .backend-switch-control > .backend-switch-option {
+  position: relative;
+  flex: 1 1 auto;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+:root[data-app="mobile"] .backend-switch-control > .backend-switch-option.active {
+  background: var(--ios-thumb);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+  font-weight: 600;
+}
+
+:root[data-app="mobile"] .backend-switch-option::after,
+:root[data-app="mobile"] .ui-switch::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--tap));
+  height: var(--tap);
+  transform: translate(-50%, -50%);
+}
+
+:root[data-app="mobile"] .secrets-picker {
+  align-items: stretch;
+}
+
+:root[data-app="mobile"] .secrets-picker-name {
+  min-height: var(--tap);
+}
+
+/* A thing's name on its card, on as many lines as it needs. */
+:root[data-app="mobile"] .entity-card-top :is(.entity-card-name, .plugins-name) {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* An installed plugin's light, on or off, before its name. */
+:root[data-app="mobile"] .plugins-status {
+  flex: none;
+  display: inline-block;
+  margin-right: 5px;
+  vertical-align: 2px;
+}
+
+/* ── A form in a sheet (PhoneSheet.tsx) ───────────────────────────── */
+
+:root[data-app="mobile"] .phone-form-sheet .ios-sheet {
+  outline: none;
+}
+
+/* The bar's two words keep the form's margins. */
+:root[data-app="mobile"] .phone-form-sheet {
+  --ios-nav-h: 52px;
+}
+
+:root[data-app="mobile"] .phone-form-sheet .ios-nav {
+  padding-inline: 8px;
+}
+
+/* Its last rows come up over the keyboard. */
+:root[data-app="mobile"] .phone-form-sheet .ios-scroll {
+  padding-top: calc(var(--ios-nav-top) + var(--ios-nav-h) + 8px);
+  padding-bottom: calc(32px + var(--safe-bottom) + var(--keyboard-inset, 0px));
+}
+
+:root[data-app="mobile"] .phone-form-sheet :is(.phone-form, .ios-section) {
+  margin-inline: 0;
+}
+
+:root[data-app="mobile"] .phone-form-sheet .phone-form,
+:root[data-app="mobile"] .phone-form-sheet .ios-scroll > .ios-section {
+  margin-inline: 16px;
+}
+
+:root[data-app="mobile"] .phone-form-problem--top {
+  margin: 0 16px 14px;
+}
+
+:root[data-app="mobile"] .phone-form-sheet .ios-row-detail {
+  text-align: right;
+}
+
+:root[data-app="mobile"] .phone-zone-search {
+  margin: 0 16px 14px;
+}
+
+/* ── A thing's own page, as iOS heads one ───────────────────────────
+ * The icon with the name beside it, then what it is, its chips and its
+ * buttons from the page's own edge, across the width: no column of white
+ * under the icon, no rule. */
+:root[data-app="mobile"] .entity-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 14px;
+  margin-bottom: 8px;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+:root[data-app="mobile"] .entity-hero-icon {
+  margin-top: 0;
+}
+
+:root[data-app="mobile"] .entity-hero-main {
+  display: contents;
+}
+
+:root[data-app="mobile"] .entity-hero-main > :not(.entity-hero-title-row) {
+  grid-column: 1 / -1;
+}
+
+:root[data-app="mobile"] .entity-hero-title-row {
+  gap: 2px 8px;
+  align-items: center;
+}
+
+:root[data-app="mobile"] .entity-hero-title {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+}
+
+:root[data-app="mobile"] .entity-hero-meta {
+  flex: 1 0 100%;
+  gap: 2px 10px;
+  font-size: 15px;
+  color: var(--fg-muted);
+}
+
+:root[data-app="mobile"] .entity-hero-actions {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+/* What a page does, as iOS's filled buttons: a capsule each, sharing the
+   width; the red one tinted, so it reads as a button too. */
+:root[data-app="mobile"] :is(.entity-hero-actions, .loop-actions, .programs-actions) > .button,
+:root[data-app="mobile"] .button.ctx-compact {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 50px;
+  padding: 0 16px;
+  border-radius: 25px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+:root[data-app="mobile"] :is(.entity-hero-actions, .loop-actions, .programs-actions) > .button--danger {
+  background: var(--ios-fill);
+}
+
+:root[data-app="mobile"] .button.ctx-compact {
+  width: 100%;
+}
+
+:root[data-app="mobile"] .programs-actions {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+
+/* A part's name in the words it is written in, at a size that heads what
+   is under it, rather than the desktop's small capitals. */
+:root[data-app="mobile"] .detail-section-head {
+  min-height: 24px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg);
+}
+
+:root[data-app="mobile"] .detail-section-count {
+  padding: 0;
+  background: none;
+  font-weight: 400;
+  color: var(--fg-muted);
+}
+
+/* Facts as Settings has them: the name, its value at the end, a hairline
+   between. */
+:root[data-app="mobile"] .detail-facts {
+  display: block;
+  font-size: 17px;
+}
+
+:root[data-app="mobile"] .detail-fact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding: 10px 0;
+}
+
+:root[data-app="mobile"] .detail-fact + .detail-fact {
+  border-top: 0.5px solid var(--ios-separator);
+}
+
+:root[data-app="mobile"] .detail-fact:first-child {
+  padding-top: 2px;
+}
+
+:root[data-app="mobile"] .detail-fact:last-child {
+  padding-bottom: 0;
+}
+
+:root[data-app="mobile"] .detail-facts dt {
+  color: var(--fg);
+}
+
+:root[data-app="mobile"] .detail-facts dd.is-mono {
+  font-size: 15px;
+}
+
+/* How many hooks there are, under the title, as the Inbox says how many
+   are unread. */
+:root[data-app="mobile"] .hooks-count {
+  margin: -6px 0 0;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--fg-muted);
+}
+
+/* What follows a card is a card's gap under it. */
+:root[data-app="mobile"] .ctx-note {
+  margin-top: 14px;
+}
+
+/* ── The action sheet (PhoneConfirm.tsx) ──────────────────────────── */
+
+:root[data-app="mobile"] .phone-confirm-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 8px calc(var(--safe-bottom) * 0.5 + 8px);
+  background: rgba(0, 0, 0, 0.32);
+  animation: ios-fade-in 0.28s ease;
+}
+
+:root[data-app="mobile"] .phone-confirm-layer.is-closing {
+  animation: ios-fade-out 0.28s ease forwards;
+}
+
+:root[data-app="mobile"] .phone-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  padding: 20px 14px 14px;
+  border-radius: 34px;
+  background: var(--ios-cell);
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.22);
+  animation: ios-sheet-up 0.28s var(--ios-ease);
+}
+
+:root[data-app="mobile"] .phone-confirm-layer.is-closing .phone-confirm {
+  animation: ios-sheet-down 0.28s var(--ios-ease) forwards;
+}
+
+:root[data-app="mobile"] .phone-confirm > p {
+  margin: 0 14px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"] .phone-confirm-title {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+:root[data-app="mobile"] .phone-confirm-message {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--fg-muted);
+}
+
+:root[data-app="mobile"] .phone-confirm-btn {
+  min-height: 50px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 25px;
+  outline-offset: -3px;
+  background: var(--ios-fill);
+  color: var(--fg);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+:root[data-app="mobile"] .phone-confirm > p + .phone-confirm-btn {
+  margin-top: 8px;
+}
+
+:root[data-app="mobile"] .phone-confirm-btn.is-danger {
+  color: var(--ios-red);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-app="mobile"] :is(.phone-confirm-layer, .phone-confirm) {
+    animation: none !important;
+  }
+}
+
+/* ── Menus ──────────────────────────────────────────────────────────
+ * Every menu that offers a choice, as iOS draws one: the system material
+ * with large corners and no outline, growing out of the button it belongs
+ * to; the checkmark before the names, which all start on one line; a
+ * row's second line under it, smaller; no box round the picked one. */
+:root[data-app="mobile"] :is(.control-menu, .dropdown.dock-menu, .popup-menu.send-mode-menu, .popup-menu.model-menu, .popup-menu.mic-menu) {
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 250px;
+  max-width: min(320px, calc(100vw - 32px));
+  max-height: min(62vh, 560px);
+  padding: 10px 0;
+  overscroll-behavior: contain;
+  border: none;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--ios-menu) 96%, transparent);
+  -webkit-backdrop-filter: var(--ios-blur);
+  backdrop-filter: var(--ios-blur);
+  box-shadow:
+    0 0 0 0.5px var(--ios-separator),
+    0 12px 48px rgba(0, 0, 0, 0.24);
+  animation: phone-menu-in 0.32s var(--ios-ease);
+}
+
+:root[data-app="mobile"] {
+  --ios-menu: var(--ios-thumb);
+}
+
+/* Where each grows from: its button's corner. */
+:root[data-app="mobile"] .control-menu {
+  top: calc(100% + 4px);
+  transform-origin: calc(100% - 22px) 0;
+}
+
+:root[data-app="mobile"] .control-menu.session-menu {
+  top: auto;
+  transform-origin: 24px 0;
+}
+
+:root[data-app="mobile"] .dropdown.dock-menu {
+  transform-origin: 24px 100%;
+}
+
+:root[data-app="mobile"] .popup-menu:is(.send-mode-menu, .model-menu, .mic-menu) {
+  top: auto;
+  right: 8px;
+  bottom: calc(100% + 6px);
+  left: auto;
+  transform-origin: calc(100% - 48px) 100%;
+}
+
+:root[data-app="mobile"] .popup-menu.send-mode-menu {
+  width: min(320px, calc(100vw - 32px));
+  right: 0;
+}
+
+:root[data-app="mobile"] :is(.control-menu-item, .dock-menu > .popup-item, .send-mode-menu > .popup-item, .model-menu > .popup-item, .mic-menu > .popup-item) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px 10px;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 9px 20px;
+  border-radius: 0;
+  background: none;
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 400;
+  text-align: left;
+}
+
+/* Under a finger the whole row darkens; nothing else fills it. */
+:root[data-app="mobile"] :is(.control-menu-item, .dock-menu > .popup-item, .send-mode-menu > .popup-item, .model-menu > .popup-item, .mic-menu > .popup-item):active:not(:disabled, [aria-disabled="true"], .dock-current) {
+  background: var(--ios-pressed);
+}
+
+:root[data-app="mobile"] :is(.control-menu-item:disabled) {
+  color: var(--fg-muted);
+}
+
+/* Rows to pick from keep the checkmark's place. */
+:root[data-app="mobile"] :is(.control-menu-item[role="menuitemradio"], .dock-menu > .popup-item:has(> .dock-check), .send-mode-menu > .popup-item, .model-menu > .popup-item, .mic-menu > .popup-item) {
+  padding-left: 46px;
+}
+
+:root[data-app="mobile"] :is(.control-menu-item[aria-checked="true"], .dock-menu > .dock-current:has(.dock-check > svg), .send-mode-menu > .popup-item.active, .model-menu > .popup-item.active, .mic-menu > .popup-item[aria-checked="true"])::before {
+  content: "";
+  position: absolute;
+  top: 13px;
+  left: 19px;
+  width: 17px;
+  height: 17px;
+  background: var(--fg);
+  -webkit-mask: var(--ios-check) center / contain no-repeat;
+  mask: var(--ios-check) center / contain no-repeat;
+}
+
+:root[data-app="mobile"] {
+  --ios-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17'%3E%3Cpath d='m2.5 9.3 4 4.4L14.5 3.2' fill='none' stroke='%23000' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* The desktop's own checks, and its word for the picked model. */
+:root[data-app="mobile"] :is(.control-menu-item > svg, .dock-menu > .popup-item > .dock-check, .mic-menu .mic-check, .model-menu .desc) {
+  /* Over the icon's own inline display. */
+  display: none !important;
+}
+
+/* A heading over its rows, and a line between two sets of them. */
+:root[data-app="mobile"] .control-menu-head {
+  position: static;
+  margin: 0;
+  padding: 6px 20px 4px;
+  background: none;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg-muted);
+}
+
+:root[data-app="mobile"] .control-menu-item + .control-menu-head {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--ios-separator);
+}
+
+:root[data-app="mobile"] .send-mode-menu > .popup-item {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+}
+
+:root[data-app="mobile"] :is(.send-mode-menu, .model-menu) > .popup-item > .cmd {
+  min-width: 0;
+  flex-shrink: 1;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"] :is(.send-mode-menu, .mic-menu) > .popup-item > .desc {
+  overflow: visible;
+  white-space: normal;
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--fg-muted);
+}
+
+:root[data-app="mobile"] .dock-menu .dock-current-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@keyframes phone-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-app="mobile"] :is(.control-menu, .dropdown.dock-menu, .popup-menu.send-mode-menu, .popup-menu.model-menu, .popup-menu.mic-menu) {
+    animation: none;
+  }
+}
+
+/* ── Text size ──────────────────────────────────────────────────────
+ * The size picked in iOS's Settings (textSize.ts): the build multiplies
+ * every text size and line height by `--type` (build.ts). What is large
+ * already grows less, the bars least. */
+:root[data-app="mobile"] {
+  --type: var(--type-text, 1);
+}
+
+/* A page's name is large already and shares its row with the page's
+   buttons: it stays whole rather than growing. */
+:root[data-app="mobile"] :is(.header-title, .phone-files-title) {
+  --type: 1;
+}
+
+:root[data-app="mobile"] :is(.ios-large-title, .entity-hero-title, .entity-hero-icon, .welcome-title, .ctx-total-n) {
+  --type: var(--type-title, 1);
+}
+
+/* Bars and controls, as iOS keeps its own. */
+:root[data-app="mobile"]
+  :is(
+    .phone-tabbar,
+    .ios-nav,
+    .header-actions,
+    .page-tabs,
+    .ios-segmented,
+    .ios-search,
+    .composer-bar,
+    .composer-dock,
+    .sidebar-links
+  ) {
+  --type: var(--type-bar, 1);
+}
+
+/* A menu opened from a bar reads at the text's size. */
+:root[data-app="mobile"] :is(.composer-bar, .composer-dock, .header-actions) :is([role="menu"], [role="dialog"]) {
+  --type: var(--type-text, 1);
+}
+
+/* iOS zooms the page into a field whose text is under 16 px, so a field
+   grows and never shrinks. */
+:root[data-app="mobile"] :is(input, textarea):not(.ios-search *) {
+  --type: max(1, var(--type-text, 1));
+}
+
+/* The field's width is its row's, not twenty letters'. */
+:root[data-app="mobile"] .page-search-ios {
+  min-width: 0;
+}
+
+/* ── Large text ─────────────────────────────────────────────────────
+ * From 130%, as iOS's own lists do: what stood side by side goes under,
+ * names run on to more lines instead of being cut, and a long word with no
+ * place to break breaks anywhere. */
+:root[data-app="mobile"][data-type="large"] :is(.page, .ios-sheet, .conversation) {
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"][data-type="large"] :is(.button, .terminal-notice-btn, .ios-prominent) {
+  height: auto;
+  white-space: normal;
+}
+
+:root[data-app="mobile"][data-type="large"] :is(.loop-actions, .entity-hero-actions) {
+  flex-wrap: wrap;
+}
+
+:root[data-app="mobile"][data-type="large"] .loop-actions > .button {
+  flex-basis: 100%;
+}
+
+:root[data-app="mobile"][data-type="large"] .entity-hero {
+  align-items: start;
+}
+
+:root[data-app="mobile"][data-type="large"] :is(.detail-pill, .entity-meta, .help-command-name, .hero-chip) {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"][data-type="large"] .help-commands {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:root[data-app="mobile"][data-type="large"] .help-command {
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Lists and forms: the value under its name. */
+:root[data-app="mobile"][data-type="large"] .ios-row:has(> .ios-row-detail) {
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+:root[data-app="mobile"][data-type="large"] .ios-row:has(> .ios-row-detail) > .ios-row-text {
+  flex: 1 0 100%;
+}
+
+:root[data-app="mobile"][data-type="large"] .ios-row > .ios-row-detail {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: left;
+}
+
+:root[data-app="mobile"][data-type="large"] :is(.ios-row-title, .ios-row-subtitle) {
+  white-space: normal;
+}
+
+:root[data-app="mobile"][data-type="large"] .phone-form-field.is-beside > :is(.phone-form-label, input) {
+  flex: 1 1 100%;
+  text-align: left;
+}
+
+:root[data-app="mobile"][data-type="large"] .phone-form-picker {
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+:root[data-app="mobile"][data-type="large"] .phone-form-picker > .phone-form-label {
+  flex: 1 0 100%;
+}
+
+:root[data-app="mobile"][data-type="large"] .phone-form-picker > .phone-form-value {
+  flex: 1 1 0;
+  text-align: left;
+}
+
+:root[data-app="mobile"][data-type="large"] .phone-form-field input {
+  height: 56px;
+}
+
+:root[data-app="mobile"][data-type="large"] .phone-form-field textarea {
+  min-height: 160px;
+}
+
+/* The chats: a name in up to three lines, without its short id. */
+:root[data-app="mobile"][data-type="large"] .session-item .session-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+:root[data-app="mobile"][data-type="large"] .session-item .session-id {
+  display: none;
+}
+
+/* A task's card: what it did, in lines. */
+:root[data-app="mobile"][data-type="large"] .activity-head {
+  flex-wrap: wrap;
+  height: auto;
+}
+
+:root[data-app="mobile"][data-type="large"] :is(.activity-label, .activity-chips) {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+:root[data-app="mobile"][data-type="large"] .activity-chip {
+  height: auto;
+}
+
+:root[data-app="mobile"][data-type="large"] :is(.activity-file-chip, .activity-tool-args) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+}
+
+/* On the narrowest iPhones (SE, mini) a page's name still stands whole
+   beside its buttons. */
+@media (max-width: 380px) {
+  :root[data-app="mobile"] #app-header-title .page-title {
+    font-size: 30px;
+  }
 }

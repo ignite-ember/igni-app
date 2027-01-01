@@ -5,6 +5,7 @@
  * down. The data lives in {@link useWatcher}; this is the layout.
  */
 import { useState } from "react";
+import { phoneConfirm, usePhoneLayout } from "../../mobile";
 import type { IgniClient } from "../../protocol/client";
 import { Drawer } from "./Drawer";
 import { useNow } from "./watcher/useNow";
@@ -39,6 +40,12 @@ export function WatcherPanel({ client, onClose }: { client: IgniClient; onClose:
   const [filter, setFilter] = useState("");
   const [tab, setTab] = useState<Tab>("all");
   const now = useNow();
+  const phone = usePhoneLayout();
+
+  const kill = async (pid: number, cmd: string) => {
+    const sure = !phone || (await phoneConfirm({ title: "Kill this process?", message: cmd, action: "Kill" }));
+    if (sure) watcher.kill(pid);
+  };
 
   const running = table.runningCount;
   const headerExtras =
@@ -76,7 +83,7 @@ export function WatcherPanel({ client, onClose }: { client: IgniClient; onClose:
             name={selected.cmd}
             icon={<ProcessGlyph running={selected.isRunning} size={52} />}
             meta={<span className="entity-meta">{selected.isRunning ? "running" : selected.statusLabel(0)}</span>}
-            actions={selected.isRunning ? <KillButton onKill={() => watcher.kill(selected.pid)} /> : undefined}
+            actions={selected.isRunning ? <KillButton onKill={() => void kill(selected.pid, selected.cmd)} /> : undefined}
           />
           <DetailSection title="Process">
             <DetailFacts
@@ -115,7 +122,7 @@ export function WatcherPanel({ client, onClose }: { client: IgniClient; onClose:
               row={row}
               now={now}
               onToggle={() => watcher.toggle(row.pid)}
-              onKill={() => watcher.kill(row.pid)}
+              onKill={() => void kill(row.pid, row.cmd)}
             />
           ))}
         </CardGrid>

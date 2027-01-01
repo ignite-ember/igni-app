@@ -24,6 +24,10 @@ import { indexOfRun, runAt } from "./runIndex";
  */
 export const AT_BOTTOM_THRESHOLD = 50;
 
+/** The end of the chat: of its last message, which can be taller than the
+ *  view, not that message's start (Virtuoso's default). */
+const LATEST = { index: "LAST", align: "end", behavior: "auto" } as const;
+
 export interface TranscriptScroll {
   virtuosoRef: RefObject<VirtuosoHandle | null>;
   /** The first item in view, as Virtuoso last reported it. */
@@ -57,7 +61,7 @@ export function useTranscriptScroll(windowModel: WindowModel, items: ChatItem[])
   // Virtuoso's "at bottom", once it agrees with the page (V6).
   const follow = useChatFollow(items.length, AT_BOTTOM_THRESHOLD, tellScroll);
   const scrollToBottom = useCallback(() => {
-    virtuosoRef.current?.scrollToIndex({ index: "LAST", behavior: "auto" });
+    virtuosoRef.current?.scrollToIndex(LATEST);
     tellScroll(true);
   }, [tellScroll]);
 
@@ -80,7 +84,7 @@ export function useTranscriptScroll(windowModel: WindowModel, items: ChatItem[])
         if (change.field !== "scroll" || origin === "sibling") return;
         const where = change.value as Scroll;
         if (where.at_bottom) {
-          virtuosoRef.current?.scrollToIndex({ index: "LAST", behavior: "auto" });
+          virtuosoRef.current?.scrollToIndex(LATEST);
           return;
         }
         const index = where.message_id ? indexOfRun(itemsRef.current, where.message_id) : -1;

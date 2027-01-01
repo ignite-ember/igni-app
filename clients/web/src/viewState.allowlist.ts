@@ -431,7 +431,6 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
     field: ["draft", "query"],
     pending: ["busy", "error"],
     page: ["sortBy", "filterBy", "selected"],
-    menu: ["openMenu"],
   },
   "components/panels/McpPanel.tsx": {
     field: ["query"],
@@ -500,6 +499,26 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   "mobile/PhoneSignIn.tsx": {
     field: ["typed"],
     pending: ["finding", "problem", "leaving"],
+  },
+  // The secrets a task's runs may use: "Only these", with none ticked yet.
+  "mobile/PhoneSecrets.tsx": {
+    field: ["which"],
+  },
+  // The action sheet sliding away once answered.
+  "mobile/PhoneConfirm.tsx": {
+    animation: ["closing"],
+  },
+  // The time zones pushed over the task form, and their search.
+  "mobile/PhoneTaskForm.tsx": {
+    disclosure: ["picksZone"],
+  },
+  "mobile/PhoneTimeZones.tsx": {
+    field: ["query"],
+  },
+  // A diagram opened over the screen, and how far it is zoomed.
+  "mobile/PhoneDiagram.tsx": {
+    disclosure: ["open"],
+    measure: ["view"],
   },
   "mobile/PhoneDirectoryPicker.tsx": {
     field: ["chain", "query"],

@@ -1,5 +1,6 @@
 /** The Installed tab: install from a git ref, and the installed plugins. */
 
+import { PhoneInstallPlugin, usePhoneLayout } from "../../../mobile";
 import { Button } from "../../page/Button";
 import { CardGrid } from "../../page/CardGrid";
 import { CardGridSkeleton } from "../../page/CardGridSkeleton";
@@ -23,26 +24,36 @@ export function InstalledTab({
   onInstall: (ref: string) => void;
   onOpen: (plugin: InstalledPlugin) => void;
 }) {
+  const phone = usePhoneLayout();
   if (installed === null) return <CardGridSkeleton />;
   return (
     <>
-      <div className="plugins-install-row">
-        <input
-          className="panel-input"
-          placeholder="Install from URL: github.com/owner/repo or git URL…"
+      {phone ? (
+        <PhoneInstallPlugin
           value={installRef}
-          onChange={(e) => onInstallRefChange(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && installRef.trim() && onInstall(installRef.trim())}
+          onChange={onInstallRefChange}
+          installing={installing}
+          onInstall={() => onInstall(installRef.trim())}
         />
-        <Button
-          variant="primary"
-          disabled={!installRef.trim()}
-          busy={installing}
-          onClick={() => onInstall(installRef.trim())}
-        >
-          Install
-        </Button>
-      </div>
+      ) : (
+        <div className="plugins-install-row">
+          <input
+            className="panel-input"
+            placeholder="Install from URL: github.com/owner/repo or git URL…"
+            value={installRef}
+            onChange={(e) => onInstallRefChange(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && installRef.trim() && onInstall(installRef.trim())}
+          />
+          <Button
+            variant="primary"
+            disabled={!installRef.trim()}
+            busy={installing}
+            onClick={() => onInstall(installRef.trim())}
+          >
+            Install
+          </Button>
+        </div>
+      )}
       {installed.count === 0 ? (
         <PageEmpty
           title="No plugins installed yet"

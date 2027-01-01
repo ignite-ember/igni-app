@@ -21,17 +21,19 @@ import { startPush } from "./push";
 import { watchHaptics } from "./haptics";
 import { loadAndroidMono } from "./androidFont";
 import { startManaged } from "./managed";
-import { isMobileApp, phonePlatform, stampMobileApp } from "./mobileApp";
+import { isIosApp, isMobileApp, phonePlatform, stampMobileApp } from "./mobileApp";
 import { startOpening } from "./opening";
 import { watchSafeStrip } from "./safeStrip";
+import { watchTextSize } from "./textSize";
 
 export { isMobileApp } from "./mobileApp";
 export { usePhoneLayout, useSplitLayout } from "./phoneLayout";
 export { useSplitPane, type WorkTab } from "./splitPane";
 export { useChatsSwipe, useSwipeBack } from "./chatsSwipe";
 export { useInnerBack, useNativeBack } from "./nativeBack";
+export { useToastsOverComposer } from "./toastsOverComposer";
 export { useKeyboardInset } from "./keyboardInset";
-export { useRowsAhead } from "./rowsAhead";
+export { exactRows, useRowsAhead } from "./rowsAhead";
 export { useOpensAtEnd } from "./opensAtEnd";
 export { stopFling } from "./fling";
 export { useStaleRunSettles } from "./staleRun";
@@ -44,6 +46,13 @@ export { PhoneFiles } from "./PhoneFiles";
 export { PhoneArtifact } from "./PhoneArtifact";
 export { PhoneDirectoryPicker } from "./PhoneDirectoryPicker";
 export { PhoneCat } from "./PhoneCat";
+export { PhoneTaskForm } from "./PhoneTaskForm";
+export { PhoneExtensionSettings } from "./PhoneExtensionSettings";
+export { phoneConfirm } from "./PhoneConfirm";
+export { PhoneInstallPlugin } from "./PhoneInstallPlugin";
+export { PhoneMarketplaces } from "./PhoneMarketplaces";
+export { PhoneDiagram } from "./PhoneDiagram";
+export { usePinchZoom } from "./pinchZoom";
 export { OpeningMark } from "./OpeningMark";
 export { PhoneSectionLinks, phoneLinkIcon, phoneLinkLabel, type SectionLink } from "./sidebarLinks";
 export { PhoneSpaces } from "./PhoneSpaces";
@@ -71,6 +80,8 @@ export function bootMobile(doc: Document = document): void {
   sheet.textContent = `${phoneCss}\n${mobileCss}`;
   doc.head.append(sheet);
   watchSafeStrip(doc);
+  // The text at the size picked in iOS's Settings (textSize.ts).
+  if (isIosApp(doc.defaultView ?? window)) watchTextSize(doc);
   startOpening(doc);
   // What the organization's MDM set (src/mobile/managed.ts).
   startManaged(doc);

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { phoneConfirm, usePhoneLayout } from "../../mobile";
 import type { IgniClient } from "../../protocol/client";
 import { Drawer } from "./Drawer";
 import { Button } from "../page/Button";
@@ -21,6 +22,7 @@ export function ProgramsPanel({
   client: IgniClient;
   onClose: () => void;
 }) {
+  const phone = usePhoneLayout();
   const [token, setToken] = useState("");
   const [revoked, setRevoked] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
@@ -47,12 +49,21 @@ export function ProgramsPanel({
       setCopied(false);
     });
 
-  const revokeAll = () =>
-    run(async () => {
+  const revokeAll = async () => {
+    const sure =
+      !phone ||
+      (await phoneConfirm({
+        title: "Revoke all approver tokens?",
+        message: "Programs connected with one are disconnected and can no longer approve.",
+        action: "Revoke all",
+      }));
+    if (!sure) return;
+    await run(async () => {
       const result = await client.rpc<{ revoked: number }>("revoke_approver_tokens");
       setToken("");
       setRevoked(result.revoked);
     });
+  };
 
   const copy = async () => {
     try {

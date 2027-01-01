@@ -17,7 +17,7 @@
  * often, for as long as a chat is open.
  *
  * igni mobile adds an opening (`src/mobile/PhoneCat.tsx`): the cat waits
- * in the middle of the screen, then glides to its place.
+ * in the middle of the screen, goes there, and comes in at its place.
  */
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
@@ -33,10 +33,8 @@ export interface CatOpening {
   /** Hears, with what the opening asks of the cat, as it moves on:
    *  returns how to stop. */
   onRelease: (release: () => void) => () => void;
-  /** How long the glide to its place takes. */
-  glideMs: number;
-  /** Whether it shows as its dots on the way. */
-  dots: boolean;
+  /** How long after it is let go it starts to come in at its place. */
+  comesInMs: number;
 }
 
 /** The cat in the bar (where it is laid out), on the composer, and on
@@ -50,8 +48,6 @@ const PERCH_INSET = 22;
 /** Where the cat's feet are, as a share of its height (its outline ends
  *  at 86 of 100), so it sits on the edge rather than above it. */
 const FEET = 0.86;
-/** A move that goes as the dots, not a glide. */
-const GLIDE_MS = 600;
 /** The move between the empty chat's spot and the perch, in steps: the
  *  cat turning into its dots (the avatar takes MOOD_MS, 420 ms, to blend
  *  one look into another: the fade starts as the dots are all but
@@ -60,7 +56,10 @@ const GLIDE_MS = 600;
 const HOP_DOTS_MS = 360;
 const HOP_FADE_MS = 140;
 const HOP_SHOW_MS = 120;
-/** The cat as it glides in at the opening. */
+/** Drawn at another size, the fur takes a frame or two to follow: until
+ *  then it would show at the old one, three times too big or too small. */
+const REDRAW_MS = 60;
+/** The cat as it moves. */
 const THINKING: AvatarLook = { state: "thinking", mood: "neutral" };
 
 // The empty chat's spot: at most one is on screen.
@@ -126,7 +125,8 @@ export function ChatCat({
   const box = useRef<HTMLSpanElement>(null);
   const fur = useRef<HTMLSpanElement>(null);
   const placed = useRef(false);
-  const gliding = useRef(0);
+  /** Until then it is let go but not seen at its place yet. */
+  const comesIn = useRef(0);
   /** Until it has faded out, a move leaves it where it is. */
   const staying = useRef(false);
   /** A move it could not make while a page covered the chat: it waits
@@ -163,17 +163,14 @@ export function ChatCat({
             here ? null : (composer?.getBoundingClientRect() ?? null),
             drawnSize.current,
           );
-    /** Draw it at the size of the place it is at, or is about to show at. */
-    const fit = () => {
+    /** Draw it at the size of the place it is about to show at, while it is
+     *  unseen: returns how long that takes. */
+    const fit = (): number => {
       const next = drawnAtRest && !here && composer && !start?.holdsCat() ? PERCH_CAT : BIG_CAT;
+      const redrawn = next === drawnSize.current ? 0 : REDRAW_MS;
       drawnSize.current = next;
       setSize(next);
-    };
-    /** At rest after a glide: from here on at that size. */
-    const rest = () => {
-      if (staying.current || owed.current || performance.now() < gliding.current) return;
-      fit();
-      place(false);
+      return redrawn;
     };
 
     /** The move between the spot and the perch, as the dots: they come
@@ -183,19 +180,18 @@ export function ChatCat({
     const hop = () => {
       staying.current = true;
       setHopping(true);
-      gliding.current = performance.now() + HOP_DOTS_MS + 2 * HOP_FADE_MS + HOP_SHOW_MS;
       later(HOP_DOTS_MS, () => {
         f.style.transition = `opacity ${HOP_FADE_MS}ms ease`;
         f.style.opacity = "0";
         later(HOP_FADE_MS, () => {
           staying.current = false;
-          fit();
+          const wait = fit();
           f.style.transition = "none";
           f.style.transform = where();
           void f.offsetWidth;
-          f.style.transition = `opacity ${HOP_FADE_MS}ms ease`;
+          f.style.transition = `opacity ${HOP_FADE_MS}ms ease ${wait}ms`;
           f.style.opacity = "1";
-          later(HOP_FADE_MS + HOP_SHOW_MS, () => {
+          later(wait + HOP_FADE_MS + HOP_SHOW_MS, () => {
             f.style.transition = "";
             f.style.opacity = "";
             setHopping(false);
@@ -215,54 +211,54 @@ export function ChatCat({
     };
 
     /** The chat showing again: the cat fades in at its place. */
-    const settle = () => {
+    const settle = (after = 0) => {
       owed.current = false;
-      fit();
+      const wait = Math.max(fit(), after);
+      comesIn.current = performance.now() + wait;
       f.style.transition = "none";
       f.style.transform = where();
       void f.offsetWidth;
-      f.style.transition = `opacity ${HOP_FADE_MS}ms ease`;
+      f.style.transition = `opacity ${HOP_FADE_MS}ms ease ${wait}ms`;
       f.style.opacity = "1";
-      later(HOP_FADE_MS, () => {
+      later(wait + HOP_FADE_MS, () => {
         f.style.transition = "";
         f.style.opacity = "";
       });
     };
 
     /** Put the cat where it belongs now. A move between the spot and
-     *  the perch goes as the dots ({@link hop}), and the opening glides;
-     *  following the composer as the keyboard or the text moves it does
-     *  not, unless one is under way. */
-    const place = (glide: boolean, glideMs = GLIDE_MS): boolean => {
+     *  the perch goes as the dots ({@link hop}); following the composer
+     *  as the keyboard or the text moves it does not. `after`: how long
+     *  an unseen cat waits before it comes in. */
+    const place = (move: boolean, after = 0): boolean => {
       // Hidden while a page is open: it keeps the chat's place, which a
       // swipe back to the chat shows in the chat's copy (chatsSwipe.ts).
       if (b.closest(".main--paged") || !b.getClientRects().length) {
-        if (glide) owe();
+        if (move) owe();
         return false;
       }
       if (owed.current) {
-        settle();
+        settle(after);
         return true;
       }
       if (staying.current) return true;
-      if (glide && glideMs === GLIDE_MS && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      if (move && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
         hop();
         return true;
       }
-      const next = where();
-      if (glide) gliding.current = performance.now() + glideMs;
-      if (glide || performance.now() < gliding.current) {
-        f.style.transform = next;
+      // Coming in, it keeps fading: only that is eased then.
+      if (f.style.opacity) {
+        f.style.transform = where();
         return true;
       }
       f.style.transition = "none";
-      f.style.transform = next;
+      f.style.transform = where();
       void f.offsetWidth;
       f.style.transition = "";
       return true;
     };
 
-    // Where it starts is not a move: no glide when the app opens, where
+    // Where it starts is not a move: no dots when the app opens, where
     // it waits in the middle until it has been drawn, then pops in.
     if (!placed.current) fit();
     // Nor is it one while it waits there: a saved chat coming in takes the
@@ -288,10 +284,10 @@ export function ChatCat({
         drawn = requestAnimationFrame(start.ready);
       });
     }
-    // The opening lets it go: it glides to its place.
+    // The opening lets it go, unseen by now: it comes in at its place.
     const stopOpening = start?.onRelease(() => {
-      place(true, start.glideMs);
-      later(start.glideMs + 50, rest);
+      owe();
+      place(false, start.comesInMs);
     });
 
     const follow = () => place(false);
@@ -313,6 +309,9 @@ export function ChatCat({
     // learns of it from `.main--paged` going.
     const paging = new MutationObserver(follow);
     if (room) paging.observe(room, { attributes: true, attributeFilter: ["class"] });
+    // The empty chat fills the screen on a phone, so what comes into it (the
+    // note that there is no model yet) moves the spot and resizes nothing.
+    if (here?.parentElement) paging.observe(here.parentElement, { childList: true, subtree: true, characterData: true });
     scroller?.addEventListener("scroll", follow, { passive: true });
     // The welcome slides in as it comes, which moves the spot and resizes
     // nothing: where it lands counts.
@@ -321,6 +320,9 @@ export function ChatCat({
     window.visualViewport?.addEventListener("resize", follow);
     return () => {
       timers.forEach(clearTimeout);
+      // Not seen at its place yet, and that may be another one now (a saved
+      // chat came in): it comes in there, with no move to see.
+      if (!owed.current && performance.now() < comesIn.current) owe();
       if ((staying.current || f.style.opacity) && !owed.current) {
         staying.current = false;
         f.style.opacity = "";
@@ -342,7 +344,7 @@ export function ChatCat({
   return (
     <span ref={box} className={className}>
       <span ref={fur} className={`${className}-fur`}>
-        <BotAvatar look={opening?.dots || hopping ? THINKING : look} size={size} />
+        <BotAvatar look={hopping ? THINKING : look} size={size} />
       </span>
     </span>
   );

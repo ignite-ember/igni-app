@@ -15,6 +15,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 import type { ModelToast } from "../clientState";
+import { useToastsOverComposer } from "../mobile";
 import { NotificationActions } from "../notifications/notificationActions";
 import { ToastCard } from "./toasts/ToastCard";
 import { useComposerClearance } from "./toasts/useComposerClearance";
@@ -40,6 +41,7 @@ export function Toasts({
 }) {
   const stack = useRef<HTMLDivElement>(null);
   useComposerClearance(stack, items.length > 0 || Boolean(status));
+  useToastsOverComposer(stack, items.length > 0 || Boolean(status));
   const resolved = items.map((toast) => ({ toast, action: actions.forToast(toast) }));
   const isSettled = ({ toast, action }: (typeof resolved)[number]) =>
     toast.category === "approval" && !action?.decides;

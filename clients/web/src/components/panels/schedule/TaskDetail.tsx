@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 
+import { usePhoneLayout } from "../../../mobile";
 import type { IgniClient } from "../../../protocol/client";
 import { RUN_MODES, ScheduledRuns, type RunMode, type ScheduledRun } from "../../../protocol/scheduledRuns";
 import { ClockIcon, XIcon } from "../../Icons";
@@ -133,6 +134,7 @@ export function TaskDetail({
   const [runError, setRunError] = useState("");
   const [cancelling, setCancelling] = useState(false);
   const [editing, setEditing] = useState(false);
+  const phone = usePhoneLayout();
   const status = task.status || "pending";
   const live = isLive(status);
   const result = task.result ?? "";
@@ -163,7 +165,8 @@ export function TaskDetail({
   };
 
   const cancel = async () => {
-    setCancelling(true);
+    // The phone asks first: nothing is under way while it does.
+    if (!phone) setCancelling(true);
     try {
       await onCancel();
     } finally {
@@ -174,25 +177,28 @@ export function TaskDetail({
   // Only a task still to run can be changed (``update_scheduled_task``).
   const canEdit = status === "pending" && !!task.id;
 
-  if (editing)
+  const editor = editing && (
+    <TaskEditor
+      client={client}
+      task={task}
+      onCancel={() => setEditing(false)}
+      onSaved={() => {
+        setEditing(false);
+        void onChanged();
+      }}
+    />
+  );
+  // On a phone the form is a sheet over the task's page.
+  if (editor && !phone)
     return (
       <div className="entity-detail task-detail">
-        <DetailSection title="Change the task">
-          <TaskEditor
-            client={client}
-            task={task}
-            onCancel={() => setEditing(false)}
-            onSaved={() => {
-              setEditing(false);
-              void onChanged();
-            }}
-          />
-        </DetailSection>
+        <DetailSection title="Change the task">{editor}</DetailSection>
       </div>
     );
 
   return (
     <div className="entity-detail task-detail">
+      {editor}
       <EntityHero
         name={taskName(task)}
         icon={
@@ -231,7 +237,8 @@ export function TaskDetail({
             )}
             {live && task.id && (
               <Button variant="danger" icon={<XIcon size={11} />} busy={cancelling} onClick={() => void cancel()}>
-                Cancel
+                {/* "Cancel" alone is how iOS backs out of a page. */}
+                {phone ? "Cancel task" : "Cancel"}
               </Button>
             )}
           </>

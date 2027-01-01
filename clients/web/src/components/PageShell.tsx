@@ -137,7 +137,7 @@ export function PageShell({
       if (parked || e.key !== "Escape" || isTerminalKey(e)) return;
       if (
         document.querySelector(
-          ".file-preview, .modal-overlay, .overflow-list, .notify-panel, .files-menu",
+          ".file-preview, .modal-overlay, .overflow-list, .notify-panel, .files-menu, .ios-sheet-overlay",
         )
       )
         return;
@@ -259,6 +259,13 @@ export function PageShell({
       data-parked={parked ? "" : undefined}
       inert={parked || undefined}
     >
+      {/* The swipe back has a button too, for VoiceOver, Switch Control and
+          a keyboard: unseen, and first on the page. */}
+      {phone && !parked && (
+        <button type="button" className="ui-visually-hidden" onClick={back}>
+          Back
+        </button>
+      )}
       {parked ? null : crumbSlot ? createPortal(crumbs, crumbSlot) : crumbs}
       {!parked && titleSlot && titleEl ? createPortal(titleEl, titleSlot) : null}
 
