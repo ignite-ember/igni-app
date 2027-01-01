@@ -4,12 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OPENING_MARK, markTransform } from "./OpeningMark";
 import { BIG_CAT, catTransform, centreTransform } from "../components/ChatCat";
 import {
-  DOTS_MS,
-  GLIDE_IN_MS,
+  IN_MS,
+  LEAVE_MS,
   POP_MS,
   catReady,
   holdsCat,
-  openingDots,
   openingPhase,
   resetOpening,
   startOpening,
@@ -45,7 +44,7 @@ describe("the opening", () => {
     expect(holdsCat()).toBe(true);
   });
 
-  it("pops the cat in once it is drawn, then lets it go as the rest fades in", () => {
+  it("pops the cat in once it is drawn and takes it away there, then the rest fades in", () => {
     startOpening();
     catReady();
     expect(phase()).toBe("cat");
@@ -53,42 +52,28 @@ describe("the opening", () => {
 
     vi.advanceTimersByTime(POP_MS);
     expect(phase()).toBe("cat");
-    vi.advanceTimersByTime(400);
+    vi.advanceTimersByTime(200);
+    expect(phase()).toBe("leave");
+    // Still in the middle: it goes there.
+    expect(holdsCat()).toBe(true);
+
+    vi.advanceTimersByTime(LEAVE_MS);
     expect(phase()).toBe("in");
     expect(holdsCat()).toBe(false);
 
-    vi.advanceTimersByTime(GLIDE_IN_MS);
+    vi.advanceTimersByTime(IN_MS);
     expect(phase()).toBeUndefined();
     expect(openingPhase()).toBe("done");
   });
 
-  it("turns the gliding cat into its dots for the first part of the way", () => {
-    startOpening();
-    catReady();
-    expect(openingDots()).toBe(false);
-    vi.advanceTimersByTime(POP_MS + 200);
-    expect(phase()).toBe("in");
-    expect(openingDots()).toBe(true);
-    vi.advanceTimersByTime(DOTS_MS);
-    expect(openingDots()).toBe(false);
-    expect(phase()).toBe("in");
-  });
-
-  it("has no dots when no cat glides", () => {
-    startOpening();
-    vi.advanceTimersByTime(2000);
-    expect(phase()).toBe("in");
-    expect(openingDots()).toBe(false);
-  });
-
-  it("tells the cat when to glide", () => {
+  it("tells the cat when to come in", () => {
     const seen: string[] = [];
     const stop = watchOpening(() => seen.push(openingPhase()));
     startOpening();
     catReady();
     vi.runAllTimers();
     stop();
-    expect(seen).toEqual(["cover", "cat", "in", "done"]);
+    expect(seen).toEqual(["cover", "cat", "leave", "in", "done"]);
   });
 
   it("lifts without a cat when none comes, as on a page or signing in", () => {
@@ -115,7 +100,6 @@ describe("the opening", () => {
     expect(holdsCat()).toBe(false);
     catReady();
     expect(phase()).toBe("in");
-    expect(openingDots()).toBe(false);
   });
 });
 

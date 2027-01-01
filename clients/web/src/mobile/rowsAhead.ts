@@ -27,6 +27,22 @@ export const NEAR_ROWS: Room = { top: 6_000, bottom: 6_000 };
 /** At rest for this long, the rows are measured. */
 const REST_MS = 1200;
 
+/**
+ * A row's height to the fraction. Virtuoso rounds each to a whole px: over
+ * a hundred rows that is 10 px, by which the chat jumped as the far ones
+ * gave way to an empty space of the heights it had. From the styles, which
+ * no transform above changes; off a phone, its own way.
+ */
+export function exactRows(): { itemSize: typeof rowSize } | undefined {
+  return isMobileApp() ? EXACT : undefined;
+}
+
+function rowSize(row: HTMLElement, side: "offsetHeight" | "offsetWidth"): number {
+  const exact = parseFloat(getComputedStyle(row)[side === "offsetHeight" ? "height" : "width"]);
+  return Number.isFinite(exact) ? exact : row[side];
+}
+const EXACT = { itemSize: rowSize };
+
 /** The room for the chat `chat` (its first row's key) in `scroller`;
  *  `elsewhere` off a phone. */
 export function useRowsAhead(chat: string | undefined, scroller: HTMLElement | null, elsewhere: Room): Room {

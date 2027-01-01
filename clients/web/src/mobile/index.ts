@@ -33,7 +33,7 @@ export { useChatsSwipe, useSwipeBack } from "./chatsSwipe";
 export { useInnerBack, useNativeBack } from "./nativeBack";
 export { useToastsOverComposer } from "./toastsOverComposer";
 export { useKeyboardInset } from "./keyboardInset";
-export { useRowsAhead } from "./rowsAhead";
+export { exactRows, useRowsAhead } from "./rowsAhead";
 export { useOpensAtEnd } from "./opensAtEnd";
 export { stopFling } from "./fling";
 export { useStaleRunSettles } from "./staleRun";

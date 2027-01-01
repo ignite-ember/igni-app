@@ -74,7 +74,7 @@ describe("ChatCat", () => {
     );
   });
 
-  it("waits in the middle at the opening, whatever comes in or shifts meanwhile, then glides", () => {
+  it("waits in the middle at the opening, whatever comes in or shifts meanwhile, then comes in at its place", () => {
     vi.stubGlobal("innerWidth", 402);
     vi.stubGlobal("innerHeight", 874);
     let box = rect(200, 13, 38, 38);
@@ -91,8 +91,7 @@ describe("ChatCat", () => {
         release = go;
         return () => {};
       },
-      glideMs: 1100,
-      dots: false,
+      comesInMs: 300,
     };
     const app = (empty: boolean) => (
       <main className="main">
@@ -116,6 +115,42 @@ describe("ChatCat", () => {
     held = false;
     act(() => release());
     expect(fur.style.transform).toBe(catTransform(box, null, COMPOSER));
+    expect(fur.style.transition).toMatch(/^opacity/);
+
+    act(() => vi.advanceTimersByTime(1000));
     expect(fur.style.transition).toBe("");
+    expect(fur.style.opacity).toBe("");
+  });
+
+  it("let go by the opening, comes in where a chat arriving just then puts it, with no move to see", () => {
+    let held = true;
+    let release = () => {};
+    const opening = {
+      holdsCat: () => held,
+      ready: vi.fn(),
+      onRelease: (go: () => void) => {
+        release = go;
+        return () => {};
+      },
+      comesInMs: 300,
+    };
+    const app = (empty: boolean) => (
+      <main className="main">
+        {empty && <WelcomeCatSpot />}
+        <div className="composer" />
+        <ChatCat look={{ state: "idle", mood: "neutral" }} opening={opening} />
+      </main>
+    );
+    const { container, rerender } = render(app(true));
+    const fur = container.querySelector<HTMLElement>(".chat-cat-fur")!;
+    act(() => vi.advanceTimersByTime(100));
+    held = false;
+    act(() => release());
+    act(() => vi.advanceTimersByTime(100));
+    rerender(app(false));
+    expect(container.querySelector(".avatar")!.getAttribute("data-state")).toBe("idle");
+    expect(fur.style.transform).toBe(catTransform(BOX, null, COMPOSER));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(fur.style.opacity).toBe("");
   });
 });

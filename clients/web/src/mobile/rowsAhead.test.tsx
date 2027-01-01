@@ -3,7 +3,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { ALL_ROWS, NEAR_ROWS, useRowsAhead } from "./rowsAhead";
+import { ALL_ROWS, NEAR_ROWS, exactRows, useRowsAhead } from "./rowsAhead";
 
 let phone = true;
 vi.mock("./mobileApp", () => ({ isMobileApp: () => phone }));
@@ -45,4 +45,14 @@ it("waits for the rows of a chat still empty, and leaves the desktop's room alon
   expect(result.current).toBe(ALL_ROWS);
   phone = false;
   expect(open("a").result.current).toBe(ELSEWHERE);
+});
+
+it("gives the list each row's height to the fraction, on a phone only", () => {
+  const row = document.createElement("div");
+  row.style.height = "368.4px";
+  expect(exactRows()!.itemSize(row, "offsetHeight")).toBe(368.4);
+  // No layout to read: what the list would have taken.
+  expect(exactRows()!.itemSize(document.createElement("div"), "offsetHeight")).toBe(0);
+  phone = false;
+  expect(exactRows()).toBeUndefined();
 });
