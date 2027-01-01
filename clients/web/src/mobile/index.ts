@@ -47,6 +47,8 @@ export { PhoneDirectoryPicker } from "./PhoneDirectoryPicker";
 export { PhoneCat } from "./PhoneCat";
 export { PhoneTaskForm } from "./PhoneTaskForm";
 export { PhoneExtensionSettings } from "./PhoneExtensionSettings";
+export { phoneConfirm } from "./PhoneConfirm";
+export { PhoneInstallPlugin } from "./PhoneInstallPlugin";
 export { PhoneMarketplaces } from "./PhoneMarketplaces";
 export { PhoneDiagram } from "./PhoneDiagram";
 export { usePinchZoom } from "./pinchZoom";

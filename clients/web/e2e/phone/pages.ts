@@ -77,13 +77,13 @@ export const PHONE_PAGES: PhonePage[] = [
     kind: "schedule",
     label: "Scheduled tasks",
     steps: [card("Nightly"), press("button", "Edit")],
-    shows: "Change the task",
+    shows: "Edit task",
   },
   {
     name: "a new scheduled task",
     kind: "schedule",
     label: "Scheduled tasks",
-    steps: [press("button", "New task")],
+    steps: [press("[aria-label='Schedule a new task']")],
     shows: "Approvals",
   },
   { name: "background processes", kind: "watcher", label: "Watcher", shows: "npm run dev" },
@@ -186,7 +186,7 @@ export async function openPage(page: Page, backend: FixtureBackend, to: PhonePag
   backend.windows.extensionWrites(window, "route", [{ kind: to.kind, label: to.label }]);
   await page.locator(".main--paged").waitFor({ timeout: 10_000 * SLOW });
   for (const step of to.steps ?? []) await step(page);
-  await page.locator(".page").getByText(to.shows).first().waitFor({ timeout: 10_000 * SLOW });
+  await page.locator(".page, .ios-sheet").getByText(to.shows).first().waitFor({ timeout: 10_000 * SLOW });
   await settle(page);
 }
 

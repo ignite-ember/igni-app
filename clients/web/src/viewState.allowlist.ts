@@ -504,6 +504,17 @@ export const VIEW_STATE: Record<string, Partial<Record<Category, string[]>>> = {
   "mobile/PhoneSecrets.tsx": {
     field: ["which"],
   },
+  // The action sheet sliding away once answered.
+  "mobile/PhoneConfirm.tsx": {
+    animation: ["closing"],
+  },
+  // The time zones pushed over the task form, and their search.
+  "mobile/PhoneTaskForm.tsx": {
+    disclosure: ["picksZone"],
+  },
+  "mobile/PhoneTimeZones.tsx": {
+    field: ["query"],
+  },
   // A diagram opened over the screen, and how far it is zoomed.
   "mobile/PhoneDiagram.tsx": {
     disclosure: ["open"],

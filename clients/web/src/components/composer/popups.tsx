@@ -71,10 +71,12 @@ export function ModelMenu({
   return (
     <>
       <PopupBackdrop onClose={onClose} />
-      <div className="popup-menu model-menu">
+      <div className="popup-menu model-menu" role="menu" aria-label="Model">
         {models.map((m) => (
           <div
             key={m.name}
+            role="menuitem"
+            aria-current={m.current || undefined}
             className={`popup-item ${m.current ? "active" : ""}`}
             onClick={() => onPick(m.name)}
           >

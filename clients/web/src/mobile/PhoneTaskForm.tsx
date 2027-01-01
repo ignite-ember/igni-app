@@ -1,24 +1,21 @@
 /**
  * A scheduled task made or changed on a phone: the desktop's TaskEditor
  * (`panels/schedule/TaskEditor.tsx`), which holds the draft and saves it,
- * drawn as an iOS form. What a choice means is written on its row, where
- * the desktop has it in a tooltip.
+ * as iOS's Calendar asks for an event: a sheet with Cancel and Schedule in
+ * its bar, each choice a row that says what is picked, what it means under
+ * it, and the time zones on a screen of their own.
  */
+
+import { useRef, useState } from "react";
 
 import type { TaskDraft } from "../components/panels/schedule/TaskEditor";
 import { RUN_MODE_OPTIONS } from "../components/panels/schedule/runView";
-import { TimeZonePicker } from "../components/TimeZonePicker";
-import { IosSegmented } from "./Ios";
-import {
-  PhoneChoices,
-  PhoneFieldRow,
-  PhoneForm,
-  PhoneFormActions,
-  PhoneGroup,
-  PhonePickerRow,
-  PhoneTextRow,
-} from "./PhoneForm";
+import { IosRow, IosScreen, IosStack, NavButton } from "./Ios";
+import { PhoneFieldRow, PhoneForm, PhoneGroup, PhonePickerRow, PhoneTextRow } from "./PhoneForm";
+import { phoneConfirm } from "./PhoneConfirm";
 import { PhoneSecrets } from "./PhoneSecrets";
+import { PhoneSheet } from "./PhoneSheet";
+import { PhoneTimeZones, shortZone } from "./PhoneTimeZones";
 
 export interface PhoneTaskFormProps {
   draft: TaskDraft;
@@ -48,46 +45,78 @@ export function PhoneTaskForm({
   onSave,
   onCancel,
 }: PhoneTaskFormProps) {
+  // The time zones, pushed over the form.
+  const [picksZone, setPicksZone] = useState(false);
   const workflowNames = [...new Set([...workflows, ...(draft.workflow ? [draft.workflow] : [])])];
-  return (
-    <PhoneForm label={editing ? "Change the task" : "New task"} onSubmit={onSave}>
-      <div className="phone-form-segments">
-        <IosSegmented
-          label="It runs"
-          options={[
-            { key: "prompt", label: "A prompt" },
-            { key: "workflow", label: "A workflow" },
-          ]}
-          value={draft.runs}
-          onChange={(v) => onChange("runs", v)}
-        />
-      </div>
-      {draft.runs === "prompt" ? (
-        <PhoneGroup header="What to do">
-          <PhoneTextRow
-            label="What to do"
-            value={draft.description}
-            placeholder="Summarise new vendor findings for the risk team"
-            onChange={(v) => onChange("description", v)}
+  const title = editing ? "Edit task" : "New task";
+  // What was typed is asked about before it is thrown away.
+  const opened = useRef(draft);
+  const leave = async () => {
+    const changed = JSON.stringify(opened.current) !== JSON.stringify(draft);
+    const sure =
+      !changed ||
+      (await phoneConfirm({
+        title: editing ? "Discard your changes?" : "Discard this new task?",
+        action: editing ? "Discard changes" : "Discard task",
+        cancel: "Keep editing",
+      }));
+    if (sure) onCancel();
+  };
+
+  const form = (
+    <IosScreen
+      title={title}
+      large={false}
+      leading={<NavButton onClick={() => void leave()}>Cancel</NavButton>}
+      trailing={
+        <NavButton strong disabled={busy} onClick={onSave}>
+          {editing ? "Save" : "Schedule"}
+        </NavButton>
+      }
+    >
+      <PhoneForm label={title} onSubmit={onSave}>
+        {problem && (
+          <p className="phone-form-problem phone-form-problem--top" role="alert">
+            {problem}
+          </p>
+        )}
+        <PhoneGroup>
+          <PhonePickerRow
+            label="Runs"
+            value={draft.runs}
+            options={[
+              { key: "prompt", label: "A prompt" },
+              { key: "workflow", label: "A workflow" },
+            ]}
+            onChange={(v) => onChange("runs", v as TaskDraft["runs"])}
           />
-        </PhoneGroup>
-      ) : (
-        <>
-          <PhoneGroup>
-            <PhonePickerRow
-              label="Workflow"
-              value={draft.workflow}
-              options={[{ key: "", label: "Pick a workflow" }, ...workflowNames.map((w) => ({ key: w, label: w }))]}
-              onChange={(v) => onChange("workflow", v)}
-            />
-            <PhoneFieldRow
-              label="Listed as"
+          {draft.runs === "prompt" ? (
+            <PhoneTextRow
+              label="What to do"
               value={draft.description}
-              placeholder={draft.workflow || "The workflow's name"}
+              placeholder="What should igni do?"
               onChange={(v) => onChange("description", v)}
             />
-          </PhoneGroup>
-          <PhoneGroup header="Its input (JSON)">
+          ) : (
+            <>
+              <PhonePickerRow
+                label="Workflow"
+                value={draft.workflow}
+                options={[{ key: "", label: "Choose" }, ...workflowNames.map((w) => ({ key: w, label: w }))]}
+                onChange={(v) => onChange("workflow", v)}
+              />
+              <PhoneFieldRow
+                label="Name"
+                beside
+                value={draft.description}
+                placeholder={draft.workflow || "The workflow's"}
+                onChange={(v) => onChange("description", v)}
+              />
+            </>
+          )}
+        </PhoneGroup>
+        {draft.runs === "workflow" && (
+          <PhoneGroup header="Input (JSON)">
             <PhoneTextRow
               label="Its input (JSON)"
               mono
@@ -95,70 +124,96 @@ export function PhoneTaskForm({
               onChange={(v) => onChange("workflowArgs", v)}
             />
           </PhoneGroup>
-        </>
-      )}
-
-      <div className="phone-form-segments">
-        <IosSegmented
-          label="When"
-          options={[
-            { key: "words", label: "In words" },
-            { key: "cron", label: "Cron" },
-          ]}
-          value={draft.whenKind}
-          onChange={(v) => onChange("whenKind", v)}
-        />
-      </div>
-      <PhoneGroup header="When">
-        {draft.whenKind === "words" ? (
-          <PhoneFieldRow
-            label="When, in words"
-            hideLabel
-            value={draft.when}
-            placeholder="every weekday at 9am"
-            onChange={(v) => onChange("when", v)}
-          />
-        ) : (
-          <PhoneFieldRow
-            label="Cron expression"
-            hideLabel
-            mono
-            value={draft.cron}
-            placeholder="0 9 * * 1-5"
-            onChange={(v) => onChange("cron", v)}
-          />
         )}
-        <div className="ios-row phone-form-field phone-form-zone">
-          <label className="phone-form-label" htmlFor="phone-task-zone">
-            Time zone
-          </label>
-          <TimeZonePicker id="phone-task-zone" value={draft.timeZone} onChange={(z) => onChange("timeZone", z)} />
-        </div>
-      </PhoneGroup>
 
-      <PhoneGroup>
-        <PhonePickerRow
-          label="Retries if it fails"
-          value={String(draft.retries)}
-          options={Array.from({ length: maxRetries + 1 }, (_, n) => ({ key: String(n), label: n ? String(n) : "None" }))}
-          onChange={(v) => onChange("retries", Number(v))}
-        />
-      </PhoneGroup>
+        <PhoneGroup
+          footer={
+            draft.whenKind === "words"
+              ? "Say it as you would: every weekday at 9am, or in 30 minutes."
+              : "Minute, hour, day, month, weekday: 0 9 * * 1-5 is weekdays at 9."
+          }
+        >
+          {draft.whenKind === "words" ? (
+            <PhoneFieldRow
+              label="When"
+              beside
+              value={draft.when}
+              placeholder="every day at 9am"
+              onChange={(v) => onChange("when", v)}
+            />
+          ) : (
+            <PhoneFieldRow
+              label="Cron"
+              beside
+              mono
+              value={draft.cron}
+              placeholder="0 9 * * 1-5"
+              onChange={(v) => onChange("cron", v)}
+            />
+          )}
+          <PhonePickerRow
+            label="Format"
+            value={draft.whenKind}
+            options={[
+              { key: "words", label: "Plain words" },
+              { key: "cron", label: "Cron" },
+            ]}
+            onChange={(v) => onChange("whenKind", v as TaskDraft["whenKind"])}
+          />
+          <IosRow title="Time zone" detail={shortZone(draft.timeZone)} chevron onClick={() => setPicksZone(true)} />
+        </PhoneGroup>
 
-      <PhoneGroup header="Approvals">
-        <PhoneChoices
-          label="Approvals"
-          options={RUN_MODE_OPTIONS.map((o) => ({ key: o.value, label: o.label, desc: o.desc }))}
-          picked={[draft.mode]}
-          onPick={(v) => onChange("mode", v)}
-        />
-      </PhoneGroup>
+        <PhoneGroup footer={RUN_MODE_OPTIONS.find((o) => o.value === draft.mode)?.desc}>
+          <PhonePickerRow
+            label="Approvals"
+            value={draft.mode}
+            options={RUN_MODE_OPTIONS.map((o) => ({ key: o.value, label: o.label }))}
+            onChange={(v) => onChange("mode", v as TaskDraft["mode"])}
+          />
+        </PhoneGroup>
 
-      {secretNames !== undefined && (
-        <PhoneSecrets names={secretNames} value={draft.secrets} onChange={(v) => onChange("secrets", v)} />
-      )}
+        {secretNames !== undefined && (
+          <PhoneSecrets names={secretNames} value={draft.secrets} onChange={(v) => onChange("secrets", v)} />
+        )}
 
-      <PhoneFormActions save={editing ? "Save" : "Schedule"} busy={busy} problem={problem} onCancel={onCancel} />
-    </PhoneForm>
+        <PhoneGroup>
+          <PhonePickerRow
+            label="Retries if it fails"
+            value={String(draft.retries)}
+            options={Array.from({ length: maxRetries + 1 }, (_, n) => ({ key: String(n), label: n ? String(n) : "None" }))}
+            onChange={(v) => onChange("retries", Number(v))}
+          />
+        </PhoneGroup>
+      </PhoneForm>
+    </IosScreen>
+  );
+
+  return (
+    <PhoneSheet label={title} onClose={() => void leave()} innerPage={picksZone}>
+      <IosStack
+        onPop={() => setPicksZone(false)}
+        pages={[
+          { key: "form", render: () => form },
+          ...(picksZone
+            ? [
+                {
+                  key: "zone",
+                  render: (back: () => void) => (
+                    <PhoneTimeZones
+                      value={draft.timeZone}
+                      back={title}
+                      onBack={back}
+                      onPick={(z) => {
+                        onChange("timeZone", z);
+                        back();
+                      }}
+                    />
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
+    </PhoneSheet>
   );
 }

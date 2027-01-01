@@ -1,20 +1,19 @@
-/** Which of the VM's secrets a task's runs may use, as rows to tick: the
- *  phone's SecretsPicker (`components/SecretsPicker.tsx`). */
+/** Which of the VM's secrets a task's runs may use: a row that says it, and
+ *  for "Only these" the secrets to tick. The phone's SecretsPicker
+ *  (`components/SecretsPicker.tsx`). */
 
 import { useState } from "react";
 
 import type { SecretChoice } from "../components/SecretsPicker";
-import { PhoneChoices, PhoneGroup } from "./PhoneForm";
+import { PhoneChoices, PhoneGroup, PhonePickerRow } from "./PhoneForm";
 
 type Mode = "all" | "chosen" | "none";
 
 const MODES: readonly { key: Mode; label: string; desc: string }[] = [
-  { key: "all", label: "All", desc: "Every secret this VM holds, as any chat has them." },
-  { key: "chosen", label: "Only these", desc: "Only the secrets ticked below." },
-  { key: "none", label: "None", desc: "No secret at all." },
+  { key: "all", label: "All", desc: "Its runs may use every secret this VM holds, as any chat does." },
+  { key: "chosen", label: "Only these", desc: "Its runs may use only the secrets ticked below." },
+  { key: "none", label: "None", desc: "Its runs may use no secret at all." },
 ];
-
-const LABEL = "Secrets its runs may use";
 
 export function PhoneSecrets({
   names,
@@ -41,22 +40,23 @@ export function PhoneSecrets({
           : undefined;
   return (
     <>
-      <PhoneGroup header={LABEL}>
-        <PhoneChoices
-          label={LABEL}
+      <PhoneGroup footer={MODES.find((m) => m.key === which)?.desc}>
+        <PhonePickerRow
+          label="Secrets"
+          value={which}
           options={MODES}
-          picked={[which]}
-          onPick={(next) => {
+          onChange={(key) => {
+            const next = key as Mode;
             setWhich(next);
             onChange(next === "all" ? null : next === "none" ? [] : chosen);
           }}
         />
       </PhoneGroup>
       {which === "chosen" && (
-        <PhoneGroup header="Secrets" footer={note}>
+        <PhoneGroup footer={note}>
           <PhoneChoices
             many
-            label="Secrets"
+            label="Secrets its runs may use"
             options={shown.map((n) => ({
               key: n,
               label: n,

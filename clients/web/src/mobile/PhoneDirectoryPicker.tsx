@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import type { IgniClient } from "../protocol/client";
 import { IosList, IosRow, IosScreen, IosSearchField, IosStack, IosSwitch, NavButton, type StackPage } from "./Ios";
 import { FolderTile } from "./PhoneFiles";
+import { useSheetDrag } from "./useSheetDrag";
 
 interface DirListing {
   path: string;
@@ -120,52 +121,7 @@ export function PhoneDirectoryPicker({
     window.setTimeout(then, SHEET_MS);
   };
 
-  // A drag down on the sheet's top bar puts it away, as on iOS.
-  useEffect(() => {
-    const el = sheet.current;
-    if (!el) return;
-    let y0: number | null = null;
-    let last = 0;
-    let lastT = 0;
-    let vy = 0;
-    const onStart = (e: TouchEvent) => {
-      const target = e.target instanceof Element ? e.target : null;
-      if (!target?.closest(".ios-sheet-grabber, .ios-nav") || target.closest("button")) return;
-      y0 = e.touches[0].clientY;
-      last = y0;
-      lastT = e.timeStamp;
-      vy = 0;
-    };
-    const onMove = (e: TouchEvent) => {
-      if (y0 === null) return;
-      const y = e.touches[0].clientY;
-      const dt = e.timeStamp - lastT;
-      if (dt > 0) vy = (y - last) / dt;
-      last = y;
-      lastT = e.timeStamp;
-      e.preventDefault();
-      el.style.transition = "none";
-      el.style.transform = `translateY(${Math.max(0, y - y0)}px)`;
-    };
-    const onEnd = () => {
-      if (y0 === null) return;
-      const dy = Math.max(0, last - y0);
-      y0 = null;
-      el.style.transition = "";
-      el.style.transform = "";
-      if (dy > 110 || vy > 0.6) dismiss(onCancel);
-    };
-    el.addEventListener("touchstart", onStart, { passive: true });
-    el.addEventListener("touchmove", onMove, { passive: false });
-    el.addEventListener("touchend", onEnd);
-    el.addEventListener("touchcancel", onEnd);
-    return () => {
-      el.removeEventListener("touchstart", onStart);
-      el.removeEventListener("touchmove", onMove);
-      el.removeEventListener("touchend", onEnd);
-      el.removeEventListener("touchcancel", onEnd);
-    };
-  });
+  useSheetDrag(sheet, () => dismiss(onCancel));
 
   const current = chain?.[chain.length - 1] ?? "";
   const cancel = () => dismiss(onCancel);

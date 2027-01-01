@@ -54,6 +54,7 @@ export function ComposerBar({
       <button
         className={`slash-btn${popup.kind === "tools" || draftMode === "command" ? " open" : ""}`}
         title="Tools & commands"
+        aria-label="Tools & commands"
         onClick={popups.toggleTools}
       >
         /
@@ -61,7 +62,7 @@ export function ComposerBar({
       {onAttachFromWorkspace ? (
         <CloudAttachMenu onUpload={onAttach} onFromWorkspace={onAttachFromWorkspace} />
       ) : (
-        <button className="slash-btn attach-btn" title="Attach files" onClick={onAttach}>
+        <button className="slash-btn attach-btn" title="Attach files" aria-label="Attach files" onClick={onAttach}>
           +
         </button>
       )}
@@ -122,6 +123,7 @@ function CloudAttachMenu({ onUpload, onFromWorkspace }: { onUpload: () => void; 
       <button
         className={`slash-btn attach-btn${open ? " open" : ""}`}
         title="Attach files"
+        aria-label="Attach files"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
