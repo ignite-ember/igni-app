@@ -196,7 +196,7 @@ export async function openPage(page: Page, backend: FixtureBackend, to: PhonePag
 export async function cutText(page: Page, root = ".page"): Promise<string[]> {
   return page.evaluate((root) => {
     const out: string[] = [];
-    for (const el of Array.from(document.querySelectorAll(`${root} *`))) {
+    for (const el of Array.from(document.querySelectorAll(`:is(${root}) *`))) {
       if (el.closest("[aria-hidden=true], select, textarea, input, .ui-visually-hidden, .entity-card-desc")) continue;
       if (!Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim())) continue;
       const r = el.getBoundingClientRect();

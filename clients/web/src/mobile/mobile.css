@@ -4880,3 +4880,185 @@
     animation: none;
   }
 }
+
+/* ── Text size ──────────────────────────────────────────────────────
+ * The size picked in iOS's Settings (textSize.ts): the build multiplies
+ * every text size and line height by `--type` (build.ts). What is large
+ * already grows less, the bars least. */
+:root[data-app="mobile"] {
+  --type: var(--type-text, 1);
+}
+
+/* A page's name is large already and shares its row with the page's
+   buttons: it stays whole rather than growing. */
+:root[data-app="mobile"] :is(.header-title, .phone-files-title) {
+  --type: 1;
+}
+
+:root[data-app="mobile"] :is(.ios-large-title, .entity-hero-title, .entity-hero-icon, .welcome-title, .ctx-total-n) {
+  --type: var(--type-title, 1);
+}
+
+/* Bars and controls, as iOS keeps its own. */
+:root[data-app="mobile"]
+  :is(
+    .phone-tabbar,
+    .ios-nav,
+    .header-actions,
+    .page-tabs,
+    .ios-segmented,
+    .ios-search,
+    .composer-bar,
+    .composer-dock,
+    .sidebar-links
+  ) {
+  --type: var(--type-bar, 1);
+}
+
+/* A menu opened from a bar reads at the text's size. */
+:root[data-app="mobile"] :is(.composer-bar, .composer-dock, .header-actions) :is([role="menu"], [role="dialog"]) {
+  --type: var(--type-text, 1);
+}
+
+/* iOS zooms the page into a field whose text is under 16 px, so a field
+   grows and never shrinks. */
+:root[data-app="mobile"] :is(input, textarea):not(.ios-search *) {
+  --type: max(1, var(--type-text, 1));
+}
+
+/* The field's width is its row's, not twenty letters'. */
+:root[data-app="mobile"] .page-search-ios {
+  min-width: 0;
+}
+
+/* ── Large text ─────────────────────────────────────────────────────
+ * From 130%, as iOS's own lists do: what stood side by side goes under,
+ * names run on to more lines instead of being cut, and a long word with no
+ * place to break breaks anywhere. */
+:root[data-app="mobile"][data-type="large"] :is(.page, .ios-sheet, .conversation) {
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"][data-type="large"] :is(.button, .terminal-notice-btn, .ios-prominent) {
+  height: auto;
+  white-space: normal;
+}
+
+:root[data-app="mobile"][data-type="large"] :is(.loop-actions, .entity-hero-actions) {
+  flex-wrap: wrap;
+}
+
+:root[data-app="mobile"][data-type="large"] .loop-actions > .button {
+  flex-basis: 100%;
+}
+
+:root[data-app="mobile"][data-type="large"] .entity-hero {
+  align-items: start;
+}
+
+:root[data-app="mobile"][data-type="large"] :is(.detail-pill, .entity-meta, .help-command-name, .hero-chip) {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root[data-app="mobile"][data-type="large"] .help-commands {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:root[data-app="mobile"][data-type="large"] .help-command {
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Lists and forms: the value under its name. */
+:root[data-app="mobile"][data-type="large"] .ios-row:has(> .ios-row-detail) {
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+:root[data-app="mobile"][data-type="large"] .ios-row:has(> .ios-row-detail) > .ios-row-text {
+  flex: 1 0 100%;
+}
+
+:root[data-app="mobile"][data-type="large"] .ios-row > .ios-row-detail {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: left;
+}
+
+:root[data-app="mobile"][data-type="large"] :is(.ios-row-title, .ios-row-subtitle) {
+  white-space: normal;
+}
+
+:root[data-app="mobile"][data-type="large"] .phone-form-field.is-beside > :is(.phone-form-label, input) {
+  flex: 1 1 100%;
+  text-align: left;
+}
+
+:root[data-app="mobile"][data-type="large"] .phone-form-picker {
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+:root[data-app="mobile"][data-type="large"] .phone-form-picker > .phone-form-label {
+  flex: 1 0 100%;
+}
+
+:root[data-app="mobile"][data-type="large"] .phone-form-picker > .phone-form-value {
+  flex: 1 1 0;
+  text-align: left;
+}
+
+:root[data-app="mobile"][data-type="large"] .phone-form-field input {
+  height: 56px;
+}
+
+:root[data-app="mobile"][data-type="large"] .phone-form-field textarea {
+  min-height: 160px;
+}
+
+/* The chats: a name in up to three lines, without its short id. */
+:root[data-app="mobile"][data-type="large"] .session-item .session-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+:root[data-app="mobile"][data-type="large"] .session-item .session-id {
+  display: none;
+}
+
+/* A task's card: what it did, in lines. */
+:root[data-app="mobile"][data-type="large"] .activity-head {
+  flex-wrap: wrap;
+  height: auto;
+}
+
+:root[data-app="mobile"][data-type="large"] :is(.activity-label, .activity-chips) {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+:root[data-app="mobile"][data-type="large"] .activity-chip {
+  height: auto;
+}
+
+:root[data-app="mobile"][data-type="large"] :is(.activity-file-chip, .activity-tool-args) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+}
+
+/* On the narrowest iPhones (SE, mini) a page's name still stands whole
+   beside its buttons. */
+@media (max-width: 380px) {
+  :root[data-app="mobile"] #app-header-title .page-title {
+    font-size: 30px;
+  }
+}

@@ -3,7 +3,7 @@ import { resolve as resolvePath } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-import { MOBILE_MODE, mobileBuild, readAppId } from "./src/mobile/build";
+import { MOBILE_MODE, mobileBuild, readAppId, textFollowsPhone } from "./src/mobile/build";
 
 // igni's SDKs — the floor (`@ignite-ember/ui-react`), the bridge and the
 // stylesheet — are igni-sdk's, built from its checkout's source beside this
@@ -58,6 +58,8 @@ export default defineConfig(({ mode }) => ({
     },
   },
   plugins: [react(), mobileBuild(mode, resolvePath(import.meta.dirname, "src/mobile"))],
+  // igni mobile's text follows the size picked on the phone.
+  ...(mode === MOBILE_MODE ? { css: { postcss: { plugins: [textFollowsPhone] } } } : {}),
   base: "./",
   define: { __IGNI_APP_ID__: JSON.stringify(readAppId(resolvePath(import.meta.dirname, "../mobile/app.xcconfig"))) },
   // Pin to the port that ``clients/tauri/src-tauri/tauri.conf.json``
