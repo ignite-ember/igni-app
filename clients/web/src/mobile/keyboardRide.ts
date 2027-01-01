@@ -75,6 +75,8 @@ interface Places {
   /** Those of them below the messages: the composer, and what is by it. */
   below: HTMLElement[];
   cat: HTMLElement | null;
+  /** Stands over the composer (toastsOverComposer.ts). */
+  toasts: HTMLElement | null;
 }
 
 /** What rides, if the chat is what shows and the keyboard is its own. */
@@ -89,7 +91,7 @@ function places(doc: Document): Places | null {
     ...below,
     ...(Array.from(frame.children) as HTMLElement[]).filter((el) => el !== scroller && !el.matches(".sr-only")),
   ];
-  return { scroller, under, below, cat: main.querySelector<HTMLElement>(".phone-cat") };
+  return { scroller, under, below, cat: main.querySelector<HTMLElement>(".phone-cat"), toasts: doc.querySelector<HTMLElement>(".toasts") };
 }
 
 /** Where things are, in the layout as it is now. */
@@ -145,7 +147,7 @@ export function ride(keyboard: number, apply: () => void, undo: () => void, doc:
   if (view.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
   const what = places(doc);
   if (!what || typeof what.scroller.animate !== "function") return false;
-  const { scroller, under, below, cat } = what;
+  const { scroller, under, below, cat, toasts } = what;
 
   const at = scroller.scrollTop;
   const before = measure(what);
@@ -174,6 +176,7 @@ export function ride(keyboard: number, apply: () => void, undo: () => void, doc:
     riders.push({ el, by: Math.abs(by), rest: own === "none" ? "" : ` ${own}` });
   };
   under.forEach((el) => add(el, lift));
+  if (toasts) add(toasts, lift);
   add(scroller, messages);
   if (cat) add(cat, withCat);
   if (riders.length === 0) {

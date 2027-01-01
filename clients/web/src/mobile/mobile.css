@@ -1200,6 +1200,48 @@
   justify-content: center;
 }
 
+/* No model yet: the screen's own words and one button across it, as iOS
+   sets a thing up, not a box in the middle. */
+:root[data-app="mobile"] .welcome-setup {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  margin: 20px auto 0;
+  padding: 0;
+  border: none;
+  background: none;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+:root[data-app="mobile"] .welcome-setup > .welcome-setup-lead {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--fg);
+}
+
+:root[data-app="mobile"] .welcome-setup > .welcome-setup-note {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--fg-muted);
+}
+
+:root[data-app="mobile"] .welcome-setup-actions {
+  margin: 14px 0 12px;
+}
+
+:root[data-app="mobile"] .welcome-setup-actions .button {
+  flex: 1;
+  height: auto;
+  min-height: 50px;
+  border-radius: 25px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
 :root[data-app="mobile"] .welcome-caps.card-grid {
   /* The cards' descriptions are positioned out of sight; without this
      they escape the row and the whole conversation pans sideways. */
@@ -2085,6 +2127,12 @@
   padding-top: 0;
 }
 
+/* Over the composer, which the keyboard lifts (toastsOverComposer.ts). */
+:root[data-app="mobile"] .toasts {
+  right: calc(16px + var(--safe-right));
+  bottom: calc(var(--phone-tabbar-h) + var(--toasts-over, 0px) + 12px);
+}
+
 /* A toast says all of it: a phone has no pointer to hover the rest with. */
 :root[data-app="mobile"] .ncard--toast .ncard-body {
   display: -webkit-box;
@@ -2227,6 +2275,23 @@
 @media (prefers-reduced-motion: reduce) {
   :root[data-app="mobile"] :is(.update-prompt-backdrop, .update-prompt) {
     animation: none;
+  }
+}
+
+/* iOS's reds for more contrast: the plain ones are 3.4:1 as words on a
+   light screen, and 4.5:1 is what reads. The dark one a step lighter still,
+   for a message's bubble. */
+:root[data-app="mobile"] {
+  --ios-red: #ff7b73;
+}
+
+:root[data-app="mobile"]:is([data-theme="light"], [data-theme="auto"][data-os-prefers-light="1"]) {
+  --ios-red: #d70015;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-app="mobile"]:not([data-theme="dark"]) {
+    --ios-red: #d70015;
   }
 }
 

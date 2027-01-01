@@ -32,6 +32,7 @@ export const useChatsSwipe: typeof Mobile.useChatsSwipe = noop;
 export const useSwipeBack: typeof Mobile.useSwipeBack = noop;
 export const useInnerBack: typeof Mobile.useInnerBack = noop;
 export const useNativeBack: typeof Mobile.useNativeBack = noop;
+export const useToastsOverComposer: typeof Mobile.useToastsOverComposer = noop;
 export const useKeyboardInset: typeof Mobile.useKeyboardInset = noop;
 export const useStaleRunSettles: typeof Mobile.useStaleRunSettles = noop;
 export const useKeyboardDismiss: typeof Mobile.useKeyboardDismiss = noop;

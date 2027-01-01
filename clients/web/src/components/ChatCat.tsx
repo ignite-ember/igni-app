@@ -313,6 +313,9 @@ export function ChatCat({
     // learns of it from `.main--paged` going.
     const paging = new MutationObserver(follow);
     if (room) paging.observe(room, { attributes: true, attributeFilter: ["class"] });
+    // The empty chat fills the screen on a phone, so what comes into it (the
+    // note that there is no model yet) moves the spot and resizes nothing.
+    if (here?.parentElement) paging.observe(here.parentElement, { childList: true, subtree: true, characterData: true });
     scroller?.addEventListener("scroll", follow, { passive: true });
     // The welcome slides in as it comes, which moves the spot and resizes
     // nothing: where it lands counts.

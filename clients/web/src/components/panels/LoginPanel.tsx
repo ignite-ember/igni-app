@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { usePhoneLayout } from "../../mobile";
 import type { IgniClient } from "../../protocol/client";
 import { WirePayload } from "../../protocol/wirePayload";
 import { Button } from "../page/Button";
@@ -23,6 +24,8 @@ export function LoginPanel({
    *  was hidden behind the wall it was opened from. */
   overWall?: boolean;
 }) {
+  // A phone asks in an alert, as its other questions do.
+  const phone = usePhoneLayout();
   const [statusText, setStatusText] = useState("Starting login…");
 
   /** The sign-in ended: on success, this window's session reads the new credentials back. */
@@ -50,13 +53,13 @@ export function LoginPanel({
   }, []);
 
   return (
-    <div className={overWall ? "overlay overlay--over-wall" : "overlay"}>
-      <div className="dialog">
-        <div className="dialog-title">Sign in to your igni server</div>
-        <div className="dialog-sub" style={{ whiteSpace: "pre-wrap" }}>
+    <div className={phone ? "update-prompt-backdrop" : overWall ? "overlay overlay--over-wall" : "overlay"}>
+      <div className={phone ? "update-prompt" : "dialog"} role="dialog" aria-modal="true" aria-label="Sign in to your igni server">
+        <div className={phone ? "update-prompt-title" : "dialog-title"}>Sign in to your igni server</div>
+        <div className={phone ? "update-prompt-body" : "dialog-sub"} style={{ whiteSpace: "pre-wrap" }}>
           {statusText}
         </div>
-        <div className="dialog-actions">
+        <div className={phone ? "update-prompt-actions" : "dialog-actions"}>
           <Button
             onClick={() => {
               client.cancelLogin();

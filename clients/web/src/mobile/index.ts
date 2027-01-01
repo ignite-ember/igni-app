@@ -30,6 +30,7 @@ export { usePhoneLayout, useSplitLayout } from "./phoneLayout";
 export { useSplitPane, type WorkTab } from "./splitPane";
 export { useChatsSwipe, useSwipeBack } from "./chatsSwipe";
 export { useInnerBack, useNativeBack } from "./nativeBack";
+export { useToastsOverComposer } from "./toastsOverComposer";
 export { useKeyboardInset } from "./keyboardInset";
 export { useRowsAhead } from "./rowsAhead";
 export { useOpensAtEnd } from "./opensAtEnd";
