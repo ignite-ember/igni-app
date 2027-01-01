@@ -1,5 +1,5 @@
 /** Read further up, a chat still runs down to the message box: the down
- *  button floats over it and takes no room of its own. */
+ *  button floats over it, takes no room of its own, and goes to the end. */
 
 import { expect, test } from "../fixtures/embed";
 import { openPhone, settle, SLOW } from "./phone";
@@ -39,4 +39,9 @@ test("the down button floats over the chat", async ({ page, backend, appUrl }) =
   expect(button.y + button.height).toBeLessThan(atEnd);
   const tap = await down.evaluate((el) => parseFloat(getComputedStyle(el, "::after").height));
   expect(tap).toBeGreaterThanOrEqual(44);
+
+  // One answer taller than the screen: to its end, not its start.
+  await down.click();
+  await expect.poll(() => chat.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(1);
+  await expect(down).toBeHidden();
 });

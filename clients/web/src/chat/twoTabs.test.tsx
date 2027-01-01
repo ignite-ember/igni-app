@@ -125,6 +125,6 @@ describe("a tab keeps its own place in the transcript", () => {
 
     act(() => shared.extensionScrolls({ message_id: null, at_bottom: true }));
 
-    expect(scrollToIndex).toHaveBeenCalledWith({ index: "LAST", behavior: "auto" });
+    expect(scrollToIndex).toHaveBeenCalledWith({ index: "LAST", align: "end", behavior: "auto" });
   });
 });
