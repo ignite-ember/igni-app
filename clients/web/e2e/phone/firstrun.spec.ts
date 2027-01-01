@@ -107,37 +107,71 @@ test("a toast stays over the composer, and over the keyboard", async ({ page, ba
   await expect.poll(gap).toBe(rest);
 });
 
-test("a toast rides the iPhone's keyboard with the composer", async ({ page, backend, appUrl }, info) => {
-  test.skip(info.project.name !== "iphone", "Android shrinks the window instead");
-  await page.addInitScript(() => {
+test("a toast rides the keyboard with the composer", async ({ page, backend, appUrl }, info) => {
+  test.slow(); // waits for frames, which CI's browser draws one a second
+  const ios = info.project.name === "iphone";
+  await page.addInitScript((platform) => {
     // Capacitor's own, set as it loads, is left out: it says "web" here.
     (window as unknown as { Capacitor: object }).Capacitor = Object.defineProperty({}, "getPlatform", {
-      get: () => () => "ios",
+      get: () => () => platform,
       set: () => undefined,
     });
-  });
+  }, ios ? "ios" : "android");
   await openPhone(page, backend, appUrl);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const [window_] = backend.windows.ids();
   backend.windows.extensionToasts(window_, { title: "Scheduled task completed", body: "No new advisories.", category: "background" });
   await expect(page.locator(".toasts")).toBeVisible();
+  // A pointer on it: it stays up for as long as this takes.
+  await page.getByText("No new advisories.").dispatchEvent("mouseover");
   await settle(page);
-  // The gap between the two and the composer's top, frame by frame.
-  const during = (event: string) =>
-    page.evaluate(async (event) => {
-      window.dispatchEvent(Object.assign(new Event(event), { keyboardHeight: 336 }));
-      const seen: { gap: number; top: number }[] = [];
-      for (const end = performance.now() + 900; performance.now() < end; ) {
-        await new Promise((r) => requestAnimationFrame(r));
+
+  if (!ios) {
+    // Android shrinks the window itself: there is no ride, only the end.
+    const places = () =>
+      page.evaluate(() => {
         const top = document.querySelector(".composer")!.getBoundingClientRect().top;
-        seen.push({ gap: top - document.querySelector(".toasts")!.getBoundingClientRect().bottom, top });
-      }
-      return seen;
-    }, event);
+        return { top, gap: top - document.querySelector(".toasts")!.getBoundingClientRect().bottom };
+      });
+    const rest = await places();
+    const { width, height } = page.viewportSize()!;
+    for (const [room, lift] of [[height - 336, 336], [height, 0]]) {
+      await page.setViewportSize({ width, height: room });
+      await expect.poll(async () => Math.abs(rest.top - lift - (await places()).top)).toBeLessThanOrEqual(60);
+      await expect.poll(async () => Math.abs((await places()).gap - rest.gap)).toBeLessThanOrEqual(2);
+    }
+    return;
+  }
+
+  // The gap between the two and the composer's top, frame by frame, until
+  // the composer has gone its way and stands still: without a GPU, as on
+  // CI, a single frame can take longer than the whole ride.
+  const during = (event: string) =>
+    page.evaluate(
+      async ({ event, most }) => {
+        const look = () => {
+          const top = document.querySelector(".composer")!.getBoundingClientRect().top;
+          return { gap: top - document.querySelector(".toasts")!.getBoundingClientRect().bottom, top };
+        };
+        const seen = [look()];
+        window.dispatchEvent(Object.assign(new Event(event), { keyboardHeight: 336 }));
+        const start = performance.now();
+        let still = 0;
+        while (performance.now() - start < most) {
+          await new Promise((r) => requestAnimationFrame(r));
+          seen.push(look());
+          const [was, now] = seen.slice(-2);
+          still = now.top === was.top ? still + 1 : 0;
+          const arrived = Math.abs(now.top - seen[0].top) > 150 && still >= 3;
+          if (arrived && performance.now() - start > 900) break;
+        }
+        return seen;
+      },
+      { event, most: 10_000 * SLOW },
+    );
   for (const event of ["keyboardWillShow", "keyboardWillHide"]) {
     const seen = await during(event);
-    const tops = seen.map((s) => s.top);
-    expect(Math.max(...tops) - Math.min(...tops)).toBeGreaterThan(150);
+    expect(Math.abs(seen.at(-1)!.top - seen[0].top), event).toBeGreaterThan(150);
     const gaps = seen.map((s) => s.gap);
     expect(Math.min(...gaps), event).toBeGreaterThan(8);
     expect(Math.max(...gaps) - Math.min(...gaps), event).toBeLessThanOrEqual(2);
