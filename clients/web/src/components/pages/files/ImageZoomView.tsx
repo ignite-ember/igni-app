@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
+import { usePinchZoom } from "../../../mobile";
 import { ExpandIcon, NamedIcon } from "../../Icons";
 import { Button } from "../../page/Button";
 import { ImageZoom, type ImageZoomView, type Point, type ZoomOutcome } from "./ImageZoom";
@@ -149,6 +150,19 @@ export function ImageZoomView({ src, alt }: { src: string; alt: string }) {
     el.scrollLeft = to.x;
     el.scrollTop = to.y;
   }, [view]);
+
+  // Two fingers on igni mobile: under them at once, as a wheel zoom is.
+  usePinchZoom(
+    paneRef,
+    zoom,
+    (outcome) => {
+      tween.cancel();
+      glide(false);
+      pending.current = outcome.scroll;
+      flushSync(() => setView(outcome.view));
+    },
+    fit,
+  );
 
   // The zoom keys: with the command or control key, and on their own
   // when nothing is being typed into.

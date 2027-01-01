@@ -1,5 +1,6 @@
 /** The Installed tab: install from a git ref, and the installed plugins. */
 
+import { usePhoneLayout } from "../../../mobile";
 import { Button } from "../../page/Button";
 import { CardGrid } from "../../page/CardGrid";
 import { CardGridSkeleton } from "../../page/CardGridSkeleton";
@@ -23,13 +24,15 @@ export function InstalledTab({
   onInstall: (ref: string) => void;
   onOpen: (plugin: InstalledPlugin) => void;
 }) {
+  const phone = usePhoneLayout();
   if (installed === null) return <CardGridSkeleton />;
   return (
     <>
       <div className="plugins-install-row">
         <input
           className="panel-input"
-          placeholder="Install from URL: github.com/owner/repo or git URL…"
+          // The phone's field is too narrow for the whole of it.
+          placeholder={phone ? "Install from github.com/owner/repo" : "Install from URL: github.com/owner/repo or git URL…"}
           value={installRef}
           onChange={(e) => onInstallRefChange(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && installRef.trim() && onInstall(installRef.trim())}

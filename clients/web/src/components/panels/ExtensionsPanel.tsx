@@ -1,13 +1,11 @@
 import { useMemo, useState } from "react";
 import { Field, Input, Select, Switch, Text } from "@ignite-ember/ui-react";
-import { FilterIcon, SortIcon } from "../Icons";
+import { PhoneExtensionSettings, usePhoneLayout } from "../../mobile";
 import type { PanelLevels } from "../PageShell";
 import type { IgniClient } from "../../protocol/client";
 import type { ExtensionSummary } from "../../extensions/ExtensionPage";
 import { OpenOnWeb } from "../../extensions/OpenOnWeb";
-import { ControlMenu } from "./ControlMenu";
 import { Drawer } from "./Drawer";
-import { PanelSearch } from "./PanelSearch";
 import { useMasonry } from "./useMasonry";
 import { Button, buttonClass } from "../page/Button";
 import { DetailSection } from "../page/DetailSection";
@@ -15,6 +13,7 @@ import { EntityCard } from "../page/EntityCard";
 import { EntityHero } from "../page/EntityHero";
 import { HeroChip } from "../page/HeroChip";
 import { PageEmpty } from "../page/PageEmpty";
+import { PageHeaderControls } from "../page/PageHeaderControls";
 
 type ExtSort = "default" | "name-asc" | "name-desc";
 type ExtFilter = "all" | "ready" | "failed" | "busy";
@@ -101,6 +100,7 @@ function SettingsForm({
   const [draft, setDraft] = useState<Record<string, Value>>(saved);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const phone = usePhoneLayout();
 
   const set = (key: string, value: Value) =>
     setDraft((current) => ({ ...current, [key]: value }));
@@ -126,6 +126,21 @@ function SettingsForm({
       setBusy(false);
     }
   };
+
+  if (phone)
+    return (
+      <PhoneExtensionSettings
+        settings={extension.settings}
+        draft={draft}
+        onChange={set}
+        dirty={dirty}
+        broken={broken.length > 0}
+        busy={busy}
+        problem={error}
+        onSave={() => void save()}
+        onRevert={() => setDraft(saved)}
+      />
+    );
 
   return (
     <div className="ext-settings">
@@ -408,7 +423,6 @@ export function ExtensionsPanel({
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<ExtSort>("default");
   const [filterBy, setFilterBy] = useState<ExtFilter>("all");
-  const [openMenu, setOpenMenu] = useState<"sort" | "filter" | null>(null);
   // Which extension's page is open, by id. `null` is the grid.
   const [selected, setSelected] = useState<string | null>(null);
   const flow = useMasonry();
@@ -455,36 +469,16 @@ export function ExtensionsPanel({
       onClose={onClose}
       headerExtras={
         !current && extensions.length > 0 ? (
-          <div className="page-controls">
-            <PanelSearch
-              value={query}
-              onChange={setQuery}
-              label="Search extensions"
-              placeholder={`Search ${extensions.length} extension${extensions.length === 1 ? "" : "s"}…`}
-            />
-            <ControlMenu
-              label="Filter"
-              icon={<FilterIcon />}
-              active={filterBy !== "all"}
-              open={openMenu === "filter"}
-              onToggle={() => setOpenMenu(openMenu === "filter" ? null : "filter")}
-              onClose={() => setOpenMenu(null)}
-              options={EXT_FILTERS}
-              current={filterBy}
-              onPick={setFilterBy}
-            />
-            <ControlMenu
-              label="Sort"
-              icon={<SortIcon />}
-              active={sortBy !== "default"}
-              open={openMenu === "sort"}
-              onToggle={() => setOpenMenu(openMenu === "sort" ? null : "sort")}
-              onClose={() => setOpenMenu(null)}
-              options={EXT_SORTS}
-              current={sortBy}
-              onPick={setSortBy}
-            />
-          </div>
+          <PageHeaderControls
+            search={{
+              value: query,
+              onChange: setQuery,
+              label: "Search extensions",
+              placeholder: `Search ${extensions.length} extension${extensions.length === 1 ? "" : "s"}…`,
+            }}
+            filter={{ options: EXT_FILTERS, current: filterBy, onPick: setFilterBy }}
+            sort={{ options: EXT_SORTS, current: sortBy, onPick: setSortBy }}
+          />
         ) : undefined
       }
     >

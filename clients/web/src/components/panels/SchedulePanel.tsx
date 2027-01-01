@@ -3,6 +3,7 @@
  *  output reads, a level down. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { IgniClient } from "../../protocol/client";
+import { usePhoneLayout } from "../../mobile";
 import { Drawer } from "./Drawer";
 import { ClockIcon, XIcon } from "../Icons";
 import { CardAction } from "../page/CardAction";
@@ -88,6 +89,7 @@ export function SchedulePanel({
   const [selected, setSelected] = useState<ScheduledTask | null>(null);
   // A new task being made, a level down like a task's own page.
   const [making, setMaking] = useState(false);
+  const phone = usePhoneLayout();
   // Where the list was scrolled when a task opened, to land there again.
   const anchor = useRef<HTMLDivElement>(null);
   const listScroll = useRef(0);
@@ -179,7 +181,8 @@ export function SchedulePanel({
 
   return (
     <Drawer
-      title="Scheduled tasks"
+      // The desktop's trail says "New task"; the phone has only the title.
+      title={phone && making ? "New task" : "Scheduled tasks"}
       levels={{
         labels: making ? ["New task"] : current ? [taskName(current)] : [],
         onTruncate: () => {

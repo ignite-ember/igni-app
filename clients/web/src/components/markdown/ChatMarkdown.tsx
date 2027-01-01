@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import type { Components } from "react-markdown";
 
 import { MermaidBlock } from "@ignite-ember/ui-react";
+import { PhoneDiagram, usePhoneLayout } from "../../mobile";
 import { CodeBlock, MarkdownBlock, PreformattedBlock } from "./CodeBlock";
 import { FencedBlock, type FenceKind } from "./fencedBlock";
 import { MarkdownRepair } from "./markdownRepair";
@@ -15,8 +16,15 @@ import { PlainMarkdown } from "./PlainMarkdown";
 
 type FenceRenderer = (props: { block: FencedBlock; children?: ReactNode }) => ReactNode;
 
+/** A diagram; on a phone, one that opens over the screen to be read. */
+function Diagram({ source }: { source: string }) {
+  const phone = usePhoneLayout();
+  const drawn = <MermaidBlock source={source} />;
+  return phone ? <PhoneDiagram>{drawn}</PhoneDiagram> : drawn;
+}
+
 const FENCE_RENDERERS: Readonly<Record<FenceKind, FenceRenderer>> = {
-  mermaid: ({ block }) => <MermaidBlock source={block.source} />,
+  mermaid: ({ block }) => <Diagram source={block.source} />,
   preformatted: ({ block }) => <PreformattedBlock block={block} />,
   markdown: ({ block }) => <MarkdownBlock source={block.source} />,
   code: ({ children }) => <CodeBlock>{children}</CodeBlock>,

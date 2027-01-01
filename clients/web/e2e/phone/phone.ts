@@ -274,6 +274,43 @@ async function touchPath(
 }
 
 /**
+ * Two fingers on `target`, level with its middle, going from `from` to
+ * `to` px apart.
+ */
+export async function pinch(target: Locator, from: number, to: number): Promise<void> {
+  await target.evaluate(
+    async (el, { from, to }) => {
+      const box = el.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      const fire = (type: string, apart: number) => {
+        const points = [-1, 1].map((side, identifier) => ({
+          identifier,
+          target: el,
+          clientX: x + (side * apart) / 2,
+          clientY: y,
+        }));
+        const down = type === "touchend" ? [] : points;
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        Object.defineProperties(event, {
+          touches: { value: down },
+          targetTouches: { value: down },
+          changedTouches: { value: points },
+        });
+        el.dispatchEvent(event);
+      };
+      fire("touchstart", from);
+      for (let i = 1; i <= 8; i++) {
+        fire("touchmove", from + ((to - from) * i) / 8);
+        await new Promise((r) => setTimeout(r, 16));
+      }
+      fire("touchend", to);
+    },
+    { from, to },
+  );
+}
+
+/**
  * The chats, as a screen reader opens them: the toggle is a 1 px button
  * on the phone, where a swipe is the way in for everyone else.
  */
@@ -404,11 +441,13 @@ const CONTROLS = [
  * actually reaches, padding and any `::before` that widens it included,
  * and a neighbour too close takes the point. 44 pt is iOS's minimum and
  * 48 dp Android's (APP-9). Controls hidden for screen readers only (a
- * 1 px button) are left out: no finger is meant to find them.
+ * 1 px button) are left out: no finger is meant to find them. With
+ * `whole`, so are those a bar covers part of on a scrolled page: a scroll
+ * away, they are whole.
  */
-export async function smallTargets(page: Page, size: number): Promise<string[]> {
+export async function smallTargets(page: Page, size: number, whole = false): Promise<string[]> {
   return page.evaluate(
-    ({ controls, size }) => {
+    ({ controls, size, whole }) => {
       const vw = document.documentElement.clientWidth;
       const vh = window.innerHeight;
       const name = (el: Element) => {
@@ -438,12 +477,28 @@ export async function smallTargets(page: Page, size: number): Promise<string[]> 
         const r = el.getBoundingClientRect();
         if (r.width <= 2 || r.height <= 2) continue;
         if (r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) continue;
+        if (whole && !el.closest(".app-header, .page-head, .phone-tabbar")) {
+          // The page's tabs and search stay put under the header.
+          const head = Math.max(
+            ...Array.from(document.querySelectorAll(".app-header, .page-head"), (e) => e.getBoundingClientRect().bottom),
+            0,
+          );
+          const foot = document.querySelector(".phone-tabbar")?.getBoundingClientRect().top ?? vh;
+          if (r.top < head || r.bottom > foot) continue;
+          // Nor one a list of its own has scrolled half out of sight.
+          let list = el.parentElement;
+          while (list && !/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentElement;
+          const seen = list?.getBoundingClientRect();
+          if (seen && list !== document.documentElement && (r.top < seen.top - 1 || r.bottom > seen.bottom + 1)) continue;
+        }
         const cx = r.left + r.width / 2;
         const cy = r.top + r.height / 2;
         if (!hits(el, Math.min(Math.max(cx, 1), vw - 1), Math.min(Math.max(cy, 1), vh - 1))) continue;
         // Inline in a sentence: exempt, as WCAG's target size is.
         if (el.matches("a") && el.closest("p, li, td, blockquote") && getComputedStyle(el).display === "inline") continue;
-        const half = size / 2 - 1;
+        // Half a pixel in from the edge's own: a box at a fraction of a
+        // pixel is hit-tested rounded, and WebKit gives its last to the next.
+        const half = size / 2 - 1.5;
         const points = [
           [cx, cy - half],
           [cx, cy + half],
@@ -457,7 +512,7 @@ export async function smallTargets(page: Page, size: number): Promise<string[]> 
       }
       return out;
     },
-    { controls: CONTROLS, size },
+    { controls: CONTROLS, size, whole },
   );
 }
 

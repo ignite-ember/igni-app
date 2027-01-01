@@ -10,6 +10,7 @@
 import { useEffect, useId, useState } from "react";
 import "./TaskEditor.css";
 
+import { PhoneTaskForm, usePhoneLayout } from "../../../mobile";
 import type { IgniClient } from "../../../protocol/client";
 import type { RunMode } from "../../../protocol/scheduledRuns";
 import { WirePayload } from "../../../protocol/wirePayload";
@@ -169,6 +170,7 @@ export function TaskEditor({
   const set = <K extends keyof TaskDraft>(key: K, value: TaskDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const problem = problemOf(draft);
   const editing = !!task?.id;
+  const phone = usePhoneLayout();
 
   const save = async () => {
     setTried(true);
@@ -198,6 +200,22 @@ export function TaskEditor({
       setBusy(false);
     }
   };
+
+  if (phone)
+    return (
+      <PhoneTaskForm
+        draft={draft}
+        onChange={set}
+        workflows={workflows}
+        secretNames={secretNames}
+        maxRetries={MAX_RETRIES}
+        editing={editing}
+        busy={busy}
+        problem={error || (tried ? problem : "")}
+        onSave={() => void save()}
+        onCancel={onCancel}
+      />
+    );
 
   return (
     <form
