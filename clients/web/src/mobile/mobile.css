@@ -4335,7 +4335,9 @@
 
 /* ── Tap targets on the pages and in the chat's cards ─────────────── */
 
-:root[data-app="mobile"] :is(.page-tab, .notify-chip, .thinking-toggle, .activity-thinking-toggle, .loop-iteration-toggle, .chip-status, .header-status-chips > .btn, .msg-att-chip, .file-pill, .mention-chip, .button--sm:not(.send-btn)) {
+/* Not the chat's down button, which floats: `relative`, it would take a
+   row from the chat. */
+:root[data-app="mobile"] :is(.page-tab, .notify-chip, .thinking-toggle, .activity-thinking-toggle, .loop-iteration-toggle, .chip-status, .header-status-chips > .btn, .msg-att-chip, .file-pill, .mention-chip, .button--sm:not(.send-btn, .scroll-to-bottom)) {
   position: relative;
 }
 
